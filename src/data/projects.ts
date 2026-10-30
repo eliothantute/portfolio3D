@@ -7,6 +7,7 @@ import nariOsImg from '../assets/images/nari-os-project.png';
 import aumParisImg from '../assets/aum-paris.jpg';
 import disfocusImg from '../assets/disfocus.jpg';
 import chouquetteImg from '../assets/chouquette.jpg';
+import roadmapImg from '../assets/images/roadmap-project.png';
 
 export const projectsData: Record<'fr' | 'en', Project[]> = {
   fr: [
@@ -101,6 +102,30 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
         { label: 'Spots Référencés', value: '180+ Tables' },
         { label: 'Précision Météo', value: 'Temps Réel' },
         { label: 'Score Lighthouse', value: '98%' }
+      ]
+    },
+    {
+      id: 'roadmap',
+      title: 'Roadmap',
+      client: 'Projet Personnel / App Mobile',
+      subtitle: "Objectifs découpés par l'IA & Cohérence Cardiaque",
+      description: "Application iOS, Android et web qui transforme un objectif en chemin de petites étapes générées par l'IA, avec une séance de visualisation guidée.",
+      longDescription: "Roadmap découpe chaque objectif en étapes et en tâches concrètes grâce à l'IA (Gemini, avec Claude en secours) et n'affiche que la prochaine action. Si l'utilisateur décroche quelques jours, le chemin se recalcule sans culpabiliser. Après chaque objectif, une séance de cohérence cardiaque d'1 min 30 guide la respiration (4 s / 6 s) avec une bulle animée, une nappe musicale générée et une voix douce synthétisée, pour visualiser l'objectif atteint.",
+      year: '2026',
+      category: 'App // Mobile & IA',
+      skillType: 'app',
+      role: ['Product Design', 'Développement React Native', 'Intégration IA', 'Design Sonore'],
+      stack: ['React Native', 'Expo', 'TypeScript', 'Expo Router', 'Gemini API', 'Expo Audio', 'Vercel'],
+      objective: "Aider à passer de l'intention à l'action : une seule prochaine étape, toujours à portée.",
+      status: 'En ligne, en constante évolution',
+      liveUrl: 'https://roadmap-sooty-two.vercel.app',
+      githubUrl: 'https://github.com/eliothantute/roadmap',
+      image: roadmapImg,
+      featured: true,
+      metrics: [
+        { label: 'Plateformes', value: 'iOS · Android · Web' },
+        { label: 'Langues', value: 'FR · EN' },
+        { label: 'Séance guidée', value: '6 respirations' }
       ]
     },
     {
@@ -311,6 +336,30 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
         { label: 'Mapped Spots', value: '180+ Tables' },
         { label: 'Weather Feed', value: 'Real-Time' },
         { label: 'Lighthouse Score', value: '98%' }
+      ]
+    },
+    {
+      id: 'roadmap',
+      title: 'Roadmap',
+      client: 'Personal Project / Mobile App',
+      subtitle: 'AI Goal Planning & Heart Coherence',
+      description: "iOS, Android and web app that turns a goal into a path of small AI-generated steps, with a guided visualization session.",
+      longDescription: "Roadmap breaks each goal into stages and concrete tasks using AI (Gemini, with Claude as fallback) and only shows the next action. If the user drops off for a few days, the path recalculates without guilt. After each goal, a 90-second heart-coherence session guides breathing (4 s / 6 s) with an animated bubble, a generated ambient pad and a soft synthesized voice, to visualize the goal already achieved.",
+      year: '2026',
+      category: 'App // Mobile & AI',
+      skillType: 'app',
+      role: ['Product Design', 'React Native Development', 'AI Integration', 'Sound Design'],
+      stack: ['React Native', 'Expo', 'TypeScript', 'Expo Router', 'Gemini API', 'Expo Audio', 'Vercel'],
+      objective: "Help people move from intention to action: one next step, always within reach.",
+      status: 'Live, Active Iteration',
+      liveUrl: 'https://roadmap-sooty-two.vercel.app',
+      githubUrl: 'https://github.com/eliothantute/roadmap',
+      image: roadmapImg,
+      featured: true,
+      metrics: [
+        { label: 'Platforms', value: 'iOS · Android · Web' },
+        { label: 'Languages', value: 'FR · EN' },
+        { label: 'Guided Session', value: '6 Breaths' }
       ]
     },
     {
