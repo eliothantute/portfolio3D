@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Project, Language } from '../types';
 import { InteractiveText } from './InteractiveText';
-import { CollaborationModes } from './CollaborationModes';
 import { CollageSpread } from './CollageSpread';
 import { ShowreelSection, SyzygySection } from './VideoSections';
 import { ProjectsStack } from './ProjectsStack';
@@ -122,16 +121,9 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
     {
       key: 'projects',
       id: 'projects',
-      num: '01',
+      num: '02',
       badge: lang === 'fr' ? 'SÉLECTION DE TRAVAUX' : 'SELECTED WORKS',
       title: lang === 'fr' ? 'Projets & Réalisations' : 'Selected Projects',
-    },
-    {
-      key: 'modes',
-      id: 'modes',
-      num: '02',
-      badge: lang === 'fr' ? 'QUELS SONT VOS BESOINS?' : 'WHAT DO YOU NEED?',
-      title: lang === 'fr' ? 'Services & Prestations' : 'Services',
     },
     {
       key: 'cv',
@@ -164,7 +156,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
               className="pt-10 transition-colors duration-300 scroll-mt-24"
             >
               {/* Section Header Title Row (Clickable to open/close, except "modes"/"projects" which reveal themselves on scroll) */}
-              {sec.key === 'modes' ? null : sec.key === 'projects' ? (
+              {sec.key === 'projects' ? (
                 <div
                   onMouseEnter={() => onHoverItem?.(sec.title.toUpperCase())}
                   onMouseLeave={onLeaveItem}
@@ -216,17 +208,6 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
               )}
 
               {/* "modes"/"projects" always render their scroll-driven reveal; other sections stay a click-to-expand accordion */}
-              {sec.key === 'modes' && (
-                <div className="pt-8 pb-6">
-                  <CollaborationModes
-                    lang={lang}
-                    onOpenContact={onOpenContact}
-                    onHoverItem={onHoverItem}
-                    onLeaveItem={onLeaveItem}
-                    hideHeader={true}
-                  />
-                </div>
-              )}
 
               {sec.key === 'projects' && (
                 <div className="flex flex-col gap-10 pt-8 pb-6">

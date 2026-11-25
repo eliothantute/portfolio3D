@@ -1,7 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Project, Language } from '../types';
 import { Hero } from '../components/Hero';
-import { NicheCards } from '../components/NicheCards';
+import { NicheBands } from '../components/NicheBands';
 import { SectionsHub } from '../components/SectionsHub';
 import { ContactSection } from '../components/ContactSection';
 import { ClientOnly } from '../components/ClientOnly';
@@ -24,7 +24,7 @@ export default function HomePage({ lang, projects, analyserRef, onSelectProject,
   return (
     <main>
       <Hero lang={lang} analyserRef={analyserRef} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
-      <NicheCards />
+      <NicheBands num="01" />
       <SectionsHub
         projects={projects}
         lang={lang}
