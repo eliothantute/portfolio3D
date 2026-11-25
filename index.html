@@ -3,17 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Eliot Hantute — Creative Front-End Developer 3D</title>
-    <meta name="description" content="Eliot Hantute — Creative Front-End Developer 3D. Expériences web immersives, 3D interactive (Three.js / WebGL) et interfaces haute fidélité." />
-    <meta name="keywords" content="Eliot Hantute, Creative Front-End Developer, 3D, React, Tailwind CSS, Three.js, WebGL, UI Designer, Paris" />
-    <meta property="og:title" content="Eliot Hantute — Creative Front-End Developer 3D" />
-    <meta property="og:description" content="Creative Front-End Developer 3D. Des expériences web immersives, fluides et mémorables." />
+    <!--app-head-->
+    <script>
+      try { if (localStorage.getItem('theme') !== 'light') document.documentElement.classList.add('dark'); } catch (e) { document.documentElement.classList.add('dark'); }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,100..800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
   </head>
   <body class="bg-[#fafafa] text-[#09090b] font-sans antialiased min-h-screen">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div id="root"><!--app-html--></div>
+    <script type="module" src="/src/entry-client.tsx"></script>
   </body>
 </html>

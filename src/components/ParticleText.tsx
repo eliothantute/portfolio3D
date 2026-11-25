@@ -178,7 +178,8 @@ export const ParticleText: React.FC<ParticleTextProps> = ({ text, active, classN
   // Words stay unbreakable so per-letter spans wrap exactly like the plain text would.
   const words = text.split(' ');
   return (
-    <span ref={wrapRef} className={`relative inline-block ${className}`} aria-label={text}>
+    <span ref={wrapRef} className={`relative inline-block ${className}`}>
+      <span className="sr-only">{text}</span>
       <span aria-hidden="true" className={animating ? 'opacity-0' : 'opacity-100'}>
         {words.map((word, wi) => (
           <React.Fragment key={wi}>

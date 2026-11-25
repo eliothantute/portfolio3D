@@ -22,11 +22,12 @@ export const InteractiveText: React.FC<InteractiveTextProps> = ({
 
   return (
     <Component className={`inline-flex flex-wrap items-baseline gap-x-[0.28em] ${className}`}>
+      <span className="sr-only">{text}</span>
       {words.map((word, wordIdx) => {
         const wordChars = word.split('');
 
         return (
-          <span key={`w-${wordIdx}-${word}`} className="inline-block whitespace-nowrap">
+          <span key={`w-${wordIdx}-${word}`} aria-hidden="true" className="inline-block whitespace-nowrap">
             {wordChars.map((char) => {
               const index = charCounter++;
               const isHovered = hoveredIdx === index;

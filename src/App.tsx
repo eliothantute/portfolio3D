@@ -1,20 +1,26 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Route, Routes, useLocation } from 'react-router';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { projectsData } from './data/projects';
 import { Project, Language, Theme } from './types';
-import { CustomCursor } from './components/CustomCursor';
-import { Background3D } from './components/Background3D';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { SectionsHub } from './components/SectionsHub';
-import { DioramaShowcase } from './components/DioramaShowcase';
 import { ContactSection } from './components/ContactSection';
-import { AudioPlayer } from './components/AudioPlayer';
 import { ProjectModal } from './components/ProjectModal';
 import { ContactModal } from './components/ContactModal';
-import { TechInspectorHUD } from './components/TechInspectorHUD';
+import { ClientOnly } from './components/ClientOnly';
+import { metaFor } from './seo';
+
+// Browser-only, heavy pieces (WebGL, audio, cursor): split out of the initial bundle and mounted
+// after hydration so the pre-rendered text is never waiting on them.
+const CustomCursor = lazy(() => import('./components/CustomCursor').then((m) => ({ default: m.CustomCursor })));
+const Background3D = lazy(() => import('./components/Background3D').then((m) => ({ default: m.Background3D })));
+const DioramaShowcase = lazy(() => import('./components/DioramaShowcase').then((m) => ({ default: m.DioramaShowcase })));
+const AudioPlayer = lazy(() => import('./components/AudioPlayer').then((m) => ({ default: m.AudioPlayer })));
+const TechInspectorHUD = lazy(() => import('./components/TechInspectorHUD').then((m) => ({ default: m.TechInspectorHUD })));
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -46,6 +52,11 @@ export default function App() {
   }, [theme]);
 
   const currentProjects = projectsData[lang];
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    document.title = metaFor(pathname).title;
+  }, [pathname]);
 
   useEffect(() => {
     // Initialize Lenis Smooth Scroll with GSAP Ticker synchronization
@@ -83,35 +94,13 @@ export default function App() {
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#fafafa] dark:bg-[#09090b] text-zinc-950 dark:text-zinc-50 selection:bg-zinc-950 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950 transition-colors duration-500">
       {/* Curseur Magnétique Custom */}
-      <CustomCursor cursorText={cursorText} isHovered={isHovered} />
+      <ClientOnly>
+        <Suspense fallback={null}>
+          <CustomCursor cursorText={cursorText} isHovered={isHovered} />
+          <Background3D analyserRef={analyserRef} isIntroActive={false} />
+        </Suspense>
+      </ClientOnly>
 
-      {/* Arrière-Plan Three.js Cinématique */}
-      <Background3D
-        analyserRef={analyserRef}
-        isIntroActive={false}
-      />
-
-      <section className="sr-only" aria-label={lang === 'fr' ? 'Résumé du profil et des projets' : 'Profile and projects summary'}>
-        <h1>{lang === 'fr' ? 'Eliot — Creative Front-End Developer 3D | React, Three.js & WebGL' : 'Eliot — Creative Front-End Developer 3D | React, Three.js & WebGL'}</h1>
-        <ul>
-          {currentProjects.slice(0, 8).map((project) => (
-            <li key={`seo-${project.id}`}>
-              <h2>{project.title}</h2>
-              <p>{project.subtitle}</p>
-              {project.liveUrl && (
-                <a href={project.liveUrl} aria-label={`${lang === 'fr' ? 'Voir le projet' : 'View project'} ${project.title}`}>
-                  {lang === 'fr' ? 'Voir le projet' : 'View project'}
-                </a>
-              )}
-              {project.githubUrl && (
-                <a href={project.githubUrl} aria-label={`${lang === 'fr' ? 'Voir le code de' : 'View code for'} ${project.title}`}>
-                  {lang === 'fr' ? 'Voir le code' : 'View code'}
-                </a>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
 
       {/* Calque de Bruit Cinématique Subtil */}
       <div className="cyber-noise" />
@@ -129,7 +118,11 @@ export default function App() {
           onLeaveItem={handleLeaveItem}
         />
 
-        {/* Hero Section — court, dominé par l'animation 3D (style Lusion) */}
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <main>
         <Hero
           lang={lang}
           analyserRef={analyserRef}
@@ -147,8 +140,15 @@ export default function App() {
           onLeaveItem={handleLeaveItem}
         />
 
-        {/* Compact 3D Diorama Showcase, before Contact */}
-        <DioramaShowcase lang={lang} />
+        <ClientOnly fallback={<div className="h-[80vh] min-h-[420px] w-full bg-[#040307]" aria-hidden="true" />}>
+          <Suspense fallback={<div className="h-[80vh] min-h-[420px] w-full bg-[#040307]" aria-hidden="true" />}>
+            <DioramaShowcase lang={lang} />
+          </Suspense>
+        </ClientOnly>
+              </main>
+            }
+          />
+        </Routes>
 
         {/* Dedicated Full Contact Section & Socials Footer */}
         <ContactSection
@@ -157,14 +157,19 @@ export default function App() {
           onLeaveItem={handleLeaveItem}
         />
 
-        <AudioPlayer
-          isMuted={isMuted}
-          toggleAudio={() => setIsMuted(!isMuted)}
-          lang={lang}
-          analyserRef={analyserRef}
-          onHoverItem={handleHoverItem}
-          onLeaveItem={handleLeaveItem}
-        />
+        <ClientOnly>
+          <Suspense fallback={null}>
+            <AudioPlayer
+              isMuted={isMuted}
+              toggleAudio={() => setIsMuted(!isMuted)}
+              lang={lang}
+              analyserRef={analyserRef}
+              onHoverItem={handleHoverItem}
+              onLeaveItem={handleLeaveItem}
+            />
+            <TechInspectorHUD lang={lang} />
+          </Suspense>
+        </ClientOnly>
 
         <ProjectModal
           project={selectedProject}
@@ -183,8 +188,6 @@ export default function App() {
           onLeaveItem={handleLeaveItem}
         />
 
-        {/* Real-Time Tech & Performance Inspector HUD (FPS & Fluidity Monitor) */}
-        <TechInspectorHUD lang={lang} />
       </div>
     </div>
   );
