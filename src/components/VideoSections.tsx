@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import { Language } from '../types';
 
@@ -11,42 +11,6 @@ const Label: React.FC<{ num: string; text: string }> = ({ num, text }) => (
     <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 sm:text-xs">{text}</span>
   </div>
 );
-
-export const ShowreelSection: React.FC<{ lang: Language; num: string }> = ({ lang, num }) => {
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  // Only decode the reel while it is on screen.
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.muted = true;
-    const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) video.play().catch(() => {});
-      else video.pause();
-    }, { threshold: 0.2 });
-    io.observe(video);
-    return () => io.disconnect();
-  }, []);
-
-  return (
-    <section id="showreel" className="relative w-full pt-10 scroll-mt-24">
-      <div className="mx-auto mb-6 max-w-7xl px-4 sm:px-8 lg:px-12">
-        <Label num={num} text="Showreel" />
-      </div>
-      <video
-        ref={videoRef}
-        src={`${BASE}video/showreel.mp4`}
-        poster={`${BASE}video/showreel-poster.jpg`}
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        aria-label={lang === 'fr' ? 'Showreel Eliot Lab' : 'Eliot Lab showreel'}
-        className="block aspect-video w-full bg-black object-cover"
-      />
-    </section>
-  );
-};
 
 export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang, num }) => {
   const fr = lang === 'fr';

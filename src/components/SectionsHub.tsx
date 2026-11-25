@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Project, Language } from '../types';
 import { InteractiveText } from './InteractiveText';
 import { CollageSpread } from './CollageSpread';
-import { ShowreelSection, SyzygySection } from './VideoSections';
+import { SyzygySection } from './VideoSections';
 import { ProjectsStack } from './ProjectsStack';
 import { ProjectIndex } from './ProjectIndex';
 import { AboutShort } from './AboutShort';
@@ -128,7 +128,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
     {
       key: 'cv',
       id: 'cv',
-      num: '07',
+      num: '06',
       badge: lang === 'fr' ? 'CURRICULUM VITAE OFFICIEL' : 'OFFICIAL RESUME',
       title: lang === 'fr' ? 'Curriculum Vitae 2026' : 'Curriculum Vitae 2026',
     },
@@ -145,10 +145,9 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
             <React.Fragment key={sec.key}>
             {sec.key === 'cv' && (
               <>
-                <ShowreelSection lang={lang} num="03" />
-                <SyzygySection lang={lang} num="04" />
+                <SyzygySection lang={lang} num="03" />
                 <CollageSpread lang={lang} />
-                <AboutShort num="06" />
+                <AboutShort num="05" />
               </>
             )}
             <section
