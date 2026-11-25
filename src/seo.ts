@@ -1,3 +1,7 @@
+import { OFFRES } from './content/offres';
+import { PROJETS } from './content/projets';
+import { projectsData } from './data/projects';
+
 export const SITE_URL = 'https://www.eliotlab.fr';
 export const DEFAULT_OG_IMAGE = '/og-image.jpg';
 
@@ -15,10 +19,21 @@ export const PAGES: PageMeta[] = [
     description:
       'Je conçois et je développe des interfaces soignées et animées (React, Next.js, GSAP, 3D). Intégration de maquettes, landing pages, sites food & hôtellerie.',
   },
+  ...OFFRES.map((o) => ({ path: `/${o.slug}`, title: o.seoTitle, description: o.seoDescription })),
+  ...projectsData.fr
+    .filter((p) => PROJETS[p.id])
+    .map((p) => ({
+      path: `/projets/${p.id}`,
+      title: `${p.title} — Étude de cas — Eliot Hantute`,
+      description: `${p.subtitle}. ${p.description}`.slice(0, 300),
+      ogImage: p.image.startsWith('/') ? p.image : undefined,
+    })),
 ];
 
-export const metaFor = (path: string): PageMeta =>
-  PAGES.find((p) => p.path === path) ?? PAGES[0];
+export const metaFor = (path: string): PageMeta => {
+  const clean = path.length > 1 ? path.replace(/\/+$/, '') : path;
+  return PAGES.find((p) => p.path === clean) ?? PAGES[0];
+};
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
