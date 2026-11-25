@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionValue, useAnimationFrame, useMotionValue, useTransform } from 'framer-motion';
 import { ArrowUpRight, X } from 'lucide-react';
+import { useNavigate } from 'react-router';
 import { Project, Language } from '../types';
+import { contentFor } from '../content/projets';
 
 interface ProjectsStackProps {
   projects: Project[];
@@ -70,6 +72,7 @@ const DeckCard: React.FC<{
 
 export const ProjectsStack: React.FC<ProjectsStackProps> = ({ projects, lang, onSelectProject, onHoverItem, onLeaveItem }) => {
   const fr = lang === 'fr';
+  const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [focused, setFocused] = useState<number | null>(null);
@@ -203,10 +206,10 @@ export const ProjectsStack: React.FC<ProjectsStackProps> = ({ projects, lang, on
               <h3 className="font-urbanist text-2xl text-zinc-950 dark:text-white sm:text-4xl">{active.title}</h3>
               <button
                 type="button"
-                onClick={() => openProject(active, onSelectProject)}
+                onClick={() => (contentFor(active.id) ? navigate(`/projets/${active.id}`) : openProject(active, onSelectProject))}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-zinc-950 px-5 font-mono text-[11px] font-bold uppercase tracking-wider text-white transition-transform hover:scale-[1.03] dark:bg-white dark:text-zinc-950"
               >
-                {fr ? 'Voir le projet' : 'View project'}
+                {fr ? 'Voir l’étude de cas' : 'View case study'}
                 <ArrowUpRight className="h-4 w-4" />
               </button>
             </div>

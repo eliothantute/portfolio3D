@@ -1,0 +1,208 @@
+// Étiquettes, statut et études de cas des projets.
+// Modifiez les textes ici : aucune autre partie du code n'est à toucher.
+// Règle : jamais de client, de chiffre ou de témoignage inventé. Si une info manque, laissez [À COMPLÉTER].
+
+export type ProjectTag = 'startup' | 'food' | 'marque-blanche' | 'experimentation-3d';
+
+export const TAG_LABELS: Record<ProjectTag, string> = {
+  startup: 'Startup',
+  food: 'Food',
+  'marque-blanche': 'Marque blanche',
+  'experimentation-3d': 'Expérimentation 3D',
+};
+
+/** client : réalisé pour un vrai client. concept : projet de démonstration. personnel : création personnelle. */
+export type ProjectKind = 'client' | 'concept' | 'personnel';
+
+export const KIND_LABELS: Record<ProjectKind, string> = {
+  client: 'Projet client',
+  concept: 'Projet concept',
+  personnel: 'Projet personnel',
+};
+
+export interface CaseStudy {
+  contexte: string;
+  besoin: string;
+  role: string;
+  choixTechniques: string[];
+  resultat: string;
+  /** Captures supplémentaires (chemins dans /public). La capture principale vient de projects.ts. */
+  captures?: string[];
+}
+
+export interface ProjectContent {
+  tags: ProjectTag[];
+  kind: ProjectKind;
+  caseStudy: CaseStudy;
+}
+
+export const PROJETS: Record<string, ProjectContent> = {
+  'atelier-berger': {
+    tags: ['marque-blanche', 'experimentation-3d'],
+    kind: 'client',
+    caseStudy: {
+      contexte:
+        "L'Atelier Berger réalise des projets d'architecture intérieure et de joaillerie dans le monde entier. Ses réalisations étaient présentées dans une grille classique, qui ne rendait pas compte de cette dimension internationale.",
+      besoin:
+        "Faire découvrir les projets à travers une navigation spatiale intuitive et mémorable, qui mette en avant le rayonnement de l'atelier.",
+      role: "Direction artistique, architecture Three.js, design de l'interface et intégration React.",
+      choixTechniques: [
+        'Globe 3D généré de façon procédurale avec Three.js et React Globe GL, pour situer chaque réalisation sur la carte.',
+        'Lumières volumétriques et orbites lumineuses géolocalisées pour guider le regard.',
+        'React 19, Vite et Tailwind CSS pour une base légère et rapide à faire évoluer.',
+      ],
+      resultat: 'Prototype fonctionnel déployé et consultable en ligne. [À COMPLÉTER : retour du client ou suite donnée au projet]',
+    },
+  },
+  elora: {
+    tags: ['marque-blanche'],
+    kind: 'client',
+    caseStudy: {
+      contexte:
+        'Le designer UI Dylan Rambinaising avait conçu une maquette Figma détaillée pour le site Elora et cherchait un développeur pour la mettre en ligne.',
+      besoin: 'Traduire fidèlement la maquette en un site réactif et performant, sans perdre les détails du design.',
+      role: 'Développement front-end et intégration de la maquette Figma, en collaboration étroite avec le designer.',
+      choixTechniques: [
+        'React et TypeScript pour des composants fiables et réutilisables.',
+        'Tailwind CSS pour reproduire au pixel près les espacements et la typographie de la maquette.',
+        'Responsive pensé dès le départ pour le mobile.',
+      ],
+      resultat: 'Site en ligne, fidèle à la maquette. [À COMPLÉTER : retour du designer]',
+    },
+  },
+  'nari-os': {
+    tags: ['startup'],
+    kind: 'concept',
+    caseStudy: {
+      contexte:
+        "Expérimentation de landing page pour une startup développant un agent vocal IA français, capable de piloter un ordinateur par la voix.",
+      besoin: "Rendre crédible et désirable une technologie nouvelle, avec une offre mensuelle et une offre à vie.",
+      role: "Identité visuelle et développement front-end.",
+      choixTechniques: [
+        'Direction artistique spatiale et sobre : fond galactique et typographie condensée.',
+        'React, TypeScript, Tailwind CSS et Vite.',
+      ],
+      resultat: 'Landing page en ligne. Projet concept, réalisé hors commande client.',
+    },
+  },
+  'ping-paris': {
+    tags: [],
+    kind: 'concept',
+    caseStudy: {
+      contexte: 'Les joueurs de ping-pong parisiens ne savent pas facilement où trouver une table libre, ni s’il va pleuvoir.',
+      besoin: 'Un utilitaire rapide, géolocalisé et consultable sur smartphone en plein air.',
+      role: 'Conception produit, développement front-end et intégration des API cartographique et météo.',
+      choixTechniques: [
+        'Carte Leaflet pour afficher les tables autour de soi.',
+        "API Open-Meteo pour anticiper le vent et la pluie avant chaque partie.",
+        "Application installable (PWA) pour un accès rapide depuis l'écran d'accueil.",
+      ],
+      resultat: 'Application en ligne. [À COMPLÉTER : nombre de tables référencées et score Lighthouse, à vérifier]',
+    },
+  },
+  roadmap: {
+    tags: ['startup'],
+    kind: 'concept',
+    caseStudy: {
+      contexte: "Beaucoup d'objectifs restent au stade d'intention : trop gros, trop flous, et on décroche après quelques jours.",
+      besoin: "Passer de l'intention à l'action en n'affichant qu'une seule prochaine étape, toujours à portée.",
+      role: "Conception produit, développement React Native, intégration de l'IA et design sonore.",
+      choixTechniques: [
+        "IA (Gemini, avec Claude en secours) pour découper chaque objectif en étapes et en tâches concrètes.",
+        'React Native et Expo pour une seule base de code sur iOS, Android et le web.',
+        'Séance de cohérence cardiaque guidée : bulle animée, nappe musicale générée et voix synthétisée.',
+      ],
+      resultat: 'Application en ligne sur le web. Projet concept.',
+    },
+  },
+  mindheart: {
+    tags: ['startup'],
+    kind: 'client',
+    caseStudy: {
+      contexte:
+        "MindHeart est une startup qui aide chacun à mieux comprendre sa manière d'aimer grâce à un test assisté par l'IA, qui aboutit à un portrait personnalisé.",
+      besoin: "Présenter clairement une offre nouvelle et donner envie de commencer le test.",
+      role: "[À COMPLÉTER : rôle exact sur la landing page et sur le test assisté par l'IA]",
+      choixTechniques: [
+        "Site statique d'une page, sans dépendance, généré à partir d'une maquette Claude Design par un script de build Node.",
+        'Hero vidéo plein écran, sections méthode, portrait, tarifs et questions fréquentes.',
+        "[À COMPLÉTER : technique utilisée pour le test assisté par l'IA]",
+      ],
+      resultat: 'Landing page en ligne. [À COMPLÉTER : résultats si disponibles]',
+    },
+  },
+  'qwerty-studio': {
+    tags: ['startup'],
+    kind: 'client',
+    caseStudy: {
+      contexte:
+        "QWERTY Studio est une application Mac qui transforme une idée en série verticale : elle écrit, découpe, chiffre et monte des épisodes pour TikTok, Reels et Shorts.",
+      besoin: "Expliquer en quelques secondes ce que fait l'application et pousser au téléchargement.",
+      role: '[À COMPLÉTER : rôle exact sur la landing page]',
+      choixTechniques: [
+        'Next.js 16 et React 19, déployés sur Vercel.',
+        'Hero vidéo plein écran et typographie monospace géante pour une identité forte.',
+      ],
+      resultat: 'Landing page en ligne. [À COMPLÉTER : résultats si disponibles]',
+    },
+  },
+  'aum-paris': {
+    tags: ['marque-blanche'],
+    kind: 'client',
+    caseStudy: {
+      contexte: 'AUM Paris est une marque de soins corporels bio haut de gamme qui avait besoin de sa boutique en ligne.',
+      besoin: "Une expérience d'achat digne d'une maison de luxe, rapide et sans friction.",
+      role: 'Conception et développement de la boutique e-commerce.',
+      choixTechniques: [
+        'Panier en tiroir instantané et tunnel de commande sans friction.',
+        'Interface en quatre langues (français, anglais, espagnol, italien).',
+        'Micro-interactions de déformation fluide au survol des produits.',
+      ],
+      resultat: 'Boutique en ligne. [À COMPLÉTER : résultats si disponibles]',
+    },
+  },
+  disfocus: {
+    tags: ['experimentation-3d'],
+    kind: 'client',
+    caseStudy: {
+      contexte: "DISFOCUS est un artiste et producteur de musique électronique qui avait besoin d'un site à la hauteur de son énergie sur scène.",
+      besoin: 'Un univers visuel marquant et interactif pour captiver les labels et les bookers.',
+      role: 'Direction artistique et développement front-end (Three.js, shaders GLSL).',
+      choixTechniques: [
+        'Three.js et shaders GLSL sur mesure : distorsion glitch en temps réel.',
+        'Visualiseur audio interactif avec la Web Audio API, lecteur SoundCloud intégré.',
+        "GSAP pour les animations au scroll, galerie d'archives vidéo et espace booking.",
+      ],
+      resultat: 'Site en ligne. [À COMPLÉTER : retour de l’artiste]',
+    },
+  },
+  chouquette: {
+    tags: ['food'],
+    kind: 'client',
+    caseStudy: {
+      contexte:
+        'Chouquette — La Manufacture est une boulangerie-traiteur artisanale installée au Marché couvert Saint-Martin, à Paris.',
+      besoin: 'Une vitrine en ligne à la hauteur de son savoir-faire : carte claire, horaires fiables et contact en un geste.',
+      role: 'Conception, design mobile-first, développement front-end et mise en ligne.',
+      choixTechniques: [
+        'Carte filtrable par catégorie : pâtisseries, salades, boulangerie, épicerie.',
+        "Statut d'ouverture calculé en temps réel à partir des horaires.",
+        'Appel direct en un geste pour les commandes traiteur, données structurées Schema.org pour le référencement local.',
+      ],
+      resultat: 'Site en ligne. [À COMPLÉTER : retour du client ou effet sur les commandes]',
+    },
+  },
+  'motion-study': {
+    tags: [],
+    kind: 'personnel',
+    caseStudy: {
+      contexte: "Étude de mouvement en grand format, mise en musique.",
+      besoin: 'Composer une œuvre sonore cinématique, synchronisée avec des mouvements visuels précis.',
+      role: 'Composition musicale, sound design et production.',
+      choixTechniques: ['Textures électroniques, rythmes minimaux et ambiance cinématique, produits dans un DAW.'],
+      resultat: 'Vidéo publiée sur YouTube.',
+    },
+  },
+};
+
+export const contentFor = (id: string): ProjectContent | undefined => PROJETS[id];

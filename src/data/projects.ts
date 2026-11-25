@@ -2,7 +2,8 @@ import { Project, StackCategory, ProfilePillar } from '../types';
 import pingParisImg from '../assets/images/regenerated_image_1782446553640.png';
 import atelierBergerBlueImg from '../assets/images/image_069-1-1.jpg';
 import eloraImg from '../assets/images/hero.png';
-import haziImg from '../assets/images/hazi-project.png';
+import mindheartImg from '../assets/images/mindheart-project.jpg';
+import qwertyImg from '../assets/images/qwerty-project.jpg';
 import nariOsImg from '../assets/images/nari-os-project.png';
 import aumParisImg from '../assets/aum-paris.jpg';
 import disfocusImg from '../assets/disfocus.jpg';
@@ -21,7 +22,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       year: '2026',
       category: 'Front-End // WebGL 3D',
       skillType: 'frontend',
-      role: ['Direction Artificielle IA', 'Architecture Three.js', 'UI/UX Design', 'Intégration React'],
+      role: ['Direction Artistique', 'Architecture Three.js', 'UI/UX Design', 'Intégration React'],
       stack: ['React 19', 'Three.js', 'React Globe GL', 'Tailwind CSS', 'Vite', 'Motion'],
       objective: "Sublimer le rayonnement international de l'agence à travers une navigation spatiale intuitive et mémorable.",
       status: 'Prototype fonctionnel déployé',
@@ -99,9 +100,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       image: pingParisImg,
       featured: true,
       metrics: [
-        { label: 'Spots Référencés', value: '180+ Tables' },
-        { label: 'Précision Météo', value: 'Temps Réel' },
-        { label: 'Score Lighthouse', value: '98%' }
+        { label: 'Précision Météo', value: 'Temps Réel' }
       ]
     },
     {
@@ -129,26 +128,40 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       ]
     },
     {
-      id: 'hazi-whatsapp',
-      title: 'Hazi Whatsapp',
-      client: 'Hazi',
-      subtitle: 'Landing Page Logiciel Desktop 3D Edition',
-      description: "Site vitrine premium pour un logiciel desktop de prospection multicanale WhatsApp & SMS, avec simulateur d'interface intégré.",
-      longDescription: "Conception de l'identité de marque et développement front-end complet de la landing page Hazi Whatsapp. Le site met en scène un simulateur d'interface desktop interactif directement dans le navigateur, une esthétique cyber-green immersive et une structure de conversion pensée pour une offre de licence à vie.",
+      id: 'mindheart',
+      title: 'MindHeart',
+      client: 'MindHeart (startup)',
+      subtitle: 'Landing Page & Test de Personnalité Amoureuse',
+      description: "Landing page d'une startup qui propose un test assisté par l'IA pour mieux comprendre sa manière d'aimer, avec un portrait personnalisé à la clé.",
+      longDescription: "Site vitrine d'une page pour MindHeart : hero vidéo, présentation des 4 moteurs et de la méthode, aperçu du portrait, tarifs et questions fréquentes, construit à partir d'une maquette Claude Design. Le parcours de test est assisté par l'IA.",
       year: '2026',
-      category: 'App // Logiciel Desktop & IA',
-      skillType: 'app',
-      role: ['Brand Design', 'Développement Front-End', 'UI/UX', 'Stratégie de Conversion'],
-      stack: ['React', 'TypeScript', 'Tailwind CSS', 'Vite', 'Motion'],
-      objective: "Installer une identité de marque forte et crédible pour transformer les visiteurs en acheteurs de licence.",
+      category: 'Startup // Landing Page',
+      skillType: 'frontend',
+      role: ['Intégration de maquette', 'Développement Front-End', 'Déploiement'],
+      stack: ['HTML5', 'CSS3', 'JavaScript', 'Script de build Node', 'Vercel'],
+      objective: "Présenter clairement une offre nouvelle et donner envie de commencer le test.",
       status: 'En ligne',
-      liveUrl: 'https://www.haziapp.fr/',
-      image: haziImg,
+      liveUrl: 'https://mindheart-site.vercel.app/',
+      image: mindheartImg,
       featured: true,
-      metrics: [
-        { label: 'Offre', value: 'Licence à vie' },
-        { label: 'Rôle', value: 'Brand + Front-End' }
-      ]
+    },
+    {
+      id: 'qwerty-studio',
+      title: 'QWERTY Studio',
+      client: 'QWERTY Studio (startup)',
+      subtitle: 'Landing Page de Réalisateur IA pour Séries Verticales',
+      description: "Landing page d'une application Mac qui écrit, découpe, chiffre et monte des épisodes TikTok, Reels et Shorts à partir d'une idée.",
+      longDescription: "Site public de QWERTY Studio : hero vidéo plein écran, typographie monospace géante, présentation des épisodes, de la méthode, des fonctions et des tarifs, avec téléchargement de l'application pour Mac.",
+      year: '2026',
+      category: 'Startup // Landing Page',
+      skillType: 'frontend',
+      role: ['Développement Front-End', 'Design d\'interface', 'Déploiement'],
+      stack: ['Next.js 16', 'React 19', 'TypeScript', 'Vercel'],
+      objective: "Expliquer en quelques secondes ce que fait l'application et pousser au téléchargement.",
+      status: 'En ligne',
+      liveUrl: 'https://landing-site-chi-two.vercel.app/',
+      image: qwertyImg,
+      featured: true,
     },
     {
       id: 'aum-paris',
@@ -333,9 +346,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       image: pingParisImg,
       featured: true,
       metrics: [
-        { label: 'Mapped Spots', value: '180+ Tables' },
-        { label: 'Weather Feed', value: 'Real-Time' },
-        { label: 'Lighthouse Score', value: '98%' }
+        { label: 'Weather Feed', value: 'Real-Time' }
       ]
     },
     {
@@ -363,26 +374,40 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       ]
     },
     {
-      id: 'hazi-whatsapp',
-      title: 'Hazi Whatsapp',
-      client: 'Hazi',
-      subtitle: 'Desktop Software Landing Page, 3D Edition',
-      description: "Premium showcase site for a multichannel WhatsApp & SMS prospecting desktop software, featuring an embedded interface simulator.",
-      longDescription: "Brand identity design and full front-end development of the Hazi Whatsapp landing page. The site features an interactive desktop interface simulator running directly in the browser, an immersive cyber-green aesthetic, and a conversion-driven structure built around a lifetime license offer.",
+      id: 'mindheart',
+      title: 'MindHeart',
+      client: 'MindHeart (startup)',
+      subtitle: 'Landing Page & Love Personality Test',
+      description: "Landing page for a startup offering an AI-assisted test to better understand the way you love, ending with a personal portrait.",
+      longDescription: "One-page showcase for MindHeart: video hero, the 4 drivers and the method, a preview of the portrait, pricing and FAQ, built from a Claude Design mockup. The test flow is AI-assisted.",
       year: '2026',
-      category: 'App // Desktop Software & AI',
-      skillType: 'app',
-      role: ['Brand Design', 'Front-End Development', 'UI/UX', 'Conversion Strategy'],
-      stack: ['React', 'TypeScript', 'Tailwind CSS', 'Vite', 'Motion'],
-      objective: "Establish a strong, credible brand identity to convert visitors into lifetime license buyers.",
+      category: 'Startup // Landing Page',
+      skillType: 'frontend',
+      role: ['Mockup integration', 'Front-End Development', 'Deployment'],
+      stack: ['HTML5', 'CSS3', 'JavaScript', 'Node build script', 'Vercel'],
+      objective: "Present a new offer clearly and make people want to start the test.",
       status: 'Live',
-      liveUrl: 'https://www.haziapp.fr/',
-      image: haziImg,
+      liveUrl: 'https://mindheart-site.vercel.app/',
+      image: mindheartImg,
       featured: true,
-      metrics: [
-        { label: 'Offer', value: 'Lifetime License' },
-        { label: 'Role', value: 'Brand + Front-End' }
-      ]
+    },
+    {
+      id: 'qwerty-studio',
+      title: 'QWERTY Studio',
+      client: 'QWERTY Studio (startup)',
+      subtitle: 'Landing Page for an AI Director of Vertical Series',
+      description: "Landing page for a Mac app that writes, cuts, budgets and edits TikTok, Reels and Shorts episodes from a single idea.",
+      longDescription: "QWERTY Studio's public site: full-screen video hero, giant monospace type, episodes, method, features and pricing, with a Mac app download.",
+      year: '2026',
+      category: 'Startup // Landing Page',
+      skillType: 'frontend',
+      role: ['Front-End Development', 'Interface Design', 'Deployment'],
+      stack: ['Next.js 16', 'React 19', 'TypeScript', 'Vercel'],
+      objective: "Explain what the app does within seconds and drive downloads.",
+      status: 'Live',
+      liveUrl: 'https://landing-site-chi-two.vercel.app/',
+      image: qwertyImg,
+      featured: true,
     },
     {
       id: 'aum-paris',
@@ -615,7 +640,7 @@ export const skillsCategories = [
       en: 'Full-stack web applications, geolocated PWAs, LLM integration (Claude, Gemini), autonomous agents and CI/CD cloud deployment.'
     },
     skills: ['PWA & Mobile', 'APIs & Geolocation', 'LLMs & Agents IA', 'Claude Code / Antigravity', 'CI/CD & Vercel', 'Performance Optimization'],
-    projectIds: ['ping-paris', 'hazi-whatsapp', 'oneshot']
+    projectIds: ['ping-paris']
   },
   {
     type: 'music' as const,
