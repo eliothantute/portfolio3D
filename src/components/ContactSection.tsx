@@ -55,7 +55,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         className="mx-auto max-w-4xl p-8 text-center [transform-style:preserve-3d] sm:p-14"
       >
-        <span className="mb-4 inline-block font-mono text-xs font-bold uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500">
+        <span className="mb-4 inline-block font-mono text-xs font-bold uppercase tracking-[0.2em] text-zinc-600 dark:text-zinc-400">
           08 // {lang === 'fr' ? 'CONTACT & COLLABORATION' : 'CONTACT & COLLABORATION'}
         </span>
 
@@ -144,7 +144,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           ))}
         </div>
 
-        <p className="mx-auto mt-14 font-mono text-xs text-zinc-400 dark:text-zinc-600">
+        <p className="mx-auto mt-14 font-mono text-xs text-zinc-600 dark:text-zinc-400">
           © 2026 Eliot Hantute • Creative Front-End Developer • Paris, France
         </p>
       </motion.div>

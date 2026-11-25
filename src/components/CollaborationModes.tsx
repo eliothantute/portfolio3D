@@ -230,7 +230,7 @@ export const CollaborationModes: React.FC<CollaborationModesProps> = ({
           négatif ; seul le clic ouvre le panneau (plusieurs peuvent rester
           ouverts en même temps). */}
       <div className="mb-6 flex items-center gap-2">
-        <span className="font-mono text-xs font-bold text-zinc-400">02 //</span>
+        <span className="font-mono text-xs font-bold text-zinc-600 dark:text-zinc-400">02 //</span>
         <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 sm:text-xs">
           {lang === 'fr' ? 'Compétences' : 'Skills'}
         </span>

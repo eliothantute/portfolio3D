@@ -13,7 +13,7 @@ const { render, PAGES } = await import(pathToFileURL(join(ssrDir, 'entry-server.
 const template = readFileSync(join(dist, 'index.html'), 'utf8');
 
 for (const { path } of PAGES) {
-  const { html, head } = render(path);
+  const { html, head } = await render(path);
   const page = template.replace('<!--app-head-->', head).replace('<!--app-html-->', html);
   const file = path === '/' ? join(dist, 'index.html') : join(dist, path.slice(1), 'index.html');
   mkdirSync(dirname(file), { recursive: true });

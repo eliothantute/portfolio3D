@@ -1,23 +1,21 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
-import Lenis from 'lenis';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { MotionConfig } from 'framer-motion';
 import { projectsData } from './data/projects';
 import { Project, Language, Theme } from './types';
 import { Navbar } from './components/Navbar';
-import { Hero } from './components/Hero';
-import { SectionsHub } from './components/SectionsHub';
-import { ContactSection } from './components/ContactSection';
 import { ProjectModal } from './components/ProjectModal';
 import { ContactModal } from './components/ContactModal';
 import { ClientOnly } from './components/ClientOnly';
 import { metaFor } from './seo';
-import { NicheCards } from './components/NicheCards';
 import { OFFRES } from './content/offres';
 import { OffrePage } from './pages/OffrePage';
 import { ProjetPage } from './pages/ProjetPage';
 import { useParams } from 'react-router';
+
+// The home page (animations, carousel, video) is its own chunk so the small offer and case study
+// pages never download it. The build-time prerender waits for it, so the HTML is complete either way.
+const HomePage = lazy(() => import('./pages/HomePage'));
 
 const ProjetRoute = () => <ProjetPage id={useParams().id ?? ''} />;
 
@@ -25,11 +23,8 @@ const ProjetRoute = () => <ProjetPage id={useParams().id ?? ''} />;
 // after hydration so the pre-rendered text is never waiting on them.
 const CustomCursor = lazy(() => import('./components/CustomCursor').then((m) => ({ default: m.CustomCursor })));
 const Background3D = lazy(() => import('./components/Background3D').then((m) => ({ default: m.Background3D })));
-const DioramaShowcase = lazy(() => import('./components/DioramaShowcase').then((m) => ({ default: m.DioramaShowcase })));
 const AudioPlayer = lazy(() => import('./components/AudioPlayer').then((m) => ({ default: m.AudioPlayer })));
 const TechInspectorHUD = lazy(() => import('./components/TechInspectorHUD').then((m) => ({ default: m.TechInspectorHUD })));
-
-gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
   const [lang, setLang] = useState<Language>('fr');
@@ -66,24 +61,30 @@ export default function App() {
 
   useEffect(() => {
     // Initialize Lenis Smooth Scroll with GSAP Ticker synchronization
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
+    // Loaded after the first paint: smooth scroll isn't needed to read the page.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let cleanup = () => {};
+    let cancelled = false;
+    Promise.all([import('lenis'), import('gsap'), import('gsap/ScrollTrigger')]).then(([{ default: Lenis }, { default: gsap }, { ScrollTrigger }]) => {
+      if (cancelled) return;
+      gsap.registerPlugin(ScrollTrigger);
+      const lenis = new Lenis({
+        duration: 1.2,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+      });
+      lenis.on('scroll', ScrollTrigger.update);
+      const updateTicker = (time: number) => lenis.raf(time * 1000);
+      gsap.ticker.add(updateTicker);
+      gsap.ticker.lagSmoothing(0);
+      cleanup = () => {
+        gsap.ticker.remove(updateTicker);
+        lenis.destroy();
+      };
     });
-
-    lenis.on('scroll', ScrollTrigger.update);
-
-    const updateTicker = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-
-    gsap.ticker.add(updateTicker);
-    gsap.ticker.lagSmoothing(0);
-
     return () => {
-      gsap.ticker.remove(updateTicker);
-      lenis.destroy();
+      cancelled = true;
+      cleanup();
     };
   }, []);
 
@@ -98,6 +99,7 @@ export default function App() {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="relative min-h-screen overflow-x-hidden bg-[#fafafa] dark:bg-[#09090b] text-zinc-950 dark:text-zinc-50 selection:bg-zinc-950 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950 transition-colors duration-500">
       {/* Curseur Magnétique Custom */}
       <ClientOnly>
@@ -124,49 +126,28 @@ export default function App() {
           onLeaveItem={handleLeaveItem}
         />
 
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <main key="home">
-        <Hero
-          lang={lang}
-          analyserRef={analyserRef}
-          onHoverItem={handleHoverItem}
-          onLeaveItem={handleLeaveItem}
-        />
-
-        <NicheCards />
-
-        {/* Interactive Sections Hub: All sections (00 Collab, 01 Skills, 02 Projects, 03 CV) closed by default */}
-        <SectionsHub
-          projects={currentProjects}
-          lang={lang}
-          onSelectProject={(project) => setSelectedProject(project)}
-          onOpenContact={() => setIsContactOpen(true)}
-          onHoverItem={handleHoverItem}
-          onLeaveItem={handleLeaveItem}
-        />
-
-        <ClientOnly fallback={<div className="h-[80vh] min-h-[420px] w-full bg-[#040307]" aria-hidden="true" />}>
-          <Suspense fallback={<div className="h-[80vh] min-h-[420px] w-full bg-[#040307]" aria-hidden="true" />}>
-            <DioramaShowcase lang={lang} />
-          </Suspense>
-        </ClientOnly>
-
-        <ContactSection
-          lang={lang}
-          onHoverItem={handleHoverItem}
-          onLeaveItem={handleLeaveItem}
-        />
-              </main>
-            }
-          />
-          {OFFRES.map((o) => (
-            <Route key={o.slug} path={`/${o.slug}`} element={<main key={o.slug}><OffrePage offre={o} /></main>} />
-          ))}
-          <Route path="/projets/:id" element={<main key="projet"><ProjetRoute /></main>} />
-        </Routes>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <HomePage
+                  lang={lang}
+                  projects={currentProjects}
+                  analyserRef={analyserRef}
+                  onSelectProject={(project) => setSelectedProject(project)}
+                  onOpenContact={() => setIsContactOpen(true)}
+                  onHoverItem={handleHoverItem}
+                  onLeaveItem={handleLeaveItem}
+                />
+              }
+            />
+            {OFFRES.map((o) => (
+              <Route key={o.slug} path={`/${o.slug}`} element={<main key={o.slug}><OffrePage offre={o} /></main>} />
+            ))}
+            <Route path="/projets/:id" element={<main key="projet"><ProjetRoute /></main>} />
+          </Routes>
+        </Suspense>
 
         <ClientOnly>
           <Suspense fallback={null}>
@@ -201,5 +182,6 @@ export default function App() {
 
       </div>
     </div>
+    </MotionConfig>
   );
 }

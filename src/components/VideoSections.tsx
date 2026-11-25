@@ -7,7 +7,7 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 const Label: React.FC<{ num: string; text: string }> = ({ num, text }) => (
   <div className="flex items-center gap-2">
-    <span className="font-mono text-xs font-bold text-zinc-400">{num} //</span>
+    <span className="font-mono text-xs font-bold text-zinc-600 dark:text-zinc-400">{num} //</span>
     <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 sm:text-xs">{text}</span>
   </div>
 );

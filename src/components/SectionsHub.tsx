@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Project, Language } from '../types';
 import { InteractiveText } from './InteractiveText';
@@ -9,7 +9,8 @@ import { ProjectsStack } from './ProjectsStack';
 import { ProjectIndex } from './ProjectIndex';
 import { AboutShort } from './AboutShort';
 import { ProjectTag, TAG_LABELS, contentFor } from '../content/projets';
-import { Resume3D } from './Resume3D';
+// The CV pulls in Three.js; it only loads when its accordion is opened.
+const Resume3D = lazy(() => import('./Resume3D').then((m) => ({ default: m.Resume3D })));
 
 interface SectionsHubProps {
   projects: Project[];
@@ -171,7 +172,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
                 >
                   <div className="flex flex-col gap-1.5 sm:gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-zinc-400">
+                      <span className="font-mono text-xs font-bold text-zinc-600 dark:text-zinc-400">
                         {sec.num} //
                       </span>
                       <span className="font-mono text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
@@ -190,7 +191,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
                 >
                   <div className="flex flex-col gap-1.5 sm:gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors">
+                      <span className="font-mono text-xs font-bold text-zinc-600 dark:text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors">
                         {sec.num} //
                       </span>
                       <span className="font-mono text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
@@ -273,12 +274,14 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
                     {/* SECTION 03: CV 2026 */}
                     {sec.key === 'cv' && (
                       <div className="pb-6">
-                        <Resume3D
-                          lang={lang}
-                          onHoverItem={onHoverItem}
-                          onLeaveItem={onLeaveItem}
-                          hideHeader={true}
-                        />
+                        <Suspense fallback={<p className="py-10 font-mono text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Chargement…</p>}>
+                          <Resume3D
+                            lang={lang}
+                            onHoverItem={onHoverItem}
+                            onLeaveItem={onLeaveItem}
+                            hideHeader={true}
+                          />
+                        </Suspense>
                       </div>
                     )}
                   </motion.div>

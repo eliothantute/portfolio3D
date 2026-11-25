@@ -1,9 +1,22 @@
 @import "tailwindcss";
 
+
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  :root {
+  /* Local monospace stretched to Space Mono's metrics (advance 0.612em), so the web font swap keeps
+   the same line breaks: no layout shift, no late repaint of big headings. */
+@font-face {
+  font-family: 'Space Mono Fallback';
+  src: local('Courier New'), local('Courier'), local('Menlo'), local('DejaVu Sans Mono'), local('Roboto Mono');
+  size-adjust: 102%;
+  ascent-override: 116%;
+  descent-override: 40%;
+  line-gap-override: 0%;
+}
+
+:root {
     --bg: #fafafa;
     --surface: #ffffff;
     --text-primary: #0a0a0a;
@@ -64,7 +77,7 @@
 
 :root {
   --font-main: 'JetBrains Mono', ui-monospace, monospace;
-  --font-head: 'Space Mono', ui-monospace, monospace;
+  --font-head: 'Space Mono', 'Space Mono Fallback', ui-monospace, monospace;
 }
 
 .font-urbanist,
@@ -86,7 +99,7 @@
 }
 
 .font-space-mono {
-  font-family: 'Space Mono', monospace;
+  font-family: 'Space Mono', 'Space Mono Fallback', monospace;
 }
 
 .font-sans {
@@ -319,4 +332,37 @@
 
 .dark .bg-dot-grid {
   background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+}
+
+/* Hero entrance in CSS so it starts at first paint, before JavaScript loads.
+   Starts at a tiny opacity rather than 0 so the browser counts the text as painted right away. */
+@keyframes hero-in {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-in {
+  animation: hero-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

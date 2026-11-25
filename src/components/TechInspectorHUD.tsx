@@ -175,7 +175,7 @@ export const TechInspectorHUD: React.FC<TechInspectorHUDProps> = ({ lang }) => {
           {fps} FPS
         </span>
         <span className="text-zinc-300 dark:text-zinc-600">|</span>
-        <span className="text-[10px] uppercase font-bold text-zinc-500 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
+        <span className="text-[10px] uppercase font-bold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
           DEV HUD
         </span>
         <ChevronUp className={`h-3 w-3 text-zinc-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />

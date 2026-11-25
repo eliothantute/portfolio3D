@@ -163,7 +163,7 @@ export const ProjectsStack: React.FC<ProjectsStackProps> = ({ projects, lang, on
         ))}
       </div>
 
-      <p className="pointer-events-none absolute left-4 top-4 font-mono text-[10px] uppercase tracking-[0.25em] text-zinc-500 sm:left-6 sm:top-6 sm:text-xs">
+      <p className="pointer-events-none absolute left-4 top-4 font-mono text-[10px] uppercase tracking-[0.25em] text-zinc-600 dark:text-zinc-400 sm:left-6 sm:top-6 sm:text-xs">
         {fr ? 'Survoler pour arrêter · Cliquer pour ouvrir' : 'Hover to pause · Click to open'}
       </p>
 

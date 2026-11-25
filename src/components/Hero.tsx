@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Language } from '../types';
@@ -16,7 +15,6 @@ interface HeroProps {
   onLeaveItem?: () => void;
 }
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 const MOBILE_QUERY = '(max-width: 640px)';
 const SMOOTHING = 0.08;
 const BASE = import.meta.env.BASE_URL;
@@ -41,7 +39,13 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
   // The server render can't know the viewport, so it ships only the poster; the right video is
   // picked after hydration (also keeps phones from fetching the desktop file before React runs).
   const [media, setMedia] = useState<ReturnType<typeof getMedia>>({ isMobile: false, src: undefined, poster: `${BASE}video/hero-poster.jpg` });
-  useEffect(() => setMedia(getMedia()), []);
+  // Start the heavy video only once the page has painted and loaded, so it never competes with the text.
+  useEffect(() => {
+    const pick = () => setMedia(getMedia());
+    if (document.readyState === 'complete') pick();
+    else window.addEventListener('load', pick, { once: true });
+    return () => window.removeEventListener('load', pick);
+  }, []);
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
@@ -150,38 +154,31 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
         style={{ containerType: 'inline-size' }}
       >
         <div ref={titleRef} className="will-change-transform">
-          <motion.h1
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2, ease: EASE }}
-            className="block px-1 font-space-mono text-xs font-normal uppercase tracking-[-0.01em] text-white/80 sm:text-base"
+          <h1
+            style={{ animationDelay: '0.2s' }}
+            className="hero-in block px-1 font-space-mono text-xs font-normal uppercase tracking-[-0.01em] text-white/80 sm:text-base"
           >
             <span className="sr-only">{lang === 'fr' ? 'Développeur front-end' : 'Front-end developer'}</span>
             <span aria-hidden="true">
               <ScrambleText text={lang === 'fr' ? 'Développeur front-end' : 'Front-end developer'} />
             </span>
-          </motion.h1>
+          </h1>
 
-          <motion.p
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.35, ease: EASE }}
-            className="-ml-1 mt-1 select-none whitespace-nowrap font-space-mono font-bold uppercase leading-none text-white"
-            style={{ fontSize: '18.5cqw', letterSpacing: '-0.02em' }}
+          <p
+            className="hero-in -ml-1 mt-1 select-none whitespace-nowrap font-space-mono font-bold uppercase leading-none text-white"
+            style={{ fontSize: '18.5cqw', letterSpacing: '-0.02em', animationDelay: '0.35s' }}
           >
             Eliot Lab
-          </motion.p>
+          </p>
 
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.6 }}
-            className="mt-3 max-w-xl px-1 text-sm leading-relaxed text-white/85 sm:text-base"
+          <p
+            style={{ animationDelay: '0.6s' }}
+            className="hero-in mt-3 max-w-xl px-1 text-sm leading-relaxed text-white/85 sm:text-base"
           >
             {lang === 'fr'
               ? 'Je conçois et je développe des interfaces soignées et animées (React, Next.js, GSAP, 3D).'
               : 'I design and build polished, animated interfaces (React, Next.js, GSAP, 3D).'}
-          </motion.p>
+          </p>
         </div>
 
         {/* Barre cinéma : timecode + progression */}

@@ -1,14 +1,14 @@
 import { Project, StackCategory, ProfilePillar } from '../types';
-import pingParisImg from '../assets/images/regenerated_image_1782446553640.png';
+import pingParisImg from '../assets/images/regenerated_image_1782446553640.jpg';
 import atelierBergerBlueImg from '../assets/images/image_069-1-1.jpg';
-import eloraImg from '../assets/images/hero.png';
+import eloraImg from '../assets/images/hero.jpg';
 import mindheartImg from '../assets/images/mindheart-project.jpg';
 import qwertyImg from '../assets/images/qwerty-project.jpg';
-import nariOsImg from '../assets/images/nari-os-project.png';
+import nariOsImg from '../assets/images/nari-os-project.jpg';
 import aumParisImg from '../assets/aum-paris.jpg';
 import disfocusImg from '../assets/disfocus.jpg';
 import chouquetteImg from '../assets/chouquette.jpg';
-import roadmapImg from '../assets/images/roadmap-project.png';
+import roadmapImg from '../assets/images/roadmap-project.jpg';
 
 export const projectsData: Record<'fr' | 'en', Project[]> = {
   fr: [
