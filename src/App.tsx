@@ -13,6 +13,13 @@ import { ProjectModal } from './components/ProjectModal';
 import { ContactModal } from './components/ContactModal';
 import { ClientOnly } from './components/ClientOnly';
 import { metaFor } from './seo';
+import { NicheCards } from './components/NicheCards';
+import { OFFRES } from './content/offres';
+import { OffrePage } from './pages/OffrePage';
+import { ProjetPage } from './pages/ProjetPage';
+import { useParams } from 'react-router';
+
+const ProjetRoute = () => <ProjetPage id={useParams().id ?? ''} />;
 
 // Browser-only, heavy pieces (WebGL, audio, cursor): split out of the initial bundle and mounted
 // after hydration so the pre-rendered text is never waiting on them.
@@ -29,13 +36,11 @@ export default function App() {
   const [cursorText, setCursorText] = useState<string>('');
   const [isHovered, setIsHovered] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('theme') as Theme | null;
-      if (saved === 'light' || saved === 'dark') return saved;
-    }
-    return 'dark';
-  });
+  // Always start dark to match the pre-rendered HTML; the saved choice is applied right after hydration.
+  const [theme, setTheme] = useState<Theme>('dark');
+  useEffect(() => {
+    if (localStorage.getItem('theme') === 'light') setTheme('light');
+  }, []);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [isContactOpen, setIsContactOpen] = useState<boolean>(false);
   const analyserRef = useRef<AnalyserNode | null>(null);
@@ -56,6 +61,7 @@ export default function App() {
 
   useEffect(() => {
     document.title = metaFor(pathname).title;
+    if (!window.location.hash) window.scrollTo(0, 0);
   }, [pathname]);
 
   useEffect(() => {
@@ -122,13 +128,15 @@ export default function App() {
           <Route
             path="/"
             element={
-              <main>
+              <main key="home">
         <Hero
           lang={lang}
           analyserRef={analyserRef}
           onHoverItem={handleHoverItem}
           onLeaveItem={handleLeaveItem}
         />
+
+        <NicheCards />
 
         {/* Interactive Sections Hub: All sections (00 Collab, 01 Skills, 02 Projects, 03 CV) closed by default */}
         <SectionsHub
@@ -145,17 +153,20 @@ export default function App() {
             <DioramaShowcase lang={lang} />
           </Suspense>
         </ClientOnly>
-              </main>
-            }
-          />
-        </Routes>
 
-        {/* Dedicated Full Contact Section & Socials Footer */}
         <ContactSection
           lang={lang}
           onHoverItem={handleHoverItem}
           onLeaveItem={handleLeaveItem}
         />
+              </main>
+            }
+          />
+          {OFFRES.map((o) => (
+            <Route key={o.slug} path={`/${o.slug}`} element={<main key={o.slug}><OffrePage offre={o} /></main>} />
+          ))}
+          <Route path="/projets/:id" element={<main key="projet"><ProjetRoute /></main>} />
+        </Routes>
 
         <ClientOnly>
           <Suspense fallback={null}>

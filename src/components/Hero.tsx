@@ -38,7 +38,10 @@ const getMedia = () => {
 };
 
 export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) => {
-  const [media] = useState(getMedia);
+  // The server render can't know the viewport, so it ships only the poster; the right video is
+  // picked after hydration (also keeps phones from fetching the desktop file before React runs).
+  const [media, setMedia] = useState<ReturnType<typeof getMedia>>({ isMobile: false, src: undefined, poster: `${BASE}video/hero-poster.jpg` });
+  useEffect(() => setMedia(getMedia()), []);
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
@@ -49,7 +52,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
   useEffect(() => {
     const section = sectionRef.current;
     const video = videoRef.current;
-    if (!section || !video) return;
+    if (!section || !video || !media.src) return;
 
     let target = 0;
     let current = 0;
@@ -113,9 +116,12 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
       video.removeEventListener('loadedmetadata', prime);
       video.removeEventListener('loadedmetadata', wake);
     };
-  }, [media.isMobile]);
+  }, [media.isMobile, media.src]);
 
+  // GSAP's pin wraps the section in a spacer div; this React-owned wrapper keeps that DOM move
+  // invisible to React so leaving the page can unmount the hero cleanly.
   return (
+    <div>
     <section
       ref={sectionRef}
       id="top"
@@ -144,16 +150,19 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
         style={{ containerType: 'inline-size' }}
       >
         <div ref={titleRef} className="will-change-transform">
-          <motion.span
+          <motion.h1
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2, ease: EASE }}
-            className="block px-1 font-space-mono text-xs font-normal uppercase tracking-[-0.01em] text-white/70 sm:text-base"
+            className="block px-1 font-space-mono text-xs font-normal uppercase tracking-[-0.01em] text-white/80 sm:text-base"
           >
-            <ScrambleText text={lang === 'fr' ? 'Développeur Front-End Créatif' : 'Creative Front-End Developer'} />
-          </motion.span>
+            <span className="sr-only">{lang === 'fr' ? 'Développeur front-end' : 'Front-end developer'}</span>
+            <span aria-hidden="true">
+              <ScrambleText text={lang === 'fr' ? 'Développeur front-end' : 'Front-end developer'} />
+            </span>
+          </motion.h1>
 
-          <motion.h1
+          <motion.p
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.35, ease: EASE }}
@@ -161,7 +170,18 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
             style={{ fontSize: '18.5cqw', letterSpacing: '-0.02em' }}
           >
             Eliot Lab
-          </motion.h1>
+          </motion.p>
+
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6, delay: 0.6 }}
+            className="mt-3 max-w-xl px-1 text-sm leading-relaxed text-white/85 sm:text-base"
+          >
+            {lang === 'fr'
+              ? 'Je conçois et je développe des interfaces soignées et animées (React, Next.js, GSAP, 3D).'
+              : 'I design and build polished, animated interfaces (React, Next.js, GSAP, 3D).'}
+          </motion.p>
         </div>
 
         {/* Barre cinéma : timecode + progression */}
@@ -177,5 +197,6 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
         </div>
       </div>
     </section>
+    </div>
   );
 };

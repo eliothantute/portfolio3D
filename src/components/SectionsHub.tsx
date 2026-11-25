@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Project, Language, SkillType } from '../types';
+import { Project, Language } from '../types';
 import { InteractiveText } from './InteractiveText';
 import { CollaborationModes } from './CollaborationModes';
 import { CollageSpread } from './CollageSpread';
 import { ShowreelSection, SyzygySection } from './VideoSections';
 import { ProjectsStack } from './ProjectsStack';
+import { ProjectIndex } from './ProjectIndex';
+import { AboutShort } from './AboutShort';
+import { ProjectTag, TAG_LABELS, contentFor } from '../content/projets';
 import { Resume3D } from './Resume3D';
 
 interface SectionsHubProps {
@@ -25,7 +28,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
   onHoverItem,
   onLeaveItem,
 }) => {
-  const [selectedSkillFilter, setSelectedSkillFilter] = useState<SkillType>('all');
+  const [tagFilter, setTagFilter] = useState<ProjectTag | 'all'>('all');
   // Sections closed by default on initial page load, and open on click
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     modes: false,
@@ -103,30 +106,36 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
   }, []);
 
   // Filtered projects according to active skill type
-  const filteredProjects = projects.filter((p) => {
-    if (selectedSkillFilter === 'all') return true;
-    return p.skillType === selectedSkillFilter;
-  });
+  const tagged = projects.filter((p) => contentFor(p.id));
+  const filteredProjects = tagged.filter((p) => tagFilter === 'all' || contentFor(p.id)!.tags.includes(tagFilter));
+  const filters: { value: ProjectTag | 'all'; label: string; count: number }[] = [
+    { value: 'all', label: 'Tous', count: tagged.length },
+    ...(Object.keys(TAG_LABELS) as ProjectTag[]).map((t) => ({
+      value: t,
+      label: TAG_LABELS[t],
+      count: tagged.filter((p) => contentFor(p.id)!.tags.includes(t)).length,
+    })),
+  ];
 
   const sectionHeaders = [
     {
-      key: 'modes',
-      id: 'modes',
-      num: '01',
-      badge: lang === 'fr' ? 'QUELS SONT VOS BESOINS?' : 'WHAT DO YOU NEED?',
-      title: lang === 'fr' ? 'Services & Prestations' : 'Services',
-    },
-    {
       key: 'projects',
       id: 'projects',
-      num: '03',
+      num: '01',
       badge: lang === 'fr' ? 'SÉLECTION DE TRAVAUX' : 'SELECTED WORKS',
       title: lang === 'fr' ? 'Projets & Réalisations' : 'Selected Projects',
     },
     {
+      key: 'modes',
+      id: 'modes',
+      num: '02',
+      badge: lang === 'fr' ? 'QUELS SONT VOS BESOINS?' : 'WHAT DO YOU NEED?',
+      title: lang === 'fr' ? 'Services & Prestations' : 'Services',
+    },
+    {
       key: 'cv',
       id: 'cv',
-      num: '06',
+      num: '07',
       badge: lang === 'fr' ? 'CURRICULUM VITAE OFFICIEL' : 'OFFICIAL RESUME',
       title: lang === 'fr' ? 'Curriculum Vitae 2026' : 'Curriculum Vitae 2026',
     },
@@ -141,11 +150,12 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
 
           return (
             <React.Fragment key={sec.key}>
-            {sec.key === 'projects' && <ShowreelSection lang={lang} num="02" />}
             {sec.key === 'cv' && (
               <>
+                <ShowreelSection lang={lang} num="03" />
                 <SyzygySection lang={lang} num="04" />
                 <CollageSpread lang={lang} />
+                <AboutShort num="06" />
               </>
             )}
             <section
@@ -219,66 +229,23 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
 
               {sec.key === 'projects' && (
                 <div className="flex flex-col gap-10 pt-8 pb-6">
-                  {/* Skill Filter Buttons (Front-End : Design : App : Tous) */}
-                        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 py-2">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedSkillFilter('all')}
-                            className={`rounded-full px-5 py-2 font-mono text-xs font-bold transition-all cursor-pointer ${selectedSkillFilter === 'all'
-                                ? 'bg-zinc-950 text-white shadow-md scale-105 dark:bg-white dark:text-zinc-950'
-                                : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200'
-                              }`}
-                          >
-                            {lang === 'fr' ? 'TOUS LES PROJETS' : 'ALL PROJECTS'} ({projects.length})
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setSelectedSkillFilter('frontend')}
-                            className={`rounded-full px-5 py-2 font-mono text-xs font-bold transition-all cursor-pointer ${selectedSkillFilter === 'frontend'
-                                ? 'bg-blue-600 text-white shadow-md scale-105'
-                                : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200'
-                              }`}
-                          >
-                            FRONT-END (
-                            {projects.filter((p) => p.skillType === 'frontend').length})
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setSelectedSkillFilter('design')}
-                            className={`rounded-full px-5 py-2 font-mono text-xs font-bold transition-all cursor-pointer ${selectedSkillFilter === 'design'
-                                ? 'bg-zinc-950 text-white shadow-md scale-105 dark:bg-white dark:text-zinc-950'
-                                : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200'
-                              }`}
-                          >
-                            DESIGN (
-                            {projects.filter((p) => p.skillType === 'design').length})
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setSelectedSkillFilter('app')}
-                            className={`rounded-full px-5 py-2 font-mono text-xs font-bold transition-all cursor-pointer ${selectedSkillFilter === 'app'
-                                ? 'bg-zinc-950 text-white shadow-md scale-105 dark:bg-white dark:text-zinc-950'
-                                : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200'
-                              }`}
-                          >
-                            APP ({projects.filter((p) => p.skillType === 'app').length})
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setSelectedSkillFilter('music')}
-                            className={`rounded-full px-5 py-2 font-mono text-xs font-bold transition-all cursor-pointer ${selectedSkillFilter === 'music'
-                                ? 'bg-purple-600 text-white shadow-md scale-105'
-                                : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200'
-                              }`}
-                          >
-                            {lang === 'fr' ? 'COMPOSITION MUSICALE' : 'MUSIC COMPOSITION'} (
-                            {projects.filter((p) => p.skillType === 'music').length})
-                          </button>
-                        </div>
+                  <div className="flex flex-wrap items-center justify-center gap-2 py-2 sm:gap-3" role="group" aria-label="Filtrer les projets">
+                    {filters.map((f) => (
+                      <button
+                        key={f.value}
+                        type="button"
+                        aria-pressed={tagFilter === f.value}
+                        onClick={() => setTagFilter(f.value)}
+                        className={`min-h-[44px] rounded-full px-5 font-mono text-xs font-bold uppercase transition-colors ${
+                          tagFilter === f.value
+                            ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
+                            : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
+                        }`}
+                      >
+                        {f.label} ({f.count})
+                      </button>
+                    ))}
+                  </div>
 
                   <ProjectsStack
                     projects={filteredProjects}
@@ -287,6 +254,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
                     onHoverItem={onHoverItem}
                     onLeaveItem={onLeaveItem}
                   />
+                  <ProjectIndex projects={filteredProjects} />
                 </div>
               )}
 
