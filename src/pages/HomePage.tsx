@@ -18,7 +18,7 @@ interface HomePageProps {
   onLeaveItem: () => void;
 }
 
-const DioramaPlaceholder = () => <div className="h-[80vh] min-h-[420px] w-full" aria-hidden="true" />;
+const DioramaPlaceholder = () => <div className="h-[80vh] min-h-[420px] w-full bg-[#040307]" aria-hidden="true" />;
 
 export default function HomePage({ lang, projects, analyserRef, onSelectProject, onOpenContact, onHoverItem, onLeaveItem }: HomePageProps) {
   return (
