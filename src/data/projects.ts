@@ -7,7 +7,7 @@ import qwertyImg from '../assets/images/qwerty-project.jpg';
 import nariOsImg from '../assets/images/nari-os-project.jpg';
 import aumParisImg from '../assets/aum-paris.jpg';
 import disfocusImg from '../assets/disfocus.jpg';
-import chouquetteImg from '../assets/chouquette.jpg';
+import chouquetteImg from '../assets/chouquette/pains.jpg';
 import roadmapImg from '../assets/images/roadmap-project.jpg';
 
 export const projectsData: Record<'fr' | 'en', Project[]> = {

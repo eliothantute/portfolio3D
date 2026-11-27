@@ -46,7 +46,7 @@ export const OFFRES: Offre[] = [
       'Responsive et accessibilité, du mobile au grand écran',
       'Code propre en TypeScript, marque blanche possible',
     ],
-    projets: ['atelier-berger', 'elora', 'aum-paris'],
+    projets: ['atelier-berger', 'elora', 'aum-paris', 'nari-os', 'disfocus'],
     prix: 'Tarif journalier à partir de 350 € HT',
     cta: { label: 'M’envoyer votre maquette', href: mail('Maquette à intégrer') },
   },
