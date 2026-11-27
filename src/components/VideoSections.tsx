@@ -54,13 +54,13 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
     <section id="syzygy" className="relative w-full pt-10 scroll-mt-24">
       <div className="mx-auto mb-6 flex max-w-7xl flex-col gap-6 px-4 sm:px-8 lg:px-12">
         <Label num={num} text={fr ? 'Projet personnel' : 'Personal project'} />
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <div className="flex flex-col gap-4 sm:gap-6">
           <motion.h2
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.4 }}
             transition={{ duration: 0.7, ease: EASE }}
-            className="group font-urbanist text-[16vw] text-zinc-950 dark:text-white sm:text-[11vw] lg:text-[9rem]"
+            className="group whitespace-nowrap font-urbanist text-[13vw] text-zinc-950 dark:text-white sm:text-[11vw] lg:text-[9rem]"
           >
             {/* The title follows the video: the old one leaves upward, the new one rises from under the mask. */}
             <span className="relative block overflow-hidden pb-[0.15em] -mb-[0.15em]">
@@ -78,7 +78,7 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
               </AnimatePresence>
             </span>
           </motion.h2>
-          <p className="max-w-md font-mono text-xs uppercase leading-relaxed tracking-wider text-zinc-600 dark:text-zinc-400 sm:text-sm">
+          <p className="max-w-md self-end font-mono text-xs uppercase leading-relaxed tracking-wider text-zinc-600 dark:text-zinc-400 sm:text-sm">
             {fr
               ? 'Projet audiovisuel personnel : composition et production musicale, direction artistique des visuels 3D, et développement du logiciel de conversion d’images en particules.'
               : 'Personal audiovisual project: music composition and production, art direction of the 3D visuals, and development of the software that converts images into particles.'}
