@@ -2,7 +2,7 @@ import { OFFRES } from './content/offres';
 import { PROJETS } from './content/projets';
 import { projectsData } from './data/projects';
 
-export const SITE_URL = 'https://www.eliotlab.fr';
+export const SITE_URL = 'https://eliotlab.fr';
 export const DEFAULT_OG_IMAGE = '/og-image.jpg';
 
 export interface PageMeta {
