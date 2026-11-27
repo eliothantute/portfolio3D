@@ -6,7 +6,6 @@ import { CollageSpread } from './CollageSpread';
 import { SyzygySection } from './VideoSections';
 import { ProjectsStack } from './ProjectsStack';
 import { ProjectIndex } from './ProjectIndex';
-import { AboutShort } from './AboutShort';
 import { ProjectTag, TAG_LABELS, contentFor } from '../content/projets';
 // The CV pulls in Three.js; it only loads when its accordion is opened.
 const Resume3D = lazy(() => import('./Resume3D').then((m) => ({ default: m.Resume3D })));
@@ -128,7 +127,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
     {
       key: 'cv',
       id: 'cv',
-      num: '06',
+      num: '05',
       badge: lang === 'fr' ? 'CURRICULUM VITAE OFFICIEL' : 'OFFICIAL RESUME',
       title: lang === 'fr' ? 'Curriculum Vitae 2026' : 'Curriculum Vitae 2026',
     },
@@ -147,7 +146,6 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
               <>
                 <SyzygySection lang={lang} num="03" />
                 <CollageSpread lang={lang} />
-                <AboutShort num="05" />
               </>
             )}
             <section
