@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ArrowUpRight } from 'lucide-react';
 import { KIND_LABELS, TAG_LABELS, contentFor } from '../content/projets';
 import { projectsData } from '../data/projects';
+import { HoverSwapImage } from '../components/HoverSwapImage';
 
 const Block: React.FC<{ id: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
   <section className="grid gap-4 border-t border-zinc-950 pt-8 dark:border-white sm:grid-cols-[1fr_2fr]" aria-labelledby={id}>
@@ -51,9 +52,13 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
         )}
       </header>
 
-      <figure className="mt-12 overflow-hidden rounded-2xl bg-zinc-100 dark:bg-zinc-900">
-        <img src={project.image} alt={`Capture du projet ${project.title}`} className="w-full object-cover" decoding="async" />
-      </figure>
+      {cs.galerie ? (
+        <HoverSwapImage images={cs.galerie} />
+      ) : (
+        <figure className="mt-12 overflow-hidden rounded-2xl bg-zinc-100 dark:bg-zinc-900">
+          <img src={project.image} alt={`Capture du projet ${project.title}`} className="w-full object-cover" decoding="async" />
+        </figure>
+      )}
 
       <div className="mt-16 space-y-12">
         <Block id="contexte" title="Contexte et besoin">

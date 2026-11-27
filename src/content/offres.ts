@@ -1,5 +1,6 @@
 // Contenu des pages d'offre (/studios, /startups, /food).
 // Modifiez les textes ici : la mise en page est gérée par src/pages/OffrePage.tsx.
+import { CHOUQUETTE_IMAGES, type FoodImage } from './chouquetteImages';
 
 const EMAIL = 'eliot.hantute@gmail.com';
 const mail = (subject: string) => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}`;
@@ -17,6 +18,8 @@ export interface Offre {
   /** Identifiants des projets (voir src/data/projects.ts). */
   projets: string[];
   argument?: string;
+  /** Mosaïque animée de photos affichée sous le titre. */
+  mosaique?: FoodImage[];
   prix: string;
   cta: { label: string; href: string };
 }
@@ -69,6 +72,7 @@ export const OFFRES: Offre[] = [
   },
   {
     slug: 'food',
+    mosaique: CHOUQUETTE_IMAGES,
     carte: 'Marques food & hôtellerie : des sites qui donnent faim',
     seoTitle: 'Sites web pour marques food et hôtellerie — Eliot Hantute',
     seoDescription:

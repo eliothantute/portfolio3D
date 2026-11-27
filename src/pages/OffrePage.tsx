@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { ETAPES, Offre } from '../content/offres';
 import { KIND_LABELS, contentFor } from '../content/projets';
 import { projectsData } from '../data/projects';
+import { FoodMosaic } from '../components/FoodMosaic';
 
 const Label: React.FC<{ num: string; children: React.ReactNode }> = ({ num, children }) => (
   <p className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
@@ -54,6 +55,8 @@ export const OffrePage: React.FC<{ offre: Offre }> = ({ offre }) => (
       <Label num="01">L’offre</Label>
       <h1 className="font-urbanist mt-4 text-4xl sm:text-6xl">{offre.promesse}</h1>
     </header>
+
+    {offre.mosaique && <FoodMosaic images={offre.mosaique} label="Photos de Chouquette — La Manufacture" />}
 
     <section className="mt-16 grid gap-6 border-t border-zinc-950 pt-8 dark:border-white sm:grid-cols-[1fr_2fr]" aria-labelledby="probleme">
       <h2 id="probleme" className="font-urbanist text-xl">Le problème</h2>

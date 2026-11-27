@@ -2,6 +2,8 @@
 // Modifiez les textes ici : aucune autre partie du code n'est à toucher.
 // Règle : jamais de client, de chiffre ou de témoignage inventé. Si une info manque, laissez [À COMPLÉTER].
 
+import { CHOUQUETTE_IMAGES, type FoodImage } from './chouquetteImages';
+
 export type ProjectTag = 'startup' | 'food' | 'marque-blanche' | 'experimentation-3d';
 
 export const TAG_LABELS: Record<ProjectTag, string> = {
@@ -28,6 +30,8 @@ export interface CaseStudy {
   resultat: string;
   /** Captures supplémentaires (chemins dans /public). La capture principale vient de projects.ts. */
   captures?: string[];
+  /** Remplace la capture principale par une image qui change à chaque survol. */
+  galerie?: FoodImage[];
 }
 
 export interface ProjectContent {
@@ -180,6 +184,7 @@ export const PROJETS: Record<string, ProjectContent> = {
     tags: ['food'],
     kind: 'client',
     caseStudy: {
+      galerie: CHOUQUETTE_IMAGES,
       contexte:
         'Chouquette — La Manufacture est une boulangerie-traiteur artisanale installée au Marché couvert Saint-Martin, à Paris.',
       besoin: 'Une vitrine en ligne à la hauteur de son savoir-faire : carte claire, horaires fiables et contact en un geste.',

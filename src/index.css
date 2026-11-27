@@ -336,6 +336,20 @@
 
 /* Hero entrance in CSS so it starts at first paint, before JavaScript loads.
    Starts at a tiny opacity rather than 0 so the browser counts the text as painted right away. */
+/* Slow drift of the photos in the food mosaic. */
+@keyframes mosaic-drift {
+  from { transform: scale(1.02) translate3d(0, 0, 0); }
+  to { transform: scale(1.1) translate3d(-1.5%, -1%, 0); }
+}
+
+.mosaic-drift {
+  animation: mosaic-drift 14s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mosaic-drift { animation: none; }
+}
+
 @keyframes hero-in {
   from {
     opacity: 0.01;
