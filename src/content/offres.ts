@@ -33,7 +33,7 @@ export const ETAPES = [
 export const OFFRES: Offre[] = [
   {
     slug: 'studios',
-    carte: 'Designers & studios : je code vos maquettes',
+    carte: 'Designers, studios & artistes : je code vos maquettes',
     seoTitle: 'Intégration de maquettes Figma en Next.js — Eliot Hantute',
     seoDescription:
       'Vos maquettes Figma deviennent des sites Next.js fidèles au pixel, animés avec GSAP, responsives et accessibles. Marque blanche possible.',
@@ -46,7 +46,7 @@ export const OFFRES: Offre[] = [
       'Responsive et accessibilité, du mobile au grand écran',
       'Code propre en TypeScript, marque blanche possible',
     ],
-    projets: ['atelier-berger', 'elora', 'aum-paris', 'nari-os', 'disfocus'],
+    projets: ['atelier-berger', 'elora', 'aum-paris', 'disfocus'],
     prix: 'Tarif journalier à partir de 350 € HT',
     cta: { label: 'M’envoyer votre maquette', href: mail('Maquette à intégrer') },
   },
@@ -65,7 +65,7 @@ export const OFFRES: Offre[] = [
       'Performance et SEO soignés',
       'Intégration à votre API ou à votre CMS',
     ],
-    projets: ['qwerty-studio', 'roadmap'],
+    projets: ['qwerty-studio', 'roadmap', 'nari-os'],
     prix: 'À partir de 350 € HT/jour',
     // [À COMPLÉTER] Remplacer par votre lien de prise de rendez-vous (Calendly, Cal.com…).
     cta: { label: 'Réserver un appel de 20 minutes', href: mail('Appel de 20 minutes') },

@@ -41,12 +41,12 @@ export const RollText: React.FC<{ text: string }> = ({ text }) => {
         {words.map((word, i) => (
           <React.Fragment key={i}>
             {i > 0 && ' '}
-            <span data-roll="" className="-mb-[0.15em] inline-block overflow-hidden pb-[0.15em] align-bottom">
+            <span data-roll="" className="-mb-[0.15em] -mt-[0.25em] inline-block overflow-hidden pb-[0.15em] pt-[0.25em] align-bottom">
               <span
-                className="relative block transition-transform duration-[900ms] ease-[cubic-bezier(0.3,1,0.2,1)] [transition-delay:calc(var(--line,0)*80ms)] group-hover:translate-y-[calc(-100%-0.2em)] group-focus-visible:translate-y-[calc(-100%-0.2em)] motion-reduce:transition-none"
+                className="relative block transition-transform duration-[900ms] ease-[cubic-bezier(0.3,1,0.2,1)] [transition-delay:calc(var(--line,0)*80ms)] group-hover:translate-y-[calc(-100%-0.45em)] group-focus-visible:translate-y-[calc(-100%-0.45em)] motion-reduce:transition-none"
               >
                 <span className="block">{word}</span>
-                <span className="absolute left-0 top-[calc(100%+0.2em)] block">{word}</span>
+                <span className="absolute left-0 top-[calc(100%+0.45em)] block">{word}</span>
               </span>
             </span>
           </React.Fragment>

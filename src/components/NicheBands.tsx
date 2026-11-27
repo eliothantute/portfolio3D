@@ -40,12 +40,12 @@ export const NicheBands: React.FC<{ num: string }> = ({ num }) => {
                   className="min-w-0 text-[30px] uppercase sm:text-[44px] lg:text-[64px]"
                   style={{ fontFamily: "'Martian Mono', monospace", fontVariationSettings: "'wdth' 75", fontWeight: 600, lineHeight: 1, letterSpacing: '-0.03em' }}
                 >
-                  <RollText text={promise} />
+                  <RollText text={audience} />
                 </span>
                 <span
                   className="font-space-mono shrink-0 text-left text-[10px] uppercase text-zinc-950 dark:text-zinc-400 sm:max-w-[16rem] sm:text-[11px]"
                 >
-                  {audience}
+                  {promise}
                 </span>
               </Link>
             </motion.li>
