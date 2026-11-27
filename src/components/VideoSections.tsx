@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Language } from '../types';
+import { RollText } from './RollText';
 
 const BASE = import.meta.env.BASE_URL;
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -59,14 +60,28 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.4 }}
             transition={{ duration: 0.7, ease: EASE }}
-            className="font-urbanist text-[16vw] text-zinc-950 dark:text-white sm:text-[11vw] lg:text-[9rem]"
+            className="group font-urbanist text-[16vw] text-zinc-950 dark:text-white sm:text-[11vw] lg:text-[9rem]"
           >
-            Syzygy
+            {/* The title follows the video: the old one leaves upward, the new one rises from under the mask. */}
+            <span className="relative block overflow-hidden pb-[0.15em] -mb-[0.15em]">
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.span
+                  key={VIDEOS[index].id}
+                  className="block"
+                  initial={{ y: '110%' }}
+                  animate={{ y: 0 }}
+                  exit={{ y: '-110%' }}
+                  transition={{ duration: 0.9, ease: [0.3, 1, 0.2, 1] }}
+                >
+                  <RollText text={VIDEOS[index].title} />
+                </motion.span>
+              </AnimatePresence>
+            </span>
           </motion.h2>
           <p className="max-w-md font-mono text-xs uppercase leading-relaxed tracking-wider text-zinc-600 dark:text-zinc-400 sm:text-sm">
             {fr
-              ? 'Projet audiovisuel personnel, dont la sortie est prévue en 2026. J’en assure l’intégralité de la conception : composition et production musicale, direction artistique des visuels 3D, et développement du logiciel de conversion d’images en particules.'
-              : 'Personal audiovisual project, scheduled for release in 2026. I handle every part of it: music composition and production, art direction of the 3D visuals, and development of the software that converts images into particles.'}
+              ? 'Projet audiovisuel personnel : composition et production musicale, direction artistique des visuels 3D, et développement du logiciel de conversion d’images en particules.'
+              : 'Personal audiovisual project: music composition and production, art direction of the 3D visuals, and development of the software that converts images into particles.'}
           </p>
         </div>
       </div>
