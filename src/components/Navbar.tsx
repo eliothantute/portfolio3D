@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Link, useLocation } from 'react-router';
 import { Volume2, VolumeX, Sun, Moon } from 'lucide-react';
 import { Language, Theme } from '../types';
 
@@ -28,6 +29,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [scrolled, setScrolled] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const isHome = useLocation().pathname === '/';
   const [activeSection, setActiveSection] = useState<string>('top');
   const [scrollProgress, setScrollProgress] = useState(0);
 
@@ -101,10 +103,12 @@ export const Navbar: React.FC<NavbarProps> = ({
         }`}
       >
         {/* Brand Logo: Eliot Lab */}
-        <a
-          href="#top"
+        {/* Back to the home page; on the home page itself, back to the top. */}
+        <Link
+          to="/"
+          aria-label="Eliot Lab — accueil"
           onClick={(e) => {
-            if (!isExpanded) {
+            if (isHome) {
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }
@@ -115,7 +119,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
           <span>Eliot Lab</span>
-        </a>
+        </Link>
 
         {/* Expandable Navigation & Actions */}
         <AnimatePresence>
@@ -135,7 +139,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   return (
                     <a
                       key={item.id}
-                      href={`#${item.id}`}
+                      href={isHome ? `#${item.id}` : `/#${item.id}`}
                       onMouseEnter={() => onHoverItem?.(item.label.toUpperCase())}
                       onMouseLeave={onLeaveItem}
                       className={`relative px-3 py-1.5 rounded-full transition-colors cursor-pointer ${
