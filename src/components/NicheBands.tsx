@@ -37,7 +37,7 @@ export const NicheBands: React.FC<{ num: string }> = ({ num }) => {
                 }`}
               >
                 <span
-                  className="min-w-0 text-[30px] uppercase sm:text-[44px] lg:text-[64px]"
+                  className={`min-w-0 text-[30px] uppercase sm:text-[44px] lg:text-[64px] ${titleFirst ? '' : 'sm:mr-[12%] lg:mr-[22%]'}`}
                   style={{ fontFamily: "'Martian Mono', monospace", fontVariationSettings: "'wdth' 75", fontWeight: 600, lineHeight: 1, letterSpacing: '-0.03em' }}
                 >
                   <RollText text={audience} />

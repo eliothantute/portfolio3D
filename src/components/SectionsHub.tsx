@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Project, Language } from '../types';
 import { InteractiveText } from './InteractiveText';
@@ -7,8 +7,6 @@ import { SyzygySection } from './VideoSections';
 import { ProjectsStack } from './ProjectsStack';
 import { ProjectIndex } from './ProjectIndex';
 import { ProjectTag, TAG_LABELS, contentFor } from '../content/projets';
-// The CV pulls in Three.js; it only loads when its accordion is opened.
-const Resume3D = lazy(() => import('./Resume3D').then((m) => ({ default: m.Resume3D })));
 
 interface SectionsHubProps {
   projects: Project[];
@@ -124,13 +122,6 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
       badge: lang === 'fr' ? 'SÉLECTION DE TRAVAUX' : 'SELECTED WORKS',
       title: lang === 'fr' ? 'Projets & Réalisations' : 'Selected Projects',
     },
-    {
-      key: 'cv',
-      id: 'cv',
-      num: '05',
-      badge: lang === 'fr' ? 'CURRICULUM VITAE OFFICIEL' : 'OFFICIAL RESUME',
-      title: lang === 'fr' ? 'Curriculum Vitae 2026' : 'Curriculum Vitae 2026',
-    },
   ];
 
   return (
@@ -142,12 +133,6 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
 
           return (
             <React.Fragment key={sec.key}>
-            {sec.key === 'cv' && (
-              <>
-                <SyzygySection lang={lang} num="03" />
-                <CollageSpread lang={lang} />
-              </>
-            )}
             <section
               id={sec.id}
               className="pt-10 transition-colors duration-300 scroll-mt-24"
@@ -249,19 +234,6 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
                     transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
                     className="overflow-hidden pt-8"
                   >
-                    {/* SECTION 03: CV 2026 */}
-                    {sec.key === 'cv' && (
-                      <div className="pb-6">
-                        <Suspense fallback={<p className="py-10 font-mono text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Chargement…</p>}>
-                          <Resume3D
-                            lang={lang}
-                            onHoverItem={onHoverItem}
-                            onLeaveItem={onLeaveItem}
-                            hideHeader={true}
-                          />
-                        </Suspense>
-                      </div>
-                    )}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -270,6 +242,8 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
             </React.Fragment>
           );
         })}
+        <SyzygySection lang={lang} num="03" />
+        <CollageSpread lang={lang} />
       </div>
     </div>
   );

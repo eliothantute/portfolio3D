@@ -66,7 +66,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navItems = [
     { id: 'modes', label: lang === 'fr' ? 'Prestations' : 'Services' },
     { id: 'projects', label: lang === 'fr' ? 'Projets' : 'Work' },
-    { id: 'cv', label: lang === 'fr' ? 'CV 3D' : '3D CV' },
   ];
 
   return (
