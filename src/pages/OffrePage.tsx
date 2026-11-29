@@ -53,7 +53,7 @@ export const OffrePage: React.FC<{ offre: Offre }> = ({ offre }) => (
 
     <header className="mt-10">
       <Label num="01">L’offre</Label>
-      <h1 className="font-urbanist mt-4 text-4xl sm:text-6xl">{offre.promesse}</h1>
+      <h1 className="font-space-mono mt-4 text-4xl font-normal sm:text-6xl">{offre.promesse}</h1>
     </header>
 
     {offre.mosaique && <FoodMosaic images={offre.mosaique} label="Photos de Chouquette — La Manufacture" />}

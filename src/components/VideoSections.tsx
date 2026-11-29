@@ -14,13 +14,14 @@ const Label: React.FC<{ num: string; text: string }> = ({ num, text }) => (
   </div>
 );
 
-// Videos of the 2026 release, in carousel order (files in public/video).
+// Personal project videos, in carousel order (files in public/video unless hosted on YouTube).
 const VIDEOS = [
   { id: 'syzygy', title: 'Syzygy' },
   { id: 'nuee', title: 'Nuée' },
   { id: 'icarus', title: 'Icarus' },
   { id: 'beyond', title: 'Beyond' },
   { id: 'attachment', title: 'Attachment' },
+  { id: 'son-a-limage', title: 'Son à l’image', youtubeId: 'p_tCq55WbfA' },
 ];
 
 export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang, num }) => {
@@ -89,7 +90,7 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
       <div
         role="region"
         aria-roledescription={fr ? 'carrousel' : 'carousel'}
-        aria-label={fr ? 'Vidéos de la release 2026' : '2026 release videos'}
+        aria-label={fr ? 'Vidéos du projet personnel' : 'Personal project videos'}
         className="relative w-full overflow-hidden bg-black"
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') go(index + 1);
@@ -116,18 +117,32 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
               inert={i !== index}
               className="w-full shrink-0"
             >
-              <video
-                ref={(el) => {
-                  videoRefs.current[i] = el;
-                }}
-                src={`${BASE}video/${v.id}.mp4`}
-                poster={`${BASE}video/${v.id}-poster.jpg`}
-                controls
-                playsInline
-                preload={i === index ? 'metadata' : 'none'}
-                aria-label={v.title}
-                className="block aspect-[4/3] w-full bg-black object-contain sm:aspect-[16/10]"
-              />
+              {v.youtubeId ? (
+                i === index && (
+                  <div className="aspect-[4/3] w-full bg-black sm:aspect-[16/10]">
+                    <iframe
+                      src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?rel=0&modestbranding=1&playsinline=1`}
+                      title={v.title}
+                      allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      className="h-full w-full"
+                    />
+                  </div>
+                )
+              ) : (
+                <video
+                  ref={(el) => {
+                    videoRefs.current[i] = el;
+                  }}
+                  src={`${BASE}video/${v.id}.mp4`}
+                  poster={`${BASE}video/${v.id}-poster.jpg`}
+                  controls
+                  playsInline
+                  preload={i === index ? 'metadata' : 'none'}
+                  aria-label={v.title}
+                  className="block aspect-[4/3] w-full bg-black object-contain sm:aspect-[16/10]"
+                />
+              )}
             </div>
           ))}
         </div>

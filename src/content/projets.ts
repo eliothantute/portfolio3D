@@ -7,7 +7,7 @@ import { CHOUQUETTE_IMAGES, type FoodImage } from './chouquetteImages';
 export type ProjectTag = 'startup' | 'food' | 'marque-blanche' | 'experimentation-3d';
 
 export const TAG_LABELS: Record<ProjectTag, string> = {
-  startup: 'Startup',
+  startup: 'Tech Startup',
   food: 'Food',
   'marque-blanche': 'Marque blanche',
   'experimentation-3d': 'Expérimentation 3D',
@@ -90,7 +90,7 @@ export const PROJETS: Record<string, ProjectContent> = {
     },
   },
   'ping-paris': {
-    tags: [],
+    tags: ['startup'],
     kind: 'concept',
     caseStudy: {
       contexte: 'Les joueurs de ping-pong parisiens ne savent pas facilement où trouver une table libre, ni s’il va pleuvoir.',

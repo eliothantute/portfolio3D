@@ -4,6 +4,7 @@ import { Project, Language } from '../types';
 import { InteractiveText } from './InteractiveText';
 import { CollageSpread } from './CollageSpread';
 import { SyzygySection } from './VideoSections';
+import { ScrubVideoBridge } from './ScrubVideoBridge';
 import { ProjectsStack } from './ProjectsStack';
 import { ProjectIndex } from './ProjectIndex';
 import { ProjectTag, TAG_LABELS, contentFor } from '../content/projets';
@@ -11,7 +12,6 @@ import { ProjectTag, TAG_LABELS, contentFor } from '../content/projets';
 interface SectionsHubProps {
   projects: Project[];
   lang: Language;
-  onSelectProject: (project: Project) => void;
   onOpenContact?: () => void;
   onHoverItem?: (text: string) => void;
   onLeaveItem?: () => void;
@@ -20,7 +20,6 @@ interface SectionsHubProps {
 export const SectionsHub: React.FC<SectionsHubProps> = ({
   projects,
   lang,
-  onSelectProject,
   onOpenContact,
   onHoverItem,
   onLeaveItem,
@@ -135,8 +134,16 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
             <React.Fragment key={sec.key}>
             <section
               id={sec.id}
-              className="pt-10 transition-colors duration-300 scroll-mt-24"
+              className={`relative isolate pt-10 transition-colors duration-300 scroll-mt-24 ${
+                sec.key === 'projects' ? 'text-zinc-950 dark:text-zinc-950' : ''
+              }`}
             >
+              {sec.key === 'projects' && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-transparent transition-colors duration-300 dark:bg-white"
+                />
+              )}
               {/* Section Header Title Row (Clickable to open/close, except "modes"/"projects" which reveal themselves on scroll) */}
               {sec.key === 'projects' ? (
                 <div
@@ -146,10 +153,10 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
                 >
                   <div className="flex flex-col gap-1.5 sm:gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-zinc-600 dark:text-zinc-400">
+                      <span className="font-mono text-xs font-bold text-zinc-600 dark:text-zinc-600">
                         {sec.num} //
                       </span>
-                      <span className="font-mono text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                      <span className="font-mono text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-600">
                         {sec.badge}
                       </span>
                     </div>
@@ -202,8 +209,8 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
                         onClick={() => setTagFilter(f.value)}
                         className={`min-h-[44px] rounded-full px-5 font-mono text-xs font-bold uppercase transition-colors ${
                           tagFilter === f.value
-                            ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
-                            : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
+                            ? 'bg-zinc-950 text-white dark:bg-zinc-950 dark:text-white'
+                            : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200 dark:bg-zinc-100 dark:text-zinc-800 dark:hover:bg-zinc-200'
                         }`}
                       >
                         {f.label} ({f.count})
@@ -213,8 +220,6 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
 
                   <ProjectsStack
                     projects={filteredProjects}
-                    lang={lang}
-                    onSelectProject={onSelectProject}
                     onHoverItem={onHoverItem}
                     onLeaveItem={onLeaveItem}
                   />
@@ -242,6 +247,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
             </React.Fragment>
           );
         })}
+        <ScrubVideoBridge lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
         <SyzygySection lang={lang} num="03" />
         <CollageSpread lang={lang} />
       </div>

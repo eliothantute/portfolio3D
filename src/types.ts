@@ -18,6 +18,7 @@ export interface Project {
   githubUrl?: string;
   youtubeId?: string;
   image: string;
+  hoverImage?: string;
   video?: string;
   featured?: boolean;
   isThreeD?: boolean;

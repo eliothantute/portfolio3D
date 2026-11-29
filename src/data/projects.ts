@@ -1,14 +1,23 @@
 import { Project, StackCategory, ProfilePillar } from '../types';
 import pingParisImg from '../assets/images/regenerated_image_1782446553640.jpg';
+import pingParisHoverImg from '../assets/images/ping-paris-hover.jpg';
 import atelierBergerBlueImg from '../assets/images/image_069-1-1.jpg';
-import eloraImg from '../assets/images/hero.jpg';
-import mindheartImg from '../assets/images/mindheart-project.jpg';
+import atelierBergerHoverImg from '../assets/images/atelierberger-hover.jpg';
+import eloraImg from '../assets/images/elora-header.jpg';
+import eloraHoverImg from '../assets/images/elora-comfort.jpg';
+import mindheartImg from '../assets/images/mindheart-photo.jpg';
 import qwertyImg from '../assets/images/qwerty-project.jpg';
-import nariOsImg from '../assets/images/nari-os-project.jpg';
-import aumParisImg from '../assets/aum-paris.jpg';
+import qwertyHoverImg from '../assets/images/hover/qwerty-detail.jpg';
+import nariOsImg from '../assets/images/nari-os-animation.gif';
+import aumParisImg from '../assets/images/aum-paris-product.jpg';
+import aumParisHoverImg from '../assets/images/aum-paris-hand.jpg';
 import disfocusImg from '../assets/disfocus.jpg';
+import disfocusHoverImg from '../assets/images/hover/disfocus-detail.jpg';
 import chouquetteImg from '../assets/chouquette/pains.jpg';
+import chouquetteHoverImg from '../assets/chouquette/chou-kale.jpg';
 import roadmapImg from '../assets/images/roadmap-project.jpg';
+import roadmapHoverImg from '../assets/images/roadmap-hover.jpg';
+const motionStudyHoverImg = 'https://img.youtube.com/vi/p_tCq55WbfA/hqdefault.jpg';
 
 export const projectsData: Record<'fr' | 'en', Project[]> = {
   fr: [
@@ -29,6 +38,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       liveUrl: 'https://globemap3-dberger.vercel.app/tactical-globe.html',
       githubUrl: 'https://github.com/eliothantute/Atelier-Berger-Carte-Interactive-',
       image: atelierBergerBlueImg,
+      hoverImage: atelierBergerHoverImg,
       featured: true,
       isThreeD: true,
       coordinates: { lat: 48.8566, lng: 2.3522, locationName: 'Paris // Dubaï // Tokyo' },
@@ -53,6 +63,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'En ligne',
       liveUrl: 'https://elora-sitev3.vercel.app/',
       image: eloraImg,
+      hoverImage: eloraHoverImg,
       featured: false,
       metrics: [
         { label: 'Rôle', value: 'Développeur' },
@@ -75,6 +86,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'En ligne',
       liveUrl: 'https://nari-os-sigma.vercel.app/',
       image: nariOsImg,
+      hoverImage: nariOsImg,
       featured: false,
       metrics: [
         { label: 'Positionnement', value: '🇫🇷 Souverain' },
@@ -98,6 +110,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       liveUrl: 'https://pingparisapp.vercel.app/',
       githubUrl: 'https://github.com/eliothantute/pingparisapp',
       image: pingParisImg,
+      hoverImage: pingParisHoverImg,
       featured: true,
       metrics: [
         { label: 'Précision Météo', value: 'Temps Réel' }
@@ -120,6 +133,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       liveUrl: 'https://roadmap-sooty-two.vercel.app',
       githubUrl: 'https://github.com/eliothantute/roadmap',
       image: roadmapImg,
+      hoverImage: roadmapHoverImg,
       featured: true,
       metrics: [
         { label: 'Plateformes', value: 'iOS · Android · Web' },
@@ -143,6 +157,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'En ligne',
       liveUrl: 'https://mindheart-site.vercel.app/',
       image: mindheartImg,
+      hoverImage: mindheartImg,
       featured: true,
     },
     {
@@ -161,6 +176,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'En ligne',
       liveUrl: 'https://landing-site-chi-two.vercel.app/',
       image: qwertyImg,
+      hoverImage: qwertyHoverImg,
       featured: true,
     },
     {
@@ -179,6 +195,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'En ligne',
       liveUrl: 'https://aum-paris.vercel.app/',
       image: aumParisImg,
+      hoverImage: aumParisHoverImg,
       featured: true,
       metrics: [
         { label: 'Type', value: 'E-Commerce' },
@@ -202,6 +219,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'En ligne',
       liveUrl: 'https://disfocus.vercel.app/',
       image: disfocusImg,
+      hoverImage: disfocusHoverImg,
       featured: true,
       isThreeD: true,
       metrics: [
@@ -225,6 +243,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'En ligne',
       liveUrl: 'https://chouquette-la-manufacture.vercel.app/',
       image: chouquetteImg,
+      hoverImage: chouquetteHoverImg,
       featured: true,
       metrics: [
         { label: 'Carte', value: '4 catégories' },
@@ -249,6 +268,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       liveUrl: 'https://www.youtube.com/watch?v=p_tCq55WbfA',
       youtubeId: 'p_tCq55WbfA',
       image: 'https://img.youtube.com/vi/p_tCq55WbfA/maxresdefault.jpg',
+      hoverImage: motionStudyHoverImg,
       featured: true,
       metrics: [
         { label: 'Format', value: '4K Vidéo' },
@@ -275,6 +295,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       liveUrl: 'https://globemap3-dberger.vercel.app/tactical-globe.html',
       githubUrl: 'https://github.com/eliothantute/Atelier-Berger-Carte-Interactive-',
       image: atelierBergerBlueImg,
+      hoverImage: atelierBergerHoverImg,
       featured: true,
       isThreeD: true,
       coordinates: { lat: 48.8566, lng: 2.3522, locationName: 'Paris // Dubai // Tokyo' },
@@ -299,6 +320,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'Live',
       liveUrl: 'https://elora-sitev3.vercel.app/',
       image: eloraImg,
+      hoverImage: eloraHoverImg,
       featured: false,
       metrics: [
         { label: 'Role', value: 'Developer' },
@@ -321,6 +343,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'Live',
       liveUrl: 'https://nari-os-sigma.vercel.app/',
       image: nariOsImg,
+      hoverImage: nariOsImg,
       featured: false,
       metrics: [
         { label: 'Positioning', value: '🇫🇷 Sovereign' },
@@ -344,6 +367,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       liveUrl: 'https://pingparisapp.vercel.app/',
       githubUrl: 'https://github.com/eliothantute/pingparisapp',
       image: pingParisImg,
+      hoverImage: pingParisHoverImg,
       featured: true,
       metrics: [
         { label: 'Weather Feed', value: 'Real-Time' }
@@ -366,6 +390,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       liveUrl: 'https://roadmap-sooty-two.vercel.app',
       githubUrl: 'https://github.com/eliothantute/roadmap',
       image: roadmapImg,
+      hoverImage: roadmapHoverImg,
       featured: true,
       metrics: [
         { label: 'Platforms', value: 'iOS · Android · Web' },
@@ -389,6 +414,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'Live',
       liveUrl: 'https://mindheart-site.vercel.app/',
       image: mindheartImg,
+      hoverImage: mindheartImg,
       featured: true,
     },
     {
@@ -407,6 +433,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'Live',
       liveUrl: 'https://landing-site-chi-two.vercel.app/',
       image: qwertyImg,
+      hoverImage: qwertyHoverImg,
       featured: true,
     },
     {
@@ -425,6 +452,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'Live',
       liveUrl: 'https://aum-paris.vercel.app/',
       image: aumParisImg,
+      hoverImage: aumParisHoverImg,
       featured: true,
       metrics: [
         { label: 'Type', value: 'E-Commerce' },
@@ -448,6 +476,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'Live',
       liveUrl: 'https://disfocus.vercel.app/',
       image: disfocusImg,
+      hoverImage: disfocusHoverImg,
       featured: true,
       isThreeD: true,
       metrics: [
@@ -471,6 +500,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'Live',
       liveUrl: 'https://chouquette-la-manufacture.vercel.app/',
       image: chouquetteImg,
+      hoverImage: chouquetteHoverImg,
       featured: true,
       metrics: [
         { label: 'Menu', value: '4 categories' },
@@ -495,6 +525,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       liveUrl: 'https://www.youtube.com/watch?v=p_tCq55WbfA',
       youtubeId: 'p_tCq55WbfA',
       image: 'https://img.youtube.com/vi/p_tCq55WbfA/maxresdefault.jpg',
+      hoverImage: motionStudyHoverImg,
       featured: true,
       metrics: [
         { label: 'Format', value: '4K Video' },

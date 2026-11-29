@@ -49,10 +49,8 @@ export const CollageSpread: React.FC<{ lang: Language }> = ({ lang }) => {
   const [narrow, setNarrow] = useState(false);
   const spreadRaw = useMotionValue(0);
   const dropRaw = useMotionValue(0);
-  const textRaw = useMotionValue(0);
   const spread = useSpring(spreadRaw, SPRING);
   const drop = useSpring(dropRaw, SPRING);
-  const textY = useSpring(textRaw, SPRING);
   const { scrollY } = useScroll();
 
   useEffect(() => {
@@ -73,7 +71,6 @@ export const CollageSpread: React.FC<{ lang: Language }> = ({ lang }) => {
     const maxSpread = width * (narrow ? 0.32 : 0.2);
     spreadRaw.set(maxSpread * t);
     dropRaw.set(maxSpread * t);
-    textRaw.set(-0.15 * Math.max(0, vh - top));
   };
   useMotionValueEvent(scrollY, 'change', update);
   useEffect(update, [narrow]);
@@ -103,12 +100,6 @@ export const CollageSpread: React.FC<{ lang: Language }> = ({ lang }) => {
           );
         })}
       </div>
-
-      <motion.div style={{ y: textY }} className="relative z-10 mx-auto -mt-[12%] flex max-w-3xl flex-col items-center px-4 text-center">
-        <h2 className="font-urbanist text-[13vw] text-zinc-950 mix-blend-difference dark:text-white sm:text-[9vw] lg:text-[8rem]">
-          Portrait
-        </h2>
-      </motion.div>
     </section>
   );
 };

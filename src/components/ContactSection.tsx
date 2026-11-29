@@ -144,6 +144,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           ))}
         </div>
 
+        <p className="mt-14 font-urbanist text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
+          {lang === 'fr' ? 'Merci pour votre visite.' : 'Thank you for visiting.'}
+        </p>
+
         <p className="mx-auto mt-14 font-mono text-xs text-zinc-600 dark:text-zinc-400">
           © 2026 Eliot Hantute • Creative Front-End Developer • Paris, France
         </p>

@@ -2,9 +2,8 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { MotionConfig } from 'framer-motion';
 import { projectsData } from './data/projects';
-import { Project, Language, Theme } from './types';
+import { Language, Theme } from './types';
 import { Navbar } from './components/Navbar';
-import { ProjectModal } from './components/ProjectModal';
 import { ContactModal } from './components/ContactModal';
 import { ClientOnly } from './components/ClientOnly';
 import { metaFor } from './seo';
@@ -36,7 +35,6 @@ export default function App() {
   useEffect(() => {
     if (localStorage.getItem('theme') === 'light') setTheme('light');
   }, []);
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [isContactOpen, setIsContactOpen] = useState<boolean>(false);
   const analyserRef = useRef<AnalyserNode | null>(null);
 
@@ -119,8 +117,6 @@ export default function App() {
           setLang={setLang}
           theme={theme}
           toggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-          isMuted={isMuted}
-          toggleAudio={() => setIsMuted(!isMuted)}
           onOpenContact={() => setIsContactOpen(true)}
           onHoverItem={handleHoverItem}
           onLeaveItem={handleLeaveItem}
@@ -135,7 +131,6 @@ export default function App() {
                   lang={lang}
                   projects={currentProjects}
                   analyserRef={analyserRef}
-                  onSelectProject={(project) => setSelectedProject(project)}
                   onOpenContact={() => setIsContactOpen(true)}
                   onHoverItem={handleHoverItem}
                   onLeaveItem={handleLeaveItem}
@@ -162,14 +157,6 @@ export default function App() {
             <TechInspectorHUD lang={lang} />
           </Suspense>
         </ClientOnly>
-
-        <ProjectModal
-          project={selectedProject}
-          lang={lang}
-          onClose={() => setSelectedProject(null)}
-          onHoverItem={handleHoverItem}
-          onLeaveItem={handleLeaveItem}
-        />
 
         {/* Direct Contact Modal with Instant Access */}
         <ContactModal

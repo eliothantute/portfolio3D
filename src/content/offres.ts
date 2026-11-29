@@ -32,27 +32,29 @@ export const ETAPES = [
 
 export const OFFRES: Offre[] = [
   {
-    slug: 'studios',
-    carte: 'Designers, studios & artistes : je code vos maquettes',
-    seoTitle: 'Intégration de maquettes Figma en Next.js — Eliot Hantute',
+    slug: 'food',
+    mosaique: CHOUQUETTE_IMAGES,
+    carte: 'Lieux, food & hôtellerie : Sites vitrines & réservation',
+    seoTitle: 'Sites web pour marques food et hôtellerie — Eliot Hantute',
     seoDescription:
-      'Vos maquettes Figma deviennent des sites Next.js fidèles au pixel, animés avec GSAP, responsives et accessibles. Marque blanche possible.',
-    promesse: 'Vos maquettes Figma deviennent des sites Next.js fidèles au pixel, animés, livrés dans les temps.',
+      'Des sites qui donnent faim : direction visuelle, produit mis en scène, carte ou e-shop, réservation, rapides sur mobile. 5 ans en cuisine professionnelle.',
+    promesse: 'Des sites qui donnent faim.',
     probleme:
-      'Le design est terminé, mais personne dans l’équipe ne sait coder les animations ou la 3D. Les intégrations approximatives trahissent la maquette, et les allers-retours mangent vos délais.',
+      'Votre site est daté et ne transmet ni le goût ni l’ambiance de vos produits. Vos clients le consultent sur leur téléphone, souvent juste avant de choisir où manger.',
     livrables: [
-      'Intégration fidèle au pixel de vos maquettes Figma',
-      'Animations GSAP et 3D quand le design le demande',
-      'Responsive et accessibilité, du mobile au grand écran',
-      'Code propre en TypeScript, marque blanche possible',
+      'Direction visuelle et produit mis en scène (3D ou animation)',
+      'Carte ou e-shop',
+      'Réservation en ligne',
+      'Rapide et lisible sur mobile',
     ],
-    projets: ['atelier-berger', 'elora', 'aum-paris', 'disfocus'],
-    prix: 'Tarif journalier à partir de 350 € HT',
-    cta: { label: 'M’envoyer votre maquette', href: mail('Maquette à intégrer') },
+    projets: ['chouquette'],
+    argument: 'J’ai passé 5 ans en cuisine professionnelle : je parle le langage du métier.',
+    prix: 'Sites à partir de 2 500 € HT',
+    cta: { label: 'Parlons de votre projet', href: mail('Projet de site food / hôtellerie') },
   },
   {
     slug: 'startups',
-    carte: 'Startups : landing pages & interfaces React',
+    carte: 'Startup & tech : Landing pages & interfaces React',
     seoTitle: 'Landing pages et interfaces React pour startups — Eliot Hantute',
     seoDescription:
       'Des landing pages Next.js et des interfaces React rapides, claires, qui convertissent. Performance, SEO, intégration API ou CMS.',
@@ -71,25 +73,23 @@ export const OFFRES: Offre[] = [
     cta: { label: 'Réserver un appel de 20 minutes', href: mail('Appel de 20 minutes') },
   },
   {
-    slug: 'food',
-    mosaique: CHOUQUETTE_IMAGES,
-    carte: 'Marques food & hôtellerie : des sites qui donnent faim',
-    seoTitle: 'Sites web pour marques food et hôtellerie — Eliot Hantute',
+    slug: 'studios',
+    carte: 'Artisans, soin & bien-être : Univers sensoriel & contact',
+    seoTitle: 'Intégration de maquettes Figma en Next.js — Eliot Hantute',
     seoDescription:
-      'Des sites qui donnent faim : direction visuelle, produit mis en scène, carte ou e-shop, réservation, rapides sur mobile. 5 ans en cuisine professionnelle.',
-    promesse: 'Des sites qui donnent faim.',
+      'Vos maquettes Figma deviennent des sites Next.js fidèles au pixel, animés avec GSAP, responsives et accessibles. Marque blanche possible.',
+    promesse: 'Vos maquettes Figma deviennent des sites Next.js fidèles au pixel, animés, livrés dans les temps.',
     probleme:
-      'Votre site est daté et ne transmet ni le goût ni l’ambiance de vos produits. Vos clients le consultent sur leur téléphone, souvent juste avant de choisir où manger.',
+      'Le design est terminé, mais personne dans l’équipe ne sait coder les animations ou la 3D. Les intégrations approximatives trahissent la maquette, et les allers-retours mangent vos délais.',
     livrables: [
-      'Direction visuelle et produit mis en scène (3D ou animation)',
-      'Carte ou e-shop',
-      'Réservation en ligne',
-      'Rapide et lisible sur mobile',
+      'Intégration fidèle au pixel de vos maquettes Figma',
+      'Animations GSAP et 3D quand le design le demande',
+      'Responsive et accessibilité, du mobile au grand écran',
+      'Code propre en TypeScript, marque blanche possible',
     ],
-    projets: ['chouquette'],
-    argument: 'J’ai passé 5 ans en cuisine professionnelle : je parle le langage du métier.',
-    prix: 'Sites à partir de 2 500 € HT',
-    cta: { label: 'Parlons de votre projet', href: mail('Projet de site food / hôtellerie') },
+    projets: ['atelier-berger', 'elora', 'aum-paris', 'disfocus'],
+    prix: 'Tarif journalier à partir de 350 € HT',
+    cta: { label: 'M’envoyer votre maquette', href: mail('Maquette à intégrer') },
   },
 ];
 

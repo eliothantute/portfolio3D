@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from 'react-router';
-import { Volume2, VolumeX, Sun, Moon } from 'lucide-react';
+import { Sun, Moon } from 'lucide-react';
 import { Language, Theme } from '../types';
 
 interface NavbarProps {
@@ -9,8 +9,6 @@ interface NavbarProps {
   setLang: (lang: Language) => void;
   theme: Theme;
   toggleTheme: () => void;
-  isMuted: boolean;
-  toggleAudio: () => void;
   onOpenContact?: () => void;
   onHoverItem?: (text: string) => void;
   onLeaveItem?: () => void;
@@ -21,8 +19,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   setLang,
   theme,
   toggleTheme,
-  isMuted,
-  toggleAudio,
   onOpenContact,
   onHoverItem,
   onLeaveItem,
@@ -33,7 +29,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [activeSection, setActiveSection] = useState<string>('top');
   const [scrollProgress, setScrollProgress] = useState(0);
 
-  const sectionIds = ['top', 'modes', 'projects', 'cv', 'diorama', 'contact'];
+  const sectionIds = ['top', 'modes', 'projects', 'cv', 'contact'];
 
   useEffect(() => {
     const handleScroll = () => {
@@ -158,20 +154,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 })}
               </nav>
 
-              {/* Action Controls: Audio + Lang + Contact */}
+              {/* Action Controls: Lang + Contact */}
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                {/* Audio toggle button */}
-                <button
-                  type="button"
-                  onClick={toggleAudio}
-                  onMouseEnter={() => onHoverItem?.(isMuted ? 'ACTIVER SON' : 'COUPER SON')}
-                  onMouseLeave={onLeaveItem}
-                  className="hidden sm:inline-flex h-8 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 px-2.5 font-mono text-xs text-zinc-600 hover:text-zinc-950 hover:bg-white transition-all cursor-pointer dark:border-zinc-800 dark:bg-zinc-800 dark:text-zinc-300"
-                  title={isMuted ? 'Activer le son' : 'Couper le son'}
-                >
-                  {isMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-                </button>
-
                 {/* Lang toggle pill */}
                 <button
                   type="button"
