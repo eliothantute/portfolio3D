@@ -9,30 +9,29 @@ interface PortfolioHero3DProps {
   activeCategory?: UniverseCategory;
 }
 
-// Décalages de teinte (en degrés) appliqués aux bulles à chaque survol
-const BUBBLE_HUES = [130, 185, 245, 300, 55];
+// Couleurs flashy appliquées aux bulles, une nouvelle à chaque survol
+const BUBBLE_COLORS = ['#ff1493', '#39ff14', '#ffea00', '#ff5f00', '#b026ff', '#00b3ff'].map(
+  (hex) => new THREE.Color(hex)
+);
 
-// Injecte une rotation de teinte dans le shader du matériau, uniquement sur les pixels "bulles"
+type BubbleUniforms = {
+  uBubbleColor: { value: THREE.Color };
+  uBubbleMix: { value: number };
+};
+
+// Injecte une teinte dans le shader du matériau, uniquement sur les pixels "bulles"
 // (cyan dans la texture) : le tronc (noir) et le pot (orange) gardent leurs couleurs.
-const applyBubbleHueShader = (material: THREE.MeshStandardMaterial, hueUniform: { value: number }) => {
+const applyBubbleTintShader = (material: THREE.MeshStandardMaterial, uniforms: BubbleUniforms) => {
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uBubbleHue = hueUniform;
+    Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = shader.fragmentShader
-      .replace(
-        'void main() {',
-        `uniform float uBubbleHue;
-vec3 bubbleHueRotate(vec3 color, float angle) {
-  const vec3 k = vec3(0.57735);
-  float c = cos(angle);
-  return color * c + cross(k, color) * sin(angle) + k * dot(k, color) * (1.0 - c);
-}
-void main() {`
-      )
+      .replace('void main() {', `uniform vec3 uBubbleColor;\nuniform float uBubbleMix;\nvoid main() {`)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
 float bubbleMask = smoothstep(0.05, 0.25, min(diffuseColor.g, diffuseColor.b) - diffuseColor.r);
-diffuseColor.rgb = mix(diffuseColor.rgb, max(bubbleHueRotate(diffuseColor.rgb, uBubbleHue), 0.0), bubbleMask);`
+float bubbleLight = clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.75, 0.55, 1.3);
+diffuseColor.rgb = mix(diffuseColor.rgb, uBubbleColor * bubbleLight, bubbleMask * uBubbleMix);`
       );
   };
   material.needsUpdate = true;
@@ -46,8 +45,12 @@ const OrganicCore = () => {
   const draggingRef = useRef(false);
   const hoverRef = useRef(0);
   const colorIndexRef = useRef(-1);
-  const targetHueRef = useRef(0);
-  const hueUniform = useMemo(() => ({ value: 0 }), []);
+  const targetColorRef = useRef(new THREE.Color());
+  const targetMixRef = useRef(0);
+  const bubbleUniforms = useMemo<BubbleUniforms>(
+    () => ({ uBubbleColor: { value: new THREE.Color() }, uBubbleMix: { value: 0 } }),
+    []
+  );
   const previousPointerRef = useRef(new THREE.Vector2());
   const { scene } = useGLTF('/models/bubble_bonsai.glb');
 
@@ -57,7 +60,7 @@ const OrganicCore = () => {
     clone.traverse((child) => {
       if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
         child.material = child.material.clone();
-        applyBubbleHueShader(child.material, hueUniform);
+        applyBubbleTintShader(child.material, bubbleUniforms);
       }
     });
     const bounds = new THREE.Box3().setFromObject(clone);
@@ -71,16 +74,22 @@ const OrganicCore = () => {
     normalizedModel.add(clone);
 
     return normalizedModel;
-  }, [scene, hueUniform]);
+  }, [scene, bubbleUniforms]);
 
   const cycleBubbleColor = () => {
-    colorIndexRef.current = (colorIndexRef.current + 1) % BUBBLE_HUES.length;
-    targetHueRef.current = THREE.MathUtils.degToRad(BUBBLE_HUES[colorIndexRef.current]);
+    colorIndexRef.current = (colorIndexRef.current + 1) % BUBBLE_COLORS.length;
+    targetColorRef.current.copy(BUBBLE_COLORS[colorIndexRef.current]);
+    // Au tout premier survol, on part de la couleur actuelle pour éviter un flash depuis le noir
+    if (targetMixRef.current === 0) bubbleUniforms.uBubbleColor.value.copy(targetColorRef.current);
+    targetMixRef.current = 1;
   };
 
   useFrame((_, delta) => {
     hoverRef.current = THREE.MathUtils.damp(hoverRef.current, pointerOverRef.current ? 1 : 0, 5, delta);
-    hueUniform.value = THREE.MathUtils.damp(hueUniform.value, targetHueRef.current, 6, delta);
+    // Transition douce vers la couleur cible (lerp amorti, indépendant du framerate)
+    const colorBlend = 1 - Math.exp(-6 * delta);
+    bubbleUniforms.uBubbleColor.value.lerp(targetColorRef.current, colorBlend);
+    bubbleUniforms.uBubbleMix.value = THREE.MathUtils.damp(bubbleUniforms.uBubbleMix.value, targetMixRef.current, 6, delta);
 
     if (rotationRef.current) {
       if (!draggingRef.current) {
@@ -136,7 +145,6 @@ const OrganicCore = () => {
       onPointerLeave={(event) => {
         event.stopPropagation();
         pointerOverRef.current = false;
-        targetHueRef.current = 0;
       }}
     >
       <primitive object={model} />

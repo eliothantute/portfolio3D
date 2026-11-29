@@ -4,7 +4,6 @@ import { Project, Language } from '../types';
 import { InteractiveText } from './InteractiveText';
 import { CollageSpread } from './CollageSpread';
 import { SyzygySection } from './VideoSections';
-import { ScrubVideoBridge } from './ScrubVideoBridge';
 import { ProjectsStack } from './ProjectsStack';
 import { ProjectIndex } from './ProjectIndex';
 import { ProjectTag, TAG_LABELS, contentFor } from '../content/projets';
@@ -247,7 +246,6 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
             </React.Fragment>
           );
         })}
-        <ScrubVideoBridge lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
         <SyzygySection lang={lang} num="03" />
         <CollageSpread lang={lang} />
       </div>
