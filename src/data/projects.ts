@@ -66,6 +66,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       liveUrl: 'https://eliotlab.fr/leseptcinq/',
       image: septCinqImg,
       hoverImage: septCinqHoverImg,
+      video: '/leseptcinq/video/hero-mix-1.mp4',
       featured: true,
     },
     {
@@ -342,6 +343,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       liveUrl: 'https://eliotlab.fr/leseptcinq/',
       image: septCinqImg,
       hoverImage: septCinqHoverImg,
+      video: '/leseptcinq/video/hero-mix-1.mp4',
       featured: true,
     },
     {

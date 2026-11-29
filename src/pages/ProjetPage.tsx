@@ -54,6 +54,21 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
 
       {cs.galerie ? (
         <HoverSwapImage images={cs.galerie} />
+      ) : project.video ? (
+        <figure className="mt-12 overflow-hidden rounded-2xl bg-black">
+          <video
+            src={project.video}
+            poster={project.image}
+            autoPlay
+            muted
+            loop
+            playsInline
+            controls
+            preload="metadata"
+            aria-label={`Vidéo du projet ${project.title}`}
+            className="aspect-video w-full object-cover"
+          />
+        </figure>
       ) : (
         <figure className="mt-12 overflow-hidden rounded-2xl bg-zinc-100 dark:bg-zinc-900">
           <img src={project.image} alt={`Capture du projet ${project.title}`} className="w-full object-cover" decoding="async" />
