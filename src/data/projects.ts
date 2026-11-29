@@ -18,6 +18,8 @@ import chouquetteHoverImg from '../assets/chouquette/chou-kale.jpg';
 import roadmapImg from '../assets/images/roadmap-project.jpg';
 import roadmapHoverImg from '../assets/images/roadmap-hover.jpg';
 const motionStudyHoverImg = 'https://img.youtube.com/vi/p_tCq55WbfA/hqdefault.jpg';
+const septCinqImg = '/leseptcinq/video/hero-mix-1.jpg';
+const septCinqHoverImg = '/leseptcinq/video/hero-mix-2.jpg';
 
 export const projectsData: Record<'fr' | 'en', Project[]> = {
   fr: [
@@ -46,6 +48,25 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
         { label: 'Rôle', value: 'Design' },
         { label: 'Client', value: 'Atelier Berger' }
       ]
+    },
+    {
+      id: 'le-7-5-club',
+      title: 'Le Sept Cinq Paris',
+      client: 'Le 7.5 club',
+      subtitle: 'Refonte d’un lieu d’art et d’hybridation contemporaine',
+      description: 'Une expérience immersive pour découvrir le lieu, sa programmation artistique et ses activités.',
+      longDescription: 'Refonte du site du Sept Cinq Paris, un espace d’art hybride. L’expérience présente le lieu, sa programmation et ses activités à travers une direction visuelle immersive.',
+      year: '2026',
+      category: 'Site vitrine // Culture & lieux',
+      skillType: 'frontend',
+      role: ['Direction artistique', 'Design d’interface', 'Développement front-end'],
+      stack: ['HTML', 'CSS', 'JavaScript', 'Motion design'],
+      objective: 'Faire découvrir l’identité du lieu et rendre sa programmation facile à explorer.',
+      status: 'Refonte en ligne',
+      liveUrl: 'https://eliotlab.fr/leseptcinq/',
+      image: septCinqImg,
+      hoverImage: septCinqHoverImg,
+      featured: true,
     },
     {
       id: 'elora',
@@ -303,6 +324,25 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
         { label: 'Role', value: 'Design' },
         { label: 'Client', value: 'Atelier Berger' }
       ]
+    },
+    {
+      id: 'le-7-5-club',
+      title: 'Le Sept Cinq Paris',
+      client: 'Le 7.5 club',
+      subtitle: 'Redesign for a contemporary art and hybrid culture venue',
+      description: 'An immersive experience to explore the venue, its artistic programme, and activities.',
+      longDescription: 'A redesign of the Sept Cinq Paris website, an independent hybrid art space. The experience introduces the venue, its programme, and activities through immersive art direction.',
+      year: '2026',
+      category: 'Showcase // Culture & venues',
+      skillType: 'frontend',
+      role: ['Art direction', 'Interface design', 'Front-end development'],
+      stack: ['HTML', 'CSS', 'JavaScript', 'Motion design'],
+      objective: 'Introduce the venue’s identity and make its programme easy to explore.',
+      status: 'Redesign live',
+      liveUrl: 'https://eliotlab.fr/leseptcinq/',
+      image: septCinqImg,
+      hoverImage: septCinqHoverImg,
+      featured: true,
     },
     {
       id: 'elora',

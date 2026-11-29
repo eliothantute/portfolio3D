@@ -58,6 +58,23 @@ export const PROJETS: Record<string, ProjectContent> = {
       resultat: 'Prototype fonctionnel déployé et consultable en ligne. [À COMPLÉTER : retour du client ou suite donnée au projet]',
     },
   },
+  'le-7-5-club': {
+    tags: ['food'],
+    kind: 'client',
+    caseStudy: {
+      contexte:
+        'Le 7.5 club est un espace parisien fondé par Isabelle Suret, à la croisée des arts plastiques et de la pensée contemporaine.',
+      besoin:
+        'Présenter clairement l’esprit du club, ses activités et sa programmation, tout en donnant accès aux informations pratiques et à l’adhésion.',
+      role: 'Refonte de l’expérience éditoriale, direction artistique, design d’interface et développement front-end.',
+      choixTechniques: [
+        'HTML, CSS et JavaScript pour une expérience web légère.',
+        'Navigation structurée autour du manifeste, des activités, de la programmation et de l’adhésion.',
+        'Mise en valeur des événements et des artistes avec des visuels immersifs.',
+      ],
+      resultat: 'Refonte consultable en ligne depuis le portfolio.',
+    },
+  },
   elora: {
     tags: ['marque-blanche'],
     kind: 'client',
