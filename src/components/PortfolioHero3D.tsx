@@ -9,6 +9,8 @@ interface PortfolioHero3DProps {
   activeCategory?: UniverseCategory;
 }
 
+const HOVER_FILTERS = [130, 185, 245, 300, 55];
+
 // 1. Modèle central chargé depuis le GLB et normalisé pour rester cadré dans le hero
 const OrganicCore = () => {
   const { gl } = useThree();
@@ -16,6 +18,7 @@ const OrganicCore = () => {
   const pointerOverRef = useRef(false);
   const draggingRef = useRef(false);
   const hoverRef = useRef(0);
+  const colorIndexRef = useRef(-1);
   const previousPointerRef = useRef(new THREE.Vector2());
   const { scene } = useGLTF('/models/bubble_bonsai.glb');
 
@@ -33,6 +36,13 @@ const OrganicCore = () => {
 
     return normalizedModel;
   }, [scene]);
+
+  const cycleTreeColor = () => {
+    colorIndexRef.current = (colorIndexRef.current + 1) % HOVER_FILTERS.length;
+    const hue = HOVER_FILTERS[colorIndexRef.current];
+    gl.domElement.style.transition = 'filter 350ms ease';
+    gl.domElement.style.filter = `hue-rotate(${hue}deg) saturate(1.25)`;
+  };
 
   useFrame((_, delta) => {
     hoverRef.current = THREE.MathUtils.damp(hoverRef.current, pointerOverRef.current ? 1 : 0, 5, delta);
@@ -60,6 +70,7 @@ const OrganicCore = () => {
       onPointerEnter={(event) => {
         event.stopPropagation();
         pointerOverRef.current = true;
+        cycleTreeColor();
       }}
       onPointerDown={(event) => {
         event.stopPropagation();
@@ -90,6 +101,7 @@ const OrganicCore = () => {
       onPointerLeave={(event) => {
         event.stopPropagation();
         pointerOverRef.current = false;
+        gl.domElement.style.filter = 'none';
       }}
     >
       <primitive object={model} />
