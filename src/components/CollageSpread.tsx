@@ -6,6 +6,7 @@ import photo2 from '../assets/gallery/photo-2.jpg';
 import photo3 from '../assets/gallery/photo-3.jpg';
 import photo4 from '../assets/gallery/photo-4.jpg';
 import photo5 from '../assets/gallery/photo-5.jpg';
+import pixelAvatar from '../assets/gallery/pixel-avatar.png';
 
 // Positions are % of the stage; width % of its width; ratio = width / height.
 // dir: how far the box travels sideways, as a multiple of the shared spread.
@@ -76,15 +77,19 @@ export const CollageSpread: React.FC<{ lang: Language }> = ({ lang }) => {
   useEffect(update, [narrow]);
 
   return (
-    <section id="gallery" className="relative w-full overflow-x-clip pb-[24vw] pt-10 sm:pb-[14vw]">
+    <section id="gallery" className="relative left-1/2 w-screen -translate-x-1/2 overflow-x-clip bg-white pb-[24vw] pt-10 text-zinc-950 sm:pb-[14vw]">
       <div className="mx-auto mb-10 flex max-w-7xl items-center gap-2 px-4 sm:px-8 lg:px-12">
-        <span className="font-mono text-xs font-bold text-zinc-600 dark:text-zinc-400">04 //</span>
-        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 sm:text-xs">
+        <span className="font-mono text-xs font-bold text-zinc-600">04 //</span>
+        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500 sm:text-xs">
           Portrait
         </span>
       </div>
 
-      <div ref={stageRef} className="relative mx-auto w-full max-w-[1200px]" style={{ aspectRatio: narrow ? PHONE_STAGE_RATIO : STAGE_RATIO }}>
+      <div
+        ref={stageRef}
+        className="relative mx-auto w-full max-w-[1200px]"
+        style={{ aspectRatio: narrow ? PHONE_STAGE_RATIO : STAGE_RATIO }}
+      >
         {SLOTS.map((slot, i) => {
           const pos = narrow ? { ...slot, ...PHONE_SLOTS[i] } : slot;
           return (
@@ -99,6 +104,18 @@ export const CollageSpread: React.FC<{ lang: Language }> = ({ lang }) => {
             />
           );
         })}
+        <motion.img
+          src={pixelAvatar}
+          alt={fr ? 'Avatar pixel art' : 'Pixel art avatar'}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className="pointer-events-none absolute bottom-[2%] left-1/2 z-10 h-[52%] w-[58%] -translate-x-1/2 object-contain drop-shadow-lg sm:h-[58%] sm:w-[48%]"
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+        />
       </div>
     </section>
   );

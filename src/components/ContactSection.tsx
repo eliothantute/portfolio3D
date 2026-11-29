@@ -53,27 +53,21 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto max-w-4xl p-8 text-center [transform-style:preserve-3d] sm:p-14"
+        className="mx-0 max-w-7xl p-8 text-left [transform-style:preserve-3d] sm:p-14"
       >
         <span className="mb-4 inline-block font-mono text-xs font-bold uppercase tracking-[0.2em] text-zinc-600 dark:text-zinc-400">
           05 // {lang === 'fr' ? 'CONTACT & COLLABORATION' : 'CONTACT & COLLABORATION'}
         </span>
 
-        <h2 className="font-urbanist text-3xl font-black tracking-tight text-zinc-950 dark:text-white sm:text-5xl lg:text-6xl">
+        <h2 className="font-space-mono text-3xl font-bold uppercase tracking-tight text-zinc-950 dark:text-white sm:text-5xl lg:text-6xl">
           <InteractiveText
             text={lang === 'fr' ? 'Construisons ensemble votre projet.' : 'Let’s build something great together.'}
             hoverColor="#0066ff"
           />
         </h2>
 
-        <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-zinc-600 dark:text-zinc-300 sm:text-lg">
-          {lang === 'fr'
-            ? 'Disponible pour des missions freelance : site, design, animation ou projet web.'
-            : 'Available for freelance work: websites, design, animation or web projects.'}
-        </p>
-
         {/* Dual Direct Contact Actions: Email + Phone */}
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+        <div className="mt-10 flex flex-col items-start gap-4 sm:flex-row">
           {/* Email Button with 1-click Copy */}
           <button
             type="button"
@@ -123,7 +117,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         )}
 
         {/* Social Links */}
-        <div className="mx-auto mt-12 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-12 flex flex-wrap items-center justify-start gap-3">
           {[
             { name: 'GitHub', url: 'https://github.com/eliothantute' },
             { name: 'Instagram', url: 'https://www.instagram.com/zedenmusic' },
@@ -148,9 +142,28 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           {lang === 'fr' ? 'Merci pour votre visite.' : 'Thank you for visiting.'}
         </p>
 
-        <p className="mx-auto mt-14 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+        <p className="mt-14 font-mono text-xs text-zinc-600 dark:text-zinc-400">
           © 2026 Eliot Hantute • Creative Front-End Developer • Paris, France
         </p>
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-6 w-full max-w-xs overflow-hidden rounded-2xl bg-transparent"
+        >
+          <video
+            className="block h-auto w-full mix-blend-screen"
+            src="/video/game-cyberpunk.mp4"
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            aria-label={lang === 'fr' ? 'Animation cyberpunk' : 'Cyberpunk animation'}
+          />
+        </motion.div>
       </motion.div>
     </section>
   );
