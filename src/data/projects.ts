@@ -18,8 +18,8 @@ import chouquetteHoverImg from '../assets/chouquette/chou-kale.jpg';
 import roadmapImg from '../assets/images/roadmap-project.jpg';
 import roadmapHoverImg from '../assets/images/roadmap-hover.jpg';
 const motionStudyHoverImg = 'https://img.youtube.com/vi/p_tCq55WbfA/hqdefault.jpg';
-const septCinqImg = '/leseptcinq/video/hero-mix-1.jpg';
-const septCinqHoverImg = '/leseptcinq/video/hero-mix-2.jpg';
+const septCinqImg = '/leseptcinq/images/project-card-4k.jpg';
+const septCinqHoverImg = '/leseptcinq/images/project-card-hover-4k.jpg';
 
 export const projectsData: Record<'fr' | 'en', Project[]> = {
   fr: [

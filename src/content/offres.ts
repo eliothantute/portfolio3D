@@ -49,7 +49,7 @@ export const OFFRES: Offre[] = [
     ],
     projets: ['chouquette', 'le-7-5-club'],
     argument: 'J’ai passé 5 ans en cuisine professionnelle : je parle le langage du métier.',
-    prix: 'Sites à partir de 2 500 € HT',
+    prix: '350 € HT/jour — livraison en 1 à 2 jours',
     cta: { label: 'Parlons de votre projet', href: mail('Projet de site food / hôtellerie') },
   },
   {
