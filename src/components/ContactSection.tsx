@@ -59,7 +59,11 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           05 // {lang === 'fr' ? 'CONTACT & COLLABORATION' : 'CONTACT & COLLABORATION'}
         </span>
 
-        <h2 className="font-space-mono text-3xl font-bold uppercase tracking-tight text-zinc-950 dark:text-white sm:text-5xl lg:text-6xl">
+        <h2
+          onMouseEnter={() => onHoverItem?.(lang === 'fr' ? 'PROJET' : 'PROJECT')}
+          onMouseLeave={onLeaveItem}
+          className="font-space-mono text-3xl font-bold uppercase tracking-tight text-zinc-950 dark:text-white sm:text-5xl lg:text-6xl"
+        >
           <InteractiveText
             text={lang === 'fr' ? 'Construisons ensemble votre projet.' : 'Let’s build something great together.'}
             hoverColor="#0066ff"

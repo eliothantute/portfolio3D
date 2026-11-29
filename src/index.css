@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
-
+@media (pointer: fine) {
+  body, a, button, [role='button'] {
+    cursor: none !important;
+  }
+}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
