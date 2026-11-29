@@ -93,29 +93,6 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       ]
     },
     {
-      id: 'nari-os',
-      title: 'NARI OS',
-      client: 'NARI',
-      subtitle: 'Landing Page Agent Vocal Autonome',
-      description: "Site vitrine pour un agent vocal IA souverain français capable de piloter un ordinateur par la voix.",
-      longDescription: "Création de l'identité visuelle et intégration front-end du site NARI, un agent vocal autonome orchestrant plusieurs IA. Direction artistique spatiale et sobre (fond galactique, typographie condensée) pour incarner une technologie souveraine française premium, avec structure d'offres mensuelle et à vie.",
-      year: '2026',
-      category: 'Design // Brand & UI/UX',
-      skillType: 'design',
-      role: ['Brand Design', 'Développement Front-End', 'UI/UX'],
-      stack: ['React', 'TypeScript', 'Tailwind CSS', 'Vite'],
-      objective: "Traduire la promesse d'une IA vocale souveraine et premium en une expérience web sobre et crédible.",
-      status: 'En ligne',
-      liveUrl: 'https://nari-os-sigma.vercel.app/',
-      image: nariOsImg,
-      hoverImage: nariOsImg,
-      featured: false,
-      metrics: [
-        { label: 'Positionnement', value: '🇫🇷 Souverain' },
-        { label: 'Rôle', value: 'Brand + Front-End' }
-      ]
-    },
-    {
       id: 'ping-paris',
       title: 'Ping Paris',
       client: 'Projet Personnel / PWA',
@@ -136,31 +113,6 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       featured: true,
       metrics: [
         { label: 'Précision Météo', value: 'Temps Réel' }
-      ]
-    },
-    {
-      id: 'roadmap',
-      title: 'Roadmap',
-      client: 'Projet Personnel / App Mobile',
-      subtitle: "Objectifs découpés par l'IA & Cohérence Cardiaque",
-      description: "Application iOS, Android et web qui transforme un objectif en chemin de petites étapes générées par l'IA, avec une séance de visualisation guidée.",
-      longDescription: "Roadmap découpe chaque objectif en étapes et en tâches concrètes grâce à l'IA (Gemini, avec Claude en secours) et n'affiche que la prochaine action. Si l'utilisateur décroche quelques jours, le chemin se recalcule sans culpabiliser. Après chaque objectif, une séance de cohérence cardiaque d'1 min 30 guide la respiration (4 s / 6 s) avec une bulle animée, une nappe musicale générée et une voix douce synthétisée, pour visualiser l'objectif atteint.",
-      year: '2026',
-      category: 'App // Mobile & IA',
-      skillType: 'app',
-      role: ['Product Design', 'Développement React Native', 'Intégration IA', 'Design Sonore'],
-      stack: ['React Native', 'Expo', 'TypeScript', 'Expo Router', 'Gemini API', 'Expo Audio', 'Vercel'],
-      objective: "Aider à passer de l'intention à l'action : une seule prochaine étape, toujours à portée.",
-      status: 'En ligne, en constante évolution',
-      liveUrl: 'https://roadmap-sooty-two.vercel.app',
-      githubUrl: 'https://github.com/eliothantute/roadmap',
-      image: roadmapImg,
-      hoverImage: roadmapHoverImg,
-      featured: true,
-      metrics: [
-        { label: 'Plateformes', value: 'iOS · Android · Web' },
-        { label: 'Langues', value: 'FR · EN' },
-        { label: 'Séance guidée', value: '6 respirations' }
       ]
     },
     {
@@ -298,6 +250,54 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
         { label: 'Style', value: 'Cinematic' }
       ]
     },
+    {
+      id: 'nari-os',
+      title: 'NARI OS',
+      client: 'NARI',
+      subtitle: 'Landing Page Agent Vocal Autonome',
+      description: "Site vitrine pour un agent vocal IA souverain français capable de piloter un ordinateur par la voix.",
+      longDescription: "Création de l'identité visuelle et intégration front-end du site NARI, un agent vocal autonome orchestrant plusieurs IA. Direction artistique spatiale et sobre (fond galactique, typographie condensée) pour incarner une technologie souveraine française premium, avec structure d'offres mensuelle et à vie.",
+      year: '2026',
+      category: 'Design // Brand & UI/UX',
+      skillType: 'design',
+      role: ['Brand Design', 'Développement Front-End', 'UI/UX'],
+      stack: ['React', 'TypeScript', 'Tailwind CSS', 'Vite'],
+      objective: "Traduire la promesse d'une IA vocale souveraine et premium en une expérience web sobre et crédible.",
+      status: 'En ligne',
+      liveUrl: 'https://nari-os-sigma.vercel.app/',
+      image: nariOsImg,
+      hoverImage: nariOsImg,
+      featured: false,
+      metrics: [
+        { label: 'Positionnement', value: '🇫🇷 Souverain' },
+        { label: 'Rôle', value: 'Brand + Front-End' }
+      ]
+    },
+    {
+      id: 'roadmap',
+      title: 'Roadmap',
+      client: 'Projet Personnel / App Mobile',
+      subtitle: "Objectifs découpés par l'IA & Cohérence Cardiaque",
+      description: "Application iOS, Android et web qui transforme un objectif en chemin de petites étapes générées par l'IA, avec une séance de visualisation guidée.",
+      longDescription: "Roadmap découpe chaque objectif en étapes et en tâches concrètes grâce à l'IA (Gemini, avec Claude en secours) et n'affiche que la prochaine action. Si l'utilisateur décroche quelques jours, le chemin se recalcule sans culpabiliser. Après chaque objectif, une séance de cohérence cardiaque d'1 min 30 guide la respiration (4 s / 6 s) avec une bulle animée, une nappe musicale générée et une voix douce synthétisée, pour visualiser l'objectif atteint.",
+      year: '2026',
+      category: 'App // Mobile & IA',
+      skillType: 'app',
+      role: ['Product Design', 'Développement React Native', 'Intégration IA', 'Design Sonore'],
+      stack: ['React Native', 'Expo', 'TypeScript', 'Expo Router', 'Gemini API', 'Expo Audio', 'Vercel'],
+      objective: "Aider à passer de l'intention à l'action : une seule prochaine étape, toujours à portée.",
+      status: 'En ligne, en constante évolution',
+      liveUrl: 'https://roadmap-sooty-two.vercel.app',
+      githubUrl: 'https://github.com/eliothantute/roadmap',
+      image: roadmapImg,
+      hoverImage: roadmapHoverImg,
+      featured: true,
+      metrics: [
+        { label: 'Plateformes', value: 'iOS · Android · Web' },
+        { label: 'Langues', value: 'FR · EN' },
+        { label: 'Séance guidée', value: '6 respirations' }
+      ]
+    },
   ],
   en: [
     {
@@ -370,29 +370,6 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       ]
     },
     {
-      id: 'nari-os',
-      title: 'NARI OS',
-      client: 'NARI',
-      subtitle: 'Autonomous Voice Agent Landing Page',
-      description: "Showcase site for a sovereign French voice AI agent able to operate a computer through voice commands.",
-      longDescription: "Visual identity creation and front-end integration for NARI, an autonomous voice agent orchestrating multiple AIs. A sober, spatial art direction (galaxy background, condensed typography) embodies a premium, sovereign French technology, paired with a monthly and lifetime pricing structure.",
-      year: '2026',
-      category: 'Design // Brand & UI/UX',
-      skillType: 'design',
-      role: ['Brand Design', 'Front-End Development', 'UI/UX'],
-      stack: ['React', 'TypeScript', 'Tailwind CSS', 'Vite'],
-      objective: "Translate the promise of a premium, sovereign voice AI into a sober and credible web experience.",
-      status: 'Live',
-      liveUrl: 'https://nari-os-sigma.vercel.app/',
-      image: nariOsImg,
-      hoverImage: nariOsImg,
-      featured: false,
-      metrics: [
-        { label: 'Positioning', value: '🇫🇷 Sovereign' },
-        { label: 'Role', value: 'Brand + Front-End' }
-      ]
-    },
-    {
       id: 'ping-paris',
       title: 'Ping Paris',
       client: 'Personal Project / PWA',
@@ -413,31 +390,6 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       featured: true,
       metrics: [
         { label: 'Weather Feed', value: 'Real-Time' }
-      ]
-    },
-    {
-      id: 'roadmap',
-      title: 'Roadmap',
-      client: 'Personal Project / Mobile App',
-      subtitle: 'AI Goal Planning & Heart Coherence',
-      description: "iOS, Android and web app that turns a goal into a path of small AI-generated steps, with a guided visualization session.",
-      longDescription: "Roadmap breaks each goal into stages and concrete tasks using AI (Gemini, with Claude as fallback) and only shows the next action. If the user drops off for a few days, the path recalculates without guilt. After each goal, a 90-second heart-coherence session guides breathing (4 s / 6 s) with an animated bubble, a generated ambient pad and a soft synthesized voice, to visualize the goal already achieved.",
-      year: '2026',
-      category: 'App // Mobile & AI',
-      skillType: 'app',
-      role: ['Product Design', 'React Native Development', 'AI Integration', 'Sound Design'],
-      stack: ['React Native', 'Expo', 'TypeScript', 'Expo Router', 'Gemini API', 'Expo Audio', 'Vercel'],
-      objective: "Help people move from intention to action: one next step, always within reach.",
-      status: 'Live, Active Iteration',
-      liveUrl: 'https://roadmap-sooty-two.vercel.app',
-      githubUrl: 'https://github.com/eliothantute/roadmap',
-      image: roadmapImg,
-      hoverImage: roadmapHoverImg,
-      featured: true,
-      metrics: [
-        { label: 'Platforms', value: 'iOS · Android · Web' },
-        { label: 'Languages', value: 'FR · EN' },
-        { label: 'Guided Session', value: '6 Breaths' }
       ]
     },
     {
@@ -573,6 +525,54 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
         { label: 'Format', value: '4K Video' },
         { label: 'Platform', value: 'YouTube' },
         { label: 'Style', value: 'Cinematic' }
+      ]
+    },
+    {
+      id: 'nari-os',
+      title: 'NARI OS',
+      client: 'NARI',
+      subtitle: 'Autonomous Voice Agent Landing Page',
+      description: "Showcase site for a sovereign French voice AI agent able to operate a computer through voice commands.",
+      longDescription: "Visual identity creation and front-end integration for NARI, an autonomous voice agent orchestrating multiple AIs. A sober, spatial art direction (galaxy background, condensed typography) embodies a premium, sovereign French technology, paired with a monthly and lifetime pricing structure.",
+      year: '2026',
+      category: 'Design // Brand & UI/UX',
+      skillType: 'design',
+      role: ['Brand Design', 'Front-End Development', 'UI/UX'],
+      stack: ['React', 'TypeScript', 'Tailwind CSS', 'Vite'],
+      objective: "Translate the promise of a premium, sovereign voice AI into a sober and credible web experience.",
+      status: 'Live',
+      liveUrl: 'https://nari-os-sigma.vercel.app/',
+      image: nariOsImg,
+      hoverImage: nariOsImg,
+      featured: false,
+      metrics: [
+        { label: 'Positioning', value: '🇫🇷 Sovereign' },
+        { label: 'Role', value: 'Brand + Front-End' }
+      ]
+    },
+    {
+      id: 'roadmap',
+      title: 'Roadmap',
+      client: 'Personal Project / Mobile App',
+      subtitle: 'AI Goal Planning & Heart Coherence',
+      description: "iOS, Android and web app that turns a goal into a path of small AI-generated steps, with a guided visualization session.",
+      longDescription: "Roadmap breaks each goal into stages and concrete tasks using AI (Gemini, with Claude as fallback) and only shows the next action. If the user drops off for a few days, the path recalculates without guilt. After each goal, a 90-second heart-coherence session guides breathing (4 s / 6 s) with an animated bubble, a generated ambient pad and a soft synthesized voice, to visualize the goal already achieved.",
+      year: '2026',
+      category: 'App // Mobile & AI',
+      skillType: 'app',
+      role: ['Product Design', 'React Native Development', 'AI Integration', 'Sound Design'],
+      stack: ['React Native', 'Expo', 'TypeScript', 'Expo Router', 'Gemini API', 'Expo Audio', 'Vercel'],
+      objective: "Help people move from intention to action: one next step, always within reach.",
+      status: 'Live, Active Iteration',
+      liveUrl: 'https://roadmap-sooty-two.vercel.app',
+      githubUrl: 'https://github.com/eliothantute/roadmap',
+      image: roadmapImg,
+      hoverImage: roadmapHoverImg,
+      featured: true,
+      metrics: [
+        { label: 'Platforms', value: 'iOS · Android · Web' },
+        { label: 'Languages', value: 'FR · EN' },
+        { label: 'Guided Session', value: '6 Breaths' }
       ]
     },
   ]
