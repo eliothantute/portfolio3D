@@ -9,8 +9,8 @@ interface PortfolioHero3DProps {
   activeCategory?: UniverseCategory;
 }
 
-// Couleurs flashy appliquées aux bulles, une nouvelle à chaque survol
-const BUBBLE_COLORS = ['#ff1493', '#39ff14', '#ffea00', '#ff5f00', '#b026ff', '#00b3ff'].map(
+// Couleurs vives mais adoucies (tons "candy") appliquées aux bulles, une nouvelle à chaque survol
+const BUBBLE_COLORS = ['#ff7eb6', '#ffb37a', '#fff27a', '#8ef5c4', '#7cc8ff', '#c3a2ff'].map(
   (hex) => new THREE.Color(hex)
 );
 
@@ -31,7 +31,7 @@ const applyBubbleTintShader = (material: THREE.MeshStandardMaterial, uniforms: B
         `#include <map_fragment>
 float bubbleMask = smoothstep(0.05, 0.25, min(diffuseColor.g, diffuseColor.b) - diffuseColor.r);
 float bubbleLight = clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.75, 0.55, 1.3);
-diffuseColor.rgb = mix(diffuseColor.rgb, uBubbleColor * bubbleLight, bubbleMask * uBubbleMix);`
+diffuseColor.rgb = mix(diffuseColor.rgb, uBubbleColor * bubbleLight, bubbleMask * uBubbleMix * 0.85);`
       );
   };
   material.needsUpdate = true;
