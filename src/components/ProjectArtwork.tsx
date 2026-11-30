@@ -28,6 +28,7 @@ const ProjectArtwork: React.FC<ProjectArtworkProps> = ({
         src={image}
         alt={alt}
         loading="lazy"
+        decoding="async"
         draggable={false}
         className={`h-full w-full object-cover ${className}`}
       />
@@ -50,6 +51,7 @@ const ProjectArtwork: React.FC<ProjectArtworkProps> = ({
           src={image}
           alt={alt}
           loading="lazy"
+          decoding="async"
           draggable={false}
           className={`relative z-10 h-full w-full object-contain drop-shadow-[0_24px_32px_rgba(0,0,0,0.42)] transition-transform duration-700 ease-out group-hover:scale-[1.035] ${isCard ? 'p-2 sm:p-4' : 'p-4 sm:p-8'}`}
         />
@@ -70,6 +72,7 @@ const ProjectArtwork: React.FC<ProjectArtworkProps> = ({
             src={image}
             alt={alt}
             loading="lazy"
+            decoding="async"
             draggable={false}
             className={`block w-full object-cover object-[50%_42%] ${isCard ? 'aspect-[1.24]' : 'aspect-[1.2]'}`}
           />

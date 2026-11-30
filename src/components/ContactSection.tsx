@@ -91,10 +91,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
               href={`tel:${phoneTel}`}
               onMouseEnter={() => onHoverItem?.('APPELER')}
               onMouseLeave={onLeaveItem}
-              className="flex flex-1 sm:flex-initial items-center justify-center gap-2.5 rounded-full border border-zinc-300 bg-white px-7 py-4 text-sm sm:text-base font-urbanist font-bold text-zinc-900 shadow-sm transition-all hover:border-zinc-900 hover:bg-zinc-50 hover:scale-105 active:scale-95 cursor-pointer dark:border-white/15 dark:bg-zinc-900 dark:text-white dark:hover:border-white/40 dark:hover:bg-zinc-800"
+              className="flex flex-1 sm:flex-initial items-center justify-center gap-2.5 rounded-full border border-zinc-300 bg-white px-5 py-4 text-sm sm:px-7 sm:text-base font-urbanist font-bold text-zinc-900 shadow-sm transition-all hover:border-zinc-900 hover:bg-zinc-50 hover:scale-105 active:scale-95 cursor-pointer dark:border-white/15 dark:bg-zinc-900 dark:text-white dark:hover:border-white/40 dark:hover:bg-zinc-800"
             >
               <Phone className="h-4 w-4" />
-              <span>{phone}</span>
+              <span className="whitespace-nowrap">{phone}</span>
               <span className="font-mono text-xs text-blue-600 dark:text-blue-400">
                 {lang === 'fr' ? 'Appeler' : 'Call'}
               </span>
@@ -142,11 +142,13 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           ))}
         </div>
 
-        <p className="mt-14 font-urbanist text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
+        {/* Zone de fin toujours noire (thème clair ou sombre) : la vidéo au fond noir s'y fond sans retouche */}
+        <div className="mt-14 rounded-3xl bg-black p-6 text-white sm:p-10">
+        <p className="font-urbanist text-2xl font-semibold tracking-tight text-white sm:text-3xl">
           {lang === 'fr' ? 'Merci pour votre visite.' : 'Thank you for visiting.'}
         </p>
 
-        <p className="mt-14 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+        <p className="mt-10 font-mono text-xs text-zinc-400">
           © 2026 Eliot Hantute • Creative Front-End Developer • Paris, France
         </p>
 
@@ -155,10 +157,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-6 w-full max-w-xs overflow-hidden rounded-2xl bg-transparent"
+          className="mt-6 w-full max-w-xs overflow-hidden rounded-2xl bg-black"
         >
           <video
-            className="block h-auto w-full mix-blend-screen"
+            className="block h-auto w-full"
             src="/video/game-cyberpunk.mp4"
             autoPlay
             loop
@@ -168,6 +170,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
             aria-label={lang === 'fr' ? 'Animation cyberpunk' : 'Cyberpunk animation'}
           />
         </motion.div>
+        </div>
       </motion.div>
     </section>
   );

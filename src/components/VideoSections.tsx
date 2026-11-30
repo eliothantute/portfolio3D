@@ -15,8 +15,32 @@ const Label: React.FC<{ num: string; text: string }> = ({ num, text }) => (
 );
 
 // Personal project videos, in carousel order (files in public/video unless hosted on YouTube).
-const VIDEOS = [
+type Credit = { k: string; v: string };
+type VideoItem = {
+  id: string;
+  title: string;
+  youtubeId?: string;
+  compactTitle?: boolean; // titre long : taille réduite pour tenir sur une ligne
+  // Texte et crédits propres à la vidéo (sinon ceux du projet audiovisuel par défaut)
+  description?: { fr: string; en: string };
+  credits?: { fr: Credit[]; en: Credit[] };
+};
+
+const ALL_VIDEOS: VideoItem[] = [
   { id: 'syzygy', title: 'Syzygy' },
+  {
+    id: 'philharmonie',
+    title: 'Philharmonie de Paris',
+    compactTitle: true,
+    description: {
+      fr: 'Composition et arrangement musical à l’image pour un film de la Philharmonie de Paris.',
+      en: 'Music composition and arrangement to picture for a Philharmonie de Paris film.',
+    },
+    credits: {
+      fr: [{ k: 'Musique', v: 'Composition et arrangement à l’image.' }],
+      en: [{ k: 'Music', v: 'Composition and arrangement to picture.' }],
+    },
+  },
   { id: 'nuee', title: 'Nuée' },
   { id: 'icarus', title: 'Icarus' },
   { id: 'beyond', title: 'Beyond' },
@@ -24,13 +48,25 @@ const VIDEOS = [
   { id: 'son-a-limage', title: 'Son à l’image', youtubeId: 'p_tCq55WbfA' },
 ];
 
+// Syzygy reste toujours en tête ; les autres projets sont mélangés (Fisher-Yates).
+const shuffleAfterFirst = <T,>([first, ...rest]: T[]): T[] => {
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [first, ...rest];
+};
+
 export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang, num }) => {
   const fr = lang === 'fr';
+  // Ordre fixe au rendu serveur, mélangé après le montage pour éviter un écart d'hydratation.
+  const [videos, setVideos] = useState(ALL_VIDEOS);
+  useEffect(() => setVideos(shuffleAfterFirst(ALL_VIDEOS)), []);
   const [index, setIndex] = useState(0);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const touchX = useRef<number | null>(null);
 
-  const go = (next: number) => setIndex((next + VIDEOS.length) % VIDEOS.length);
+  const go = (next: number) => setIndex((next + videos.length) % videos.length);
 
   // Only the visible video may keep playing.
   useEffect(() => {
@@ -39,7 +75,8 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
     });
   }, [index]);
 
-  const credits = fr
+  const current = videos[index];
+  const defaultCredits = fr
     ? [
         { k: 'Musique', v: 'Composition, arrangement et production.' },
         { k: 'Visuels 3D', v: 'Direction artistique et réalisation des univers en particules.' },
@@ -50,6 +87,11 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
         { k: '3D visuals', v: 'Art direction and production of the particle worlds.' },
         { k: 'Software', v: 'Development of Nuée, a tool that converts images into particles.' },
       ];
+  const credits = current.credits ? current.credits[fr ? 'fr' : 'en'] : defaultCredits;
+  const defaultDescription = fr
+    ? 'Projet audiovisuel personnel : composition et production musicale, direction artistique des visuels 3D, et développement du logiciel de conversion d’images en particules.'
+    : 'Personal audiovisual project: music composition and production, art direction of the 3D visuals, and development of the software that converts images into particles.';
+  const description = current.description ? current.description[fr ? 'fr' : 'en'] : defaultDescription;
 
   return (
     <section id="syzygy" className="relative w-full pt-10 scroll-mt-24">
@@ -61,28 +103,28 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.4 }}
             transition={{ duration: 0.7, ease: EASE }}
-            className="group whitespace-nowrap font-urbanist text-[13vw] text-zinc-950 dark:text-white sm:text-[11vw] lg:text-[9rem]"
+            className={`group whitespace-nowrap font-urbanist text-zinc-950 transition-[font-size] duration-500 dark:text-white ${
+              current.compactTitle ? 'text-[7vw] sm:text-[6vw] lg:text-[5.5rem]' : 'text-[13vw] sm:text-[11vw] lg:text-[9rem]'
+            }`}
           >
             {/* The title follows the video: the old one leaves upward, the new one rises from under the mask. */}
             <span className="relative block overflow-hidden pb-[0.15em] -mb-[0.15em]">
               <AnimatePresence initial={false} mode="popLayout">
                 <motion.span
-                  key={VIDEOS[index].id}
+                  key={videos[index].id}
                   className="block"
                   initial={{ y: '110%' }}
                   animate={{ y: 0 }}
                   exit={{ y: '-110%' }}
                   transition={{ duration: 0.9, ease: [0.3, 1, 0.2, 1] }}
                 >
-                  <RollText text={VIDEOS[index].title} />
+                  <RollText text={videos[index].title} />
                 </motion.span>
               </AnimatePresence>
             </span>
           </motion.h2>
           <p className="max-w-md self-end font-mono text-xs uppercase leading-relaxed tracking-wider text-zinc-600 dark:text-zinc-400 sm:text-sm">
-            {fr
-              ? 'Projet audiovisuel personnel : composition et production musicale, direction artistique des visuels 3D, et développement du logiciel de conversion d’images en particules.'
-              : 'Personal audiovisual project: music composition and production, art direction of the 3D visuals, and development of the software that converts images into particles.'}
+            {description}
           </p>
         </div>
       </div>
@@ -108,12 +150,12 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
           className="flex transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
           style={{ transform: `translateX(-${index * 100}%)` }}
         >
-          {VIDEOS.map((v, i) => (
+          {videos.map((v, i) => (
             <div
               key={v.id}
               role="group"
               aria-roledescription={fr ? 'diapositive' : 'slide'}
-              aria-label={`${i + 1} / ${VIDEOS.length} — ${v.title}`}
+              aria-label={`${i + 1} / ${videos.length} — ${v.title}`}
               inert={i !== index}
               className="w-full shrink-0"
             >
@@ -167,7 +209,7 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
 
       <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
         <ol className="flex flex-wrap gap-x-6 gap-y-2 py-4" aria-label={fr ? 'Choisir une vidéo' : 'Choose a video'}>
-          {VIDEOS.map((v, i) => (
+          {videos.map((v, i) => (
             <li key={v.id}>
               <button
                 type="button"
