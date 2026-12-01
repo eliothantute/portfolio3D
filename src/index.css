@@ -338,6 +338,54 @@
   background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
 }
 
+.contact-space {
+  isolation: isolate;
+  background-image: radial-gradient(ellipse at 70% 45%, rgba(37, 52, 94, 0.28), transparent 58%);
+}
+
+.contact-space__stars {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.contact-space__stars::before,
+.contact-space__stars::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background-repeat: repeat;
+}
+
+.contact-space__stars::before {
+  opacity: 0.62;
+  background-image:
+    radial-gradient(1px 1px at 18px 26px, rgba(255, 255, 255, 0.95) 98%, transparent),
+    radial-gradient(1px 1px at 74px 118px, rgba(190, 211, 255, 0.8) 98%, transparent),
+    radial-gradient(2px 2px at 142px 68px, rgba(255, 255, 255, 0.72) 98%, transparent);
+  background-size: 180px 200px, 240px 260px, 320px 340px;
+  animation: contact-stars-far 90s linear infinite;
+}
+
+.contact-space__stars::after {
+  opacity: 0.38;
+  background-image:
+    radial-gradient(2px 2px at 46px 52px, rgba(255, 255, 255, 0.9) 98%, transparent),
+    radial-gradient(1px 1px at 174px 204px, rgba(173, 204, 255, 0.8) 98%, transparent);
+  background-size: 350px 300px, 420px 360px;
+  animation: contact-stars-near 64s linear infinite;
+}
+
+@keyframes contact-stars-far {
+  to { background-position: 180px 200px, -240px 260px, 320px -340px; }
+}
+
+@keyframes contact-stars-near {
+  to { background-position: -350px 300px, 420px -360px; }
+}
+
 /* Hero entrance in CSS so it starts at first paint, before JavaScript loads.
    Starts at a tiny opacity rather than 0 so the browser counts the text as painted right away. */
 /* Slow drift of the photos in the food mosaic. */

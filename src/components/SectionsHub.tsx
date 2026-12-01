@@ -118,7 +118,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
       id: 'projects',
       num: '02',
       badge: lang === 'fr' ? 'SÉLECTION DE TRAVAUX' : 'SELECTED WORKS',
-      title: lang === 'fr' ? 'Projets & Réalisations' : 'Selected Projects',
+      title: lang === 'fr' ? 'Sélection de travaux' : 'Selected works',
     },
   ];
 
@@ -133,6 +133,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
             <React.Fragment key={sec.key}>
             <section
               id={sec.id}
+              aria-labelledby="projects-title"
               className={`relative isolate pt-10 transition-colors duration-300 scroll-mt-24 ${
                 sec.key === 'projects' ? 'text-zinc-950 dark:text-zinc-950' : ''
               }`}
@@ -145,22 +146,19 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
               )}
               {/* Section Header Title Row (Clickable to open/close, except "modes"/"projects" which reveal themselves on scroll) */}
               {sec.key === 'projects' ? (
-                <div
+                <motion.h2
+                  id="projects-title"
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
                   onMouseEnter={() => onHoverItem?.(sec.title.toUpperCase())}
                   onMouseLeave={onLeaveItem}
-                  className="flex w-full items-center justify-between text-left"
+                  className="mb-6 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-600"
                 >
-                  <div className="flex flex-col gap-1.5 sm:gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-zinc-600 dark:text-zinc-600">
-                        {sec.num} //
-                      </span>
-                      <span className="font-mono text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-600">
-                        {sec.badge}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                  <span>{sec.num} //</span>
+                  <span>{sec.badge}</span>
+                </motion.h2>
               ) : (
                 <button
                   type="button"
@@ -198,15 +196,19 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
               {/* "modes"/"projects" always render their scroll-driven reveal; other sections stay a click-to-expand accordion */}
 
               {sec.key === 'projects' && (
-                <div className="flex flex-col gap-10 pt-8 pb-6">
-                  <div className="flex flex-wrap items-center justify-center gap-2 py-2 sm:gap-3" role="group" aria-label="Filtrer les projets">
+                <div className="flex flex-col gap-8 pt-8 pb-6">
+                  <div
+                    className="flex flex-wrap items-center justify-center gap-2 py-2 sm:gap-3"
+                    role="group"
+                    aria-label={lang === 'fr' ? 'Filtrer les projets' : 'Filter projects'}
+                  >
                     {filters.map((f) => (
                       <button
                         key={f.value}
                         type="button"
                         aria-pressed={tagFilter === f.value}
                         onClick={() => setTagFilter(f.value)}
-                        className={`min-h-[44px] rounded-full px-5 font-mono text-xs font-bold uppercase transition-colors ${
+                        className={`min-h-11 rounded-full px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-950 sm:min-h-[60px] sm:px-7 ${
                           tagFilter === f.value
                             ? 'bg-zinc-950 text-white dark:bg-zinc-950 dark:text-white'
                             : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200 dark:bg-zinc-100 dark:text-zinc-800 dark:hover:bg-zinc-200'

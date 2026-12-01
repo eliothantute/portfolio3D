@@ -60,7 +60,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const isExpanded = !scrolled || isHovered;
 
   const navItems = [
-    { id: 'modes', label: lang === 'fr' ? 'Prestations' : 'Services' },
+    { id: 'modes', label: lang === 'fr' ? 'Offre' : 'Offer' },
     { id: 'projects', label: lang === 'fr' ? 'Projets' : 'Work' },
   ];
 

@@ -18,7 +18,7 @@ export default function HomePage({ lang, projects, analyserRef, onOpenContact, o
   return (
     <main>
       <Hero lang={lang} analyserRef={analyserRef} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
-      <NicheBands num="01" />
+      <NicheBands num="01" lang={lang} />
       <SectionsHub
         projects={projects}
         lang={lang}

@@ -97,6 +97,21 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
         <Block id="resultat" title="Résultat">
           <p>{cs.resultat}</p>
         </Block>
+        {id === 'elora' && (
+          <Block id="etude-complete" title="Étude de cas complète">
+            <iframe
+              src="https://www.behance.net/embed/project/259043825?ilo0=1"
+              title="Étude de cas Elora sur Behance"
+              width="404"
+              height="316"
+              allowFullScreen
+              loading="lazy"
+              allow="clipboard-write"
+              referrerPolicy="strict-origin-when-cross-origin"
+              className="w-full max-w-[404px] border-0"
+            />
+          </Block>
+        )}
       </div>
 
       {cs.captures && cs.captures.length > 0 && (

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { OFFRES } from '../content/offres';
 import { RollText } from './RollText';
+import { Language } from '../types';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -14,12 +15,12 @@ const CASCADE = [
 ];
 
 // One gray band per offer: small caption on the left, large Space Mono title on the right.
-export const NicheBands: React.FC<{ num: string }> = ({ num }) => {
+export const NicheBands: React.FC<{ num: string; lang: Language }> = ({ num, lang }) => {
   return (
     <section id="modes" className="relative z-10 mx-auto max-w-7xl px-4 pt-12 scroll-mt-24 sm:px-8 lg:px-12" aria-labelledby="offres-titre">
       <h2 id="offres-titre" className="mb-6 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
         <span className="text-zinc-600 dark:text-zinc-400">{num} //</span>
-        <span className="text-zinc-500 dark:text-zinc-400">Mes offres</span>
+        <span className="text-zinc-500 dark:text-zinc-400">{lang === 'fr' ? 'Mes offres' : 'My offers'}</span>
       </h2>
 
       <ul className="relative left-1/2 flex w-screen -translate-x-1/2 flex-col gap-1">
