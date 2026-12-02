@@ -103,6 +103,7 @@ export const PetalBurst: React.FC = () => {
     let lastTime = 0;
     let width = zone.clientWidth;
     let height = zone.clientHeight;
+    const pointerStarts = new Map<number, { x: number; y: number; moved: boolean }>();
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -178,7 +179,20 @@ export const PetalBurst: React.FC = () => {
       frame = petals.length ? requestAnimationFrame(render) : 0;
     };
 
-    const handlePointerDown = () => {
+    const handlePointerDown = (event: PointerEvent) => {
+      pointerStarts.set(event.pointerId, { x: event.clientX, y: event.clientY, moved: false });
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      const start = pointerStarts.get(event.pointerId);
+      if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) start.moved = true;
+    };
+
+    const handlePointerUp = (event: PointerEvent) => {
+      const start = pointerStarts.get(event.pointerId);
+      pointerStarts.delete(event.pointerId);
+      if (!start || start.moved) return;
+
       spawnRain();
       if (!frame) {
         lastTime = performance.now();
@@ -186,15 +200,25 @@ export const PetalBurst: React.FC = () => {
       }
     };
 
+    const handlePointerCancel = (event: PointerEvent) => {
+      pointerStarts.delete(event.pointerId);
+    };
+
     resize();
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(zone);
     zone.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    zone.addEventListener('pointermove', handlePointerMove, { passive: true });
+    zone.addEventListener('pointerup', handlePointerUp, { passive: true });
+    zone.addEventListener('pointercancel', handlePointerCancel, { passive: true });
 
     return () => {
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       zone.removeEventListener('pointerdown', handlePointerDown);
+      zone.removeEventListener('pointermove', handlePointerMove);
+      zone.removeEventListener('pointerup', handlePointerUp);
+      zone.removeEventListener('pointercancel', handlePointerCancel);
     };
   }, []);
 
