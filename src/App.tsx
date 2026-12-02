@@ -15,6 +15,8 @@ import { useParams } from 'react-router';
 // The home page (animations, carousel, video) is its own chunk so the small offer and case study
 // pages never download it. The build-time prerender waits for it, so the HTML is complete either way.
 const HomePage = lazy(() => import('./pages/HomePage'));
+// Page d'expérimentations 3D : son propre chunk, jamais téléchargé depuis les autres pages.
+const LabPage = lazy(() => import('./pages/LabPage'));
 
 const ProjetRoute = () => <ProjetPage id={useParams().id ?? ''} />;
 
@@ -141,6 +143,7 @@ export default function App() {
               <Route key={o.slug} path={`/${o.slug}`} element={<main key={o.slug}><OffrePage offre={o} /></main>} />
             ))}
             <Route path="/projets/:id" element={<main key="projet"><ProjetRoute /></main>} />
+            <Route path="/lab" element={<LabPage lang={lang} />} />
           </Routes>
         </Suspense>
 

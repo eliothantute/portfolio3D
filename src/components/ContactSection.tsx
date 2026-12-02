@@ -57,7 +57,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
       aria-labelledby="contact-title"
     >
       <h2 id="contact-title" className="mb-6 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
-        <span className="text-zinc-600 dark:text-zinc-400">05 //</span>
+        <span className="text-zinc-600 dark:text-zinc-400">06 //</span>
         <span className="text-zinc-500 dark:text-zinc-400">Contact &amp; collaboration</span>
       </h2>
       <motion.div

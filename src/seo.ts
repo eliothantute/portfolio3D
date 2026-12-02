@@ -20,6 +20,12 @@ export const PAGES: PageMeta[] = [
       'Je conçois et je développe des interfaces soignées et animées (React, Next.js, GSAP, 3D). Intégration de maquettes, landing pages, sites food & hôtellerie.',
   },
   ...OFFRES.map((o) => ({ path: `/${o.slug}`, title: o.seoTitle, description: o.seoDescription })),
+  {
+    path: '/lab',
+    title: 'Lab — Aquarium 3D interactif — Eliot Hantute',
+    description:
+      'Expérimentation React Three Fiber : un buste en marbre dans un aquarium, des poissons qui prennent la couleur des billes qu’ils attrapent.',
+  },
   ...projectsData.fr
     .filter((p) => PROJETS[p.id])
     .map((p) => ({
