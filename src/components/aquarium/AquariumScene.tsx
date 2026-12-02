@@ -819,7 +819,7 @@ const SceneEnvironment: React.FC = () => {
     const room = new RoomEnvironment();
     const envMap = pmrem.fromScene(room, 0.04).texture;
     scene.environment = envMap;
-    scene.environmentIntensity = 0.26;
+    scene.environmentIntensity = 0.3; // reflets doux sur le marbre poli
     return () => {
       scene.environment = null;
       envMap.dispose();

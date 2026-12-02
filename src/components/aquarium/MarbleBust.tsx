@@ -5,13 +5,9 @@ import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BUST, TANK, addToObjectLayer } from './aquariumConfig';
 import { injectWater } from './water';
+import { createPolishedMarble, injectMarble } from './marble';
 
 const STATUE_MODEL_URL = '/models/aquarium/the-three-graces.glb';
-
-type LiquidUniforms = {
-  uLiquidTime: { value: number };
-  uLiquidStrength: { value: number };
-};
 
 /**
  * Boîte englobante « robuste » : le scan contient quelques points parasites loin de la statue
@@ -65,90 +61,59 @@ const setMaxAnisotropy = (material: THREE.Material, maxAnisotropy: number) => {
   });
 };
 
-const withLiquidShader = (
-  source: THREE.Material,
-  uniforms: LiquidUniforms,
-  maxAnisotropy: number
-) => {
-  const material = source.clone();
+/**
+ * Matériau de la statue : la texture du scan telle quelle (fidèle au modèle original), sur un marbre
+ * poli — peau lisse et brillante — avec des éclats qui scintillent (fini partagé avec les poissons).
+ */
+const withMarbleShader = (source: THREE.Material, maxAnisotropy: number) => {
+  const material = createPolishedMarble(source);
   setMaxAnisotropy(material, maxAnisotropy);
-  if (material instanceof THREE.MeshStandardMaterial) {
-    // Le scan Sketchfab est « auto-éclairé » (émission = 75 % de sa couleur) : ça écrase les ombres
-    // et le relief. On coupe l'émission pour que seules les lumières de la scène le modèlent,
-    // et on réduit la rugosité pour que le marbre accroche des reflets doux.
-    material.emissive.set(0, 0, 0);
-    material.emissiveMap = null;
-    material.emissiveIntensity = 0;
-    material.roughness = 0.62;
-  }
-
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nuniform float uLiquidTime;\nuniform float uLiquidStrength;'
-      )
-      .replace(
-        '#include <uv_vertex>',
-        `#include <uv_vertex>
-#ifdef USE_MAP
-vMapUv += vec2(
-  sin(position.y * 0.38 + uLiquidTime * 1.7),
-  cos(position.x * 0.35 - uLiquidTime * 1.3)
-) * 0.009 * uLiquidStrength;
-#endif`
-      )
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-float liquidWave = sin(position.y * 0.35 + uLiquidTime * 1.7)
-  * cos(position.x * 0.42 - uLiquidTime);
-transformed += normal * liquidWave * 0.055 * uLiquidStrength;`
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nuniform float uLiquidTime;\nuniform float uLiquidStrength;'
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-// Marbre blanc comme sur la vidéo : on éclaircit la texture du scan (gris-bleu) sans perdre ses détails
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.935, 0.92), 0.32);
-float liquidFlow = sin(vViewPosition.x * 2.7 + uLiquidTime * 1.6)
-  * cos(vViewPosition.y * 3.1 - uLiquidTime);
-float liquidSheen = smoothstep(0.55, 0.95, liquidFlow);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.91, 0.98), liquidSheen * 0.14 * uLiquidStrength);`
-      );
     // Immersion : caustiques et teinte de l'eau sous la surface, marbre sec au-dessus (le front émerge)
     injectWater(shader, { caustics: 0.42, scale: 1.9, waterline: true });
+    injectMarble(shader);
   };
-  material.customProgramCacheKey = () => 'three-graces-liquid-hover-water-v3';
+  material.customProgramCacheKey = () => 'three-graces-polished-marble-v7';
   material.needsUpdate = true;
   return material;
 };
+
+// Lueur douce sous le curseur (disque additif aux bords ondulants)
+const GLOW_FRAGMENT = `
+  uniform float uTime;
+  uniform float uOpacity;
+  varying vec2 vUv;
+  void main() {
+    vec2 point = vUv - 0.5;
+    float radius = length(point) * 2.0;
+    float angle = atan(point.y, point.x);
+    float wobble = sin(angle * 7.0 + uTime * 2.3) * 0.035 + sin(angle * 3.0 - uTime) * 0.025;
+    float edge = 1.0 - smoothstep(0.42 + wobble, 0.98 + wobble, radius);
+    float wave = 0.5 + 0.5 * sin(radius * 27.0 - uTime * 4.0);
+    float alpha = edge * (0.05 + wave * 0.07) * uOpacity;
+    gl_FragColor = vec4(0.68, 0.86, 0.92, alpha);
+  }
+`;
 
 export const MarbleBust: React.FC = () => {
   const { scene } = useGLTF(STATUE_MODEL_URL);
   const { gl } = useThree();
   const maxAnisotropy = gl.capabilities.getMaxAnisotropy();
-  const modelRef = useRef<THREE.Group>(null);
+
+  // --- Halo lumineux au survol : un projecteur chaud suit le curseur sur le marbre, avec une lueur
+  // douce et un fin cercle qui s'élargit. Uniquement de la lumière : la statue ne se déforme pas.
   const lightRef = useRef<THREE.SpotLight>(null);
-  const rippleRef = useRef<THREE.Mesh>(null);
-  const blurRef = useRef<THREE.Mesh>(null);
-  const rippleMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
+  const glowRef = useRef<THREE.Mesh>(null);
+  const ringMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
   const hoverTarget = useRef(new THREE.Vector3());
   const lightPosition = useRef(new THREE.Vector3());
   const hoverTime = useRef(0);
-  const elapsedTime = useRef(0);
+  const elapsed = useRef(0);
   const isHovered = useRef(false);
-  const liquidUniforms = useMemo<LiquidUniforms>(
-    () => ({ uLiquidTime: { value: 0 }, uLiquidStrength: { value: 0 } }),
-    []
-  );
+  const strength = useRef(0);
   const spotlightTarget = useMemo(() => new THREE.Object3D(), []);
-  const liquidBlurMaterial = useMemo(
+  const glowMaterial = useMemo(
     () =>
       new THREE.ShaderMaterial({
         uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 } },
@@ -159,22 +124,7 @@ export const MarbleBust: React.FC = () => {
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
           }
         `,
-        fragmentShader: `
-          uniform float uTime;
-          uniform float uOpacity;
-          varying vec2 vUv;
-          void main() {
-            vec2 point = vUv - 0.5;
-            float radius = length(point) * 2.0;
-            float angle = atan(point.y, point.x);
-            float wobble = sin(angle * 7.0 + uTime * 2.3) * 0.035
-              + sin(angle * 3.0 - uTime) * 0.025;
-            float edge = 1.0 - smoothstep(0.42 + wobble, 0.98 + wobble, radius);
-            float wave = 0.5 + 0.5 * sin(radius * 27.0 - uTime * 4.0);
-            float alpha = edge * (0.05 + wave * 0.07) * uOpacity;
-            gl_FragColor = vec4(0.68, 0.86, 0.92, alpha);
-          }
-        `,
+        fragmentShader: GLOW_FRAGMENT,
         transparent: true,
         depthWrite: false,
         depthTest: false,
@@ -183,21 +133,22 @@ export const MarbleBust: React.FC = () => {
       }),
     []
   );
+  useEffect(() => () => glowMaterial.dispose(), [glowMaterial]);
 
-  const interactiveScene = useMemo(() => {
+  const statue = useMemo(() => {
     const model = scene.clone(true);
     model.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
-      // La statue projette son ombre sur le sable et s'ombre elle-même (plis, creux des bras)
+      // La statue projette son ombre et s'ombre elle-même (plis, creux des bras)
       object.castShadow = true;
       object.receiveShadow = true;
       addToObjectLayer(object); // silhouette protégée de l'effet « toucher l'eau »
       object.material = Array.isArray(object.material)
-        ? object.material.map((material) => withLiquidShader(material, liquidUniforms, maxAnisotropy))
-        : withLiquidShader(object.material, liquidUniforms, maxAnisotropy);
+        ? object.material.map((material) => withMarbleShader(material, maxAnisotropy))
+        : withMarbleShader(object.material, maxAnisotropy);
     });
     return model;
-  }, [liquidUniforms, maxAnisotropy, scene]);
+  }, [maxAnisotropy, scene]);
 
   const modelFrame = useMemo(() => {
     const bounds = robustBounds(scene);
@@ -218,85 +169,76 @@ export const MarbleBust: React.FC = () => {
     };
   }, [scene]);
 
-  useEffect(() => () => {
-    interactiveScene.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
-      const materials = Array.isArray(object.material) ? object.material : [object.material];
-      materials.forEach((material) => material.dispose());
-    });
-    liquidBlurMaterial.dispose();
-  }, [interactiveScene, liquidBlurMaterial]);
+  useEffect(
+    () => () => {
+      statue.traverse((object) => {
+        if (!(object instanceof THREE.Mesh)) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((material) => material.dispose());
+      });
+    },
+    [statue]
+  );
 
   const updateHoverPoint = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
-    const point = event.point.clone();
-    point.x -= BUST.x;
-    point.z -= BUST.z;
-    hoverTarget.current.copy(point);
-    lightPosition.current.copy(point).add(new THREE.Vector3(0.35, 0.65, 1.15));
-    hoverTime.current = elapsedTime.current;
+    // Point survolé, dans le repère du groupe (centré sur la statue)
+    hoverTarget.current.set(event.point.x - BUST.x, event.point.y, event.point.z - BUST.z);
+    lightPosition.current.copy(hoverTarget.current).add(new THREE.Vector3(0.35, 0.65, 1.15));
+    hoverTime.current = elapsed.current;
   };
 
   const handlePointerOut = (event: ThreeEvent<PointerEvent>) => {
-    const stillOnModel = event.intersections.some(({ object }) => {
+    const stillOnStatue = event.intersections.some(({ object }) => {
       let current: THREE.Object3D | null = object;
       while (current) {
-        if (current === interactiveScene) return true;
+        if (current === statue) return true;
         current = current.parent;
       }
       return false;
     });
-    if (!stillOnModel) isHovered.current = false;
+    if (!stillOnStatue) isHovered.current = false;
   };
 
   useFrame((_, delta) => {
-    elapsedTime.current += delta;
-    liquidUniforms.uLiquidTime.value += delta;
-    liquidUniforms.uLiquidStrength.value = THREE.MathUtils.damp(
-      liquidUniforms.uLiquidStrength.value,
-      isHovered.current ? 1 : 0,
-      isHovered.current ? 5 : 3,
-      delta
-    );
+    elapsed.current += delta;
+    // Le halo apparaît vite et s'éteint en douceur
+    strength.current = THREE.MathUtils.damp(strength.current, isHovered.current ? 1 : 0, isHovered.current ? 5 : 3, delta);
+    const s = strength.current;
 
-    const strength = liquidUniforms.uLiquidStrength.value;
     spotlightTarget.position.lerp(hoverTarget.current, 1 - Math.exp(-delta * 9));
     if (lightRef.current) {
       lightRef.current.position.lerp(lightPosition.current, 1 - Math.exp(-delta * 7));
-      lightRef.current.intensity = strength * 24;
+      lightRef.current.intensity = s * 24;
     }
 
-    if (rippleRef.current && rippleMaterialRef.current) {
-      if (strength > 0.01) {
-        const phase = ((elapsedTime.current - hoverTime.current) % 1.2) / 1.2;
-        rippleRef.current.visible = true;
-        rippleRef.current.position.copy(hoverTarget.current);
-        rippleRef.current.position.z += 0.025;
-        rippleRef.current.scale.setScalar(0.8 + phase * 3);
-        rippleMaterialRef.current.opacity = Math.sin(phase * Math.PI) * strength * 0.32;
-        if (blurRef.current) {
-          blurRef.current.visible = true;
-          blurRef.current.position.copy(hoverTarget.current);
-          blurRef.current.position.z += 0.02;
-          blurRef.current.scale.setScalar(1 + Math.sin(phase * Math.PI) * 0.18);
-        }
-      } else {
-        rippleRef.current.visible = false;
-        if (blurRef.current) blurRef.current.visible = false;
+    const visible = s > 0.01;
+    if (ringRef.current && ringMaterialRef.current) {
+      ringRef.current.visible = visible;
+      if (visible) {
+        const phase = ((elapsed.current - hoverTime.current) % 1.2) / 1.2;
+        ringRef.current.position.copy(hoverTarget.current);
+        ringRef.current.position.z += 0.025;
+        ringRef.current.scale.setScalar(0.8 + phase * 3);
+        ringMaterialRef.current.opacity = Math.sin(phase * Math.PI) * s * 0.32;
       }
     }
-
-    liquidBlurMaterial.uniforms.uTime.value = elapsedTime.current;
-    liquidBlurMaterial.uniforms.uOpacity.value = strength;
-
-    if (modelRef.current) {
-      modelRef.current.scale.setScalar(modelFrame.scale * (1 + strength * 0.004));
+    if (glowRef.current) {
+      glowRef.current.visible = visible;
+      if (visible) {
+        const phase = ((elapsed.current - hoverTime.current) % 1.2) / 1.2;
+        glowRef.current.position.copy(hoverTarget.current);
+        glowRef.current.position.z += 0.02;
+        glowRef.current.scale.setScalar(1 + Math.sin(phase * Math.PI) * 0.18);
+      }
     }
+    glowMaterial.uniforms.uTime.value = elapsed.current;
+    glowMaterial.uniforms.uOpacity.value = s;
   });
 
   return (
     <group position={[BUST.x, 0, BUST.z]}>
-      <group ref={modelRef} position={modelFrame.position} scale={modelFrame.scale}>
+      <group position={modelFrame.position} scale={modelFrame.scale}>
         <group
           onPointerOver={(event) => {
             isHovered.current = true;
@@ -305,7 +247,7 @@ export const MarbleBust: React.FC = () => {
           onPointerMove={updateHoverPoint}
           onPointerOut={handlePointerOut}
         >
-          <primitive object={interactiveScene} dispose={null} />
+          <primitive object={statue} dispose={null} />
         </group>
       </group>
       <spotLight
@@ -318,11 +260,11 @@ export const MarbleBust: React.FC = () => {
         penumbra={0.8}
         decay={2}
       />
-      <primitive object={spotlightTarget} position={hoverTarget.current} />
-      <mesh ref={rippleRef} visible={false} renderOrder={10}>
+      <primitive object={spotlightTarget} />
+      <mesh ref={ringRef} visible={false} renderOrder={10}>
         <ringGeometry args={[0.06, 0.085, 64]} />
         <meshBasicMaterial
-          ref={rippleMaterialRef}
+          ref={ringMaterialRef}
           color="#b4dde6"
           transparent
           opacity={0}
@@ -332,9 +274,8 @@ export const MarbleBust: React.FC = () => {
           side={THREE.DoubleSide}
         />
       </mesh>
-      <mesh ref={blurRef} visible={false} renderOrder={9}>
+      <mesh ref={glowRef} visible={false} renderOrder={9} material={glowMaterial}>
         <circleGeometry args={[0.32, 64]} />
-        <primitive object={liquidBlurMaterial} attach="material" />
       </mesh>
     </group>
   );

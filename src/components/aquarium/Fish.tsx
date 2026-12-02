@@ -3,6 +3,7 @@ import { useGLTF } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { injectWater } from './water';
+import { createPolishedMarble, injectMarble } from './marble';
 import { addToObjectLayer } from './aquariumConfig';
 
 const STATUE_MODEL_URL = '/models/aquarium/the-three-graces.glb';
@@ -81,18 +82,10 @@ const withMarbleSwim = (
   uniforms: SwimUniforms,
   maxAnisotropy: number
 ) => {
-  const material = source.clone();
+  // Même fini que la statue : marbre poli (vernis, rugosité faible), même texture de scan
+  const material = createPolishedMarble(source);
   material.map = getMarblePatch(source.map, maxAnisotropy);
-  material.roughnessMap = getMarblePatch(source.roughnessMap, maxAnisotropy);
-  material.metalnessMap = getMarblePatch(source.metalnessMap, maxAnisotropy);
   material.aoMap = getMarblePatch(source.aoMap, maxAnisotropy);
-  material.emissiveMap = null;
-  material.emissive.set(0, 0, 0);
-  material.emissiveIntensity = 0;
-  if (material instanceof THREE.MeshPhysicalMaterial) {
-    material.specularIntensityMap = null;
-    material.specularColorMap = null;
-  }
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -111,17 +104,12 @@ float envelope = 0.1 + 0.9 * s * s;
 float wave = sin(uFishPhase - s * 5.6);
 transformed.z += (wave * envelope * uFishAmp + uFishBend * s * s) * uFishLength;`
       );
-    // Marbre blanc comme la statue : on éclaircit la texture tout en gardant la teinte du poisson
-    // (`diffuse` = couleur du matériau, qui change quand le poisson mange une bille)
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      `#include <map_fragment>
-diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * 0.95, 0.55);`
-    );
     // Les poissons sont sous l'eau : mêmes caustiques et même teinte que la statue
     injectWater(shader, { caustics: 0.25, scale: 2.2 });
+    // Même auto-éclairage et mêmes éclats scintillants que la statue
+    injectMarble(shader);
   };
-  material.customProgramCacheKey = () => 'marble-fish-swim-v6';
+  material.customProgramCacheKey = () => 'marble-fish-swim-v7';
   material.needsUpdate = true;
   return material;
 };
