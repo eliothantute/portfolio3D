@@ -140,7 +140,7 @@ export const LightHalo: React.FC = () => {
 
   // Cône ouvert : rayon r0 en haut (surface), r1 en bas (fond)
   const coneGeometry = useMemo(
-    () => new THREE.CylinderGeometry(HALO.r0, HALO.r1, HALO.length, 96, 1, true),
+    () => new THREE.CylinderGeometry(HALO.r0, HALO.r1, HALO.length, 48, 1, true),
     []
   );
   const coneMaterial = useMemo(

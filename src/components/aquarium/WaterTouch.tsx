@@ -109,6 +109,8 @@ const RENDER_FRAGMENT = `
 
 export const WaterTouch: React.FC<{ enabled: boolean }> = ({ enabled }) => {
   const { gl, scene, camera, size } = useThree();
+  // La résolution peut changer en cours de route (résolution adaptative) : les textures de copie suivent
+  const dpr = useThree((state) => state.viewport.dpr);
 
   // Grille de simulation : deux textures flottantes qu'on alterne (« ping-pong »),
   // car un shader ne peut pas lire et écrire la même texture en même temps.
@@ -127,14 +129,15 @@ export const WaterTouch: React.FC<{ enabled: boolean }> = ({ enabled }) => {
 
   // Masque des objets solides, à demi-résolution (suffisant pour une silhouette)
   const mask = useMemo(() => {
+    // Quart de résolution : une silhouette floue suffit pour protéger la statue et les poissons
     const v = gl.getDrawingBufferSize(new THREE.Vector2());
-    const target = new THREE.WebGLRenderTarget(Math.max(1, v.x >> 1), Math.max(1, v.y >> 1), {
+    const target = new THREE.WebGLRenderTarget(Math.max(1, v.x >> 2), Math.max(1, v.y >> 2), {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
     });
     const material = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, side: THREE.DoubleSide });
     return { target, material };
-  }, [gl, size.width, size.height]);
+  }, [gl, size.width, size.height, dpr]);
   useEffect(
     () => () => {
       mask.target.dispose();
@@ -151,7 +154,7 @@ export const WaterTouch: React.FC<{ enabled: boolean }> = ({ enabled }) => {
     texture.minFilter = THREE.LinearFilter;
     texture.magFilter = THREE.LinearFilter;
     return texture;
-  }, [gl, size.width, size.height]);
+  }, [gl, size.width, size.height, dpr]);
 
   const quad = useMemo(() => {
     const geometry = new THREE.PlaneGeometry(2, 2);
@@ -306,9 +309,17 @@ export const WaterTouch: React.FC<{ enabled: boolean }> = ({ enabled }) => {
     scene.fog = fog;
   };
 
+  const frameCount = useRef(0);
+  const maskFrame = useRef(-10);
+
   // Priorité 1 : ce composant prend en charge le rendu de la scène (R3F ne le fait plus lui-même)
   useFrame((_, delta) => {
     clock.current += delta;
+    frameCount.current += 1;
+    // Ombres recalculées une image sur deux : la statue est immobile et les poissons lents,
+    // la différence est invisible mais on économise un rendu complet de la statue sur deux.
+    gl.shadowMap.autoUpdate = false;
+    if (frameCount.current % 2 === 1) gl.shadowMap.needsUpdate = true;
     gl.setRenderTarget(null);
     gl.render(scene, camera);
 
@@ -327,8 +338,11 @@ export const WaterTouch: React.FC<{ enabled: boolean }> = ({ enabled }) => {
       n++;
     }
 
-    // 3. Silhouette des objets (statue, poissons, billes) : eux ne seront pas déformés
-    renderMask();
+    // 3. Silhouette des objets (statue, poissons, billes), une image sur deux : eux ne seront pas déformés
+    if (frameCount.current - maskFrame.current >= 2) {
+      renderMask();
+      maskFrame.current = frameCount.current;
+    }
 
     // 4. Hauteur de la ligne d'eau à l'écran (la vitre avant), pour limiter l'effet à l'eau
     waterlinePoint.set(camera.position.x, TANK.surfaceY, TANK.maxZ + 0.3).project(camera);

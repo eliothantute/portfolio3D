@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
+import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Language } from '../../types';
@@ -300,7 +301,7 @@ const Tank: React.FC = () => {
  * (même fonction `haloAmount` que les matériaux) et restent sombres et discrètes en dehors.
  * Le mouvement est calculé dans le shader (GPU) : aucun coût côté JavaScript par particule.
  */
-const MOTE_COUNT = 420;
+const MOTE_COUNT = 260;
 const WaterAmbience: React.FC = () => {
   const motes = useMemo(() => {
     const g = new THREE.BufferGeometry();
@@ -802,7 +803,8 @@ const TopLight: React.FC = () => {
       intensity={3.2}
       color="#fff6e8"
       castShadow
-      shadow-mapSize={isMobile ? [1024, 1024] : [2048, 2048]}
+      // Ombre recalculée une image sur deux (voir WaterTouch) et en 1024 : la statue est immobile
+      shadow-mapSize={isMobile ? [512, 512] : [1024, 1024]}
     />
   );
 };
@@ -854,6 +856,11 @@ export const AquariumScene: React.FC<{ lang: Language }> = ({ lang }) => {
   const [color, setColor] = useState<Primary>('red');
   const [visible, setVisible] = useState(true);
   const [reducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Résolution adaptative : on part de la densité de l'écran plafonnée à 1,5 (au lieu de 2 sur
+  // un écran Retina, soit ~44 % de pixels en moins), puis PerformanceMonitor la baisse si l'appareil
+  // n'arrive pas à suivre, et la remonte quand ça va mieux.
+  const maxDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const [dpr, setDpr] = useState(maxDpr);
 
   useEffect(() => {
     colorRef.current = color;
@@ -872,15 +879,21 @@ export const AquariumScene: React.FC<{ lang: Language }> = ({ lang }) => {
     <div ref={wrapRef} className="relative h-full w-full overflow-hidden bg-[#a9b8cc]">
       <Canvas
         frameloop={visible ? 'always' : 'never'}
-        dpr={[1.5, 2]}
+        dpr={dpr}
         camera={{ position: [0, 0.2, 9], fov: 30 }}
         // Exposition légèrement réduite : des tons moyens plus riches et des blancs qui ne « brûlent » pas
-        gl={{ antialias: true, toneMappingExposure: 0.92 }}
+        gl={{ antialias: true, toneMappingExposure: 0.92, powerPreference: 'high-performance' }}
         shadows="percentage"
         style={{ cursor: 'crosshair' }}
         aria-label={t.canvas}
         role="img"
       >
+        <PerformanceMonitor
+          onDecline={() => setDpr((d) => Math.max(0.75, +(d - 0.25).toFixed(2)))}
+          onIncline={() => setDpr((d) => Math.min(maxDpr, +(d + 0.25).toFixed(2)))}
+          flipflops={4}
+          onFallback={() => setDpr(0.75)}
+        />
         <CameraRig view={view} reducedMotion={reducedMotion} />
         {/* Éclairage « studio » : une lumière principale venant d'en haut à gauche, un contre-jour froid
             derrière la statue pour détacher sa silhouette, et un remplissage doux. */}
