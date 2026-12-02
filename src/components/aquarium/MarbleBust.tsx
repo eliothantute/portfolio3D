@@ -169,6 +169,11 @@ export const MarbleBust: React.FC = () => {
     };
   }, [scene]);
 
+  // Les ombres sont figées (voir WaterTouch) : on demande un nouveau calcul quand la statue apparaît
+  useEffect(() => {
+    gl.shadowMap.needsUpdate = true;
+  }, [gl, statue, modelFrame]);
+
   useEffect(
     () => () => {
       statue.traverse((object) => {

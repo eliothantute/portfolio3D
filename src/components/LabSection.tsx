@@ -5,7 +5,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { Language } from '../types';
 import { ErrorBoundary } from './ErrorBoundary';
 
-// La scène 3D (Three.js + modèles ≈ 7,6 Mo) est un chunk à part, téléchargé seulement
+// La scène 3D (Three.js + modèles ≈ 3 Mo) est un chunk à part, téléchargé seulement
 // quand la section approche de l'écran : la page d'accueil reste légère au chargement.
 const AquariumScene = lazy(() => import('./aquarium/AquariumScene'));
 

@@ -162,7 +162,9 @@ export const Fish: React.FC<{
     model.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
       object.material = material;
-      object.castShadow = true;
+      // Pas d'ombre portée (minuscule à l'écran) : l'ombre de la statue peut ainsi être calculée
+      // une seule fois au lieu d'à chaque image. Les poissons reçoivent toujours l'ombre de la statue.
+      object.castShadow = false;
       object.receiveShadow = true;
       addToObjectLayer(object); // silhouette protégée de l'effet « toucher l'eau »
     });

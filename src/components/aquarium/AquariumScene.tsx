@@ -803,7 +803,7 @@ const TopLight: React.FC = () => {
       intensity={3.2}
       color="#fff6e8"
       castShadow
-      // Ombre recalculée une image sur deux (voir WaterTouch) et en 1024 : la statue est immobile
+      // Ombre figée (calculée une fois, voir WaterTouch) et en 1024 : la statue est immobile
       shadow-mapSize={isMobile ? [512, 512] : [1024, 1024]}
     />
   );
@@ -856,10 +856,11 @@ export const AquariumScene: React.FC<{ lang: Language }> = ({ lang }) => {
   const [color, setColor] = useState<Primary>('red');
   const [visible, setVisible] = useState(true);
   const [reducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  // Résolution adaptative : on part de la densité de l'écran plafonnée à 1,5 (au lieu de 2 sur
-  // un écran Retina, soit ~44 % de pixels en moins), puis PerformanceMonitor la baisse si l'appareil
-  // n'arrive pas à suivre, et la remonte quand ça va mieux.
-  const maxDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  // Résolution adaptative : on part de la pleine densité de l'écran (plafonnée à 2, comme un Retina),
+  // et PerformanceMonitor ne la baisse que si l'appareil peine vraiment (sous 45 images/s pendant
+  // plusieurs secondes), par pas de 0,25 et jamais sous 1,25 : l'image reste nette.
+  const maxDpr = Math.min(window.devicePixelRatio || 1, 2);
+  const minDpr = Math.min(maxDpr, 1.25);
   const [dpr, setDpr] = useState(maxDpr);
 
   useEffect(() => {
@@ -881,18 +882,21 @@ export const AquariumScene: React.FC<{ lang: Language }> = ({ lang }) => {
         frameloop={visible ? 'always' : 'never'}
         dpr={dpr}
         camera={{ position: [0, 0.2, 9], fov: 30 }}
-        // Exposition légèrement réduite : des tons moyens plus riches et des blancs qui ne « brûlent » pas
-        gl={{ antialias: true, toneMappingExposure: 0.92, powerPreference: 'high-performance' }}
+        // Exposition légèrement réduite : des tons moyens plus riches et des blancs qui ne « brûlent » pas.
+        // Antialiasing (MSAA) seulement sous 2× : sur un écran Retina les pixels sont déjà assez fins
+        // pour que les bords restent lisses, et sans MSAA chaque image coûte presque deux fois moins.
+        gl={{ antialias: maxDpr < 2, toneMappingExposure: 0.92, powerPreference: 'high-performance' }}
         shadows="percentage"
         style={{ cursor: 'crosshair' }}
         aria-label={t.canvas}
         role="img"
       >
         <PerformanceMonitor
-          onDecline={() => setDpr((d) => Math.max(0.75, +(d - 0.25).toFixed(2)))}
-          onIncline={() => setDpr((d) => Math.min(maxDpr, +(d + 0.25).toFixed(2)))}
-          flipflops={4}
-          onFallback={() => setDpr(0.75)}
+          // La résolution ne fait que baisser (si < 45 img/s pendant ~2,5 s), jamais remonter : pas
+          // d'oscillation net / flou. Avant, le « mode de secours » de drei se déclenchait même à 60 img/s
+          // (chaque « je pourrais monter » comptait comme un changement) et passait l'image à 0,75.
+          bounds={() => [45, Infinity]}
+          onDecline={() => setDpr((d) => Math.max(minDpr, +(d - 0.25).toFixed(2)))}
         />
         <CameraRig view={view} reducedMotion={reducedMotion} />
         {/* Éclairage « studio » : une lumière principale venant d'en haut à gauche, un contre-jour froid

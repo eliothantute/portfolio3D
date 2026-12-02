@@ -17,18 +17,20 @@ import { OBJECT_LAYER, TANK } from './aquariumConfig';
 //    Rien non plus au-dessus de la ligne d'eau. Quand l'eau redevient calme, plus aucun coût.
 
 /** Réglages identiques à ceux d'Elora (config_elora_home.json), chroma un peu adouci. */
+// Effet volontairement discret : déformation et irisation réduites, ondes qui s'éteignent plus vite
+// (l'eau redevient plate plus tôt, donc la passe d'effet saute plus de pixels et s'arrête plus tôt).
 const FX = {
-  intensity: 1,
-  decay: 5,
-  radius: 0.5,
-  chroma: 0.8,
+  intensity: 0.6, // force de la déformation (était 1)
+  decay: 7, // amortissement des ondes (était 5)
+  radius: 0.4, // taille de la zone touchée (était 0.5)
+  chroma: 0.4, // irisation rouge/bleu sur les bords des vagues (était 0.8)
   force: 1,
   speed: 0.35,
   smooth: 0.3,
-  shine: 0.6, // plus de reflet que sur Elora : ici le fond est uni
+  shine: 0.4, // reflet sur les crêtes (était 0.6)
 };
 const SIM_WIDTH = 476;
-const CALM_AFTER = 6; // secondes sans mouvement avant de couper l'effet
+const CALM_AFTER = 3; // secondes sans mouvement avant de couper l'effet (était 6)
 
 const QUAD_VERTEX = `
   varying vec2 vUv;
@@ -78,13 +80,17 @@ const RENDER_FRAGMENT = `
   varying vec2 vUv;
   void main() {
     vec2 uv = vUv;
-    vec3 original = texture2D(I, uv).rgb;
+    // « discard » = on ne dessine pas ce pixel : l'image de la scène, déjà à l'écran, reste telle quelle.
+    // On saute ainsi tout le calcul là où il n'y a rien à changer (souvent la majorité de l'écran).
+    if (uv.y > waterline + 0.002) discard; // au-dessus de l'eau
     // M = silhouette des objets (1 sur la statue / les poissons / les billes)
     float solid = texture2D(M, uv).r;
-    if (solid > 0.99) { gl_FragColor = vec4(original, 1.0); return; }
+    if (solid > 0.99) discard;
     float hE = texture2D(F, uv + vec2(px.x, 0.0)).z, hW = texture2D(F, uv - vec2(px.x, 0.0)).z;
     float hS = texture2D(F, uv + vec2(0.0, px.y)).z, hN = texture2D(F, uv - vec2(0.0, px.y)).z;
     vec2 g = vec2(hE - hW, hS - hN);
+    if (length(g) * intensity < 2e-4) discard; // eau plate ici : l'écart serait invisible (< 1/255)
+    vec3 original = texture2D(I, uv).rgb;
     // 1 sous la ligne d'eau, 0 au-dessus (fondu de quelques pixels)
     float water = (1.0 - smoothstep(waterline - 0.012, waterline + 0.002, uv.y)) * (1.0 - solid);
     vec2 d = g * intensity * 0.3 * water;
@@ -316,10 +322,11 @@ export const WaterTouch: React.FC<{ enabled: boolean }> = ({ enabled }) => {
   useFrame((_, delta) => {
     clock.current += delta;
     frameCount.current += 1;
-    // Ombres recalculées une image sur deux : la statue est immobile et les poissons lents,
-    // la différence est invisible mais on économise un rendu complet de la statue sur deux.
+    // Ombres « figées » : seule la statue (immobile) projette une ombre, et la lumière ne bouge pas.
+    // On calcule l'ombre au démarrage (et quand la statue apparaît, voir MarbleBust), puis on la réutilise.
+    // Un rafraîchissement toutes les 300 images (≈ 5 s) sert de filet de sécurité, pour un coût négligeable.
     gl.shadowMap.autoUpdate = false;
-    if (frameCount.current % 2 === 1) gl.shadowMap.needsUpdate = true;
+    if (frameCount.current <= 2 || frameCount.current % 300 === 0) gl.shadowMap.needsUpdate = true;
     gl.setRenderTarget(null);
     gl.render(scene, camera);
 
