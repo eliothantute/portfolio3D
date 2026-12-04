@@ -21,7 +21,7 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
 
   return (
     <article className="mx-auto max-w-5xl px-4 pb-24 pt-32 text-zinc-950 dark:text-white sm:px-8 sm:pt-40">
-      <Link to="/#projects" className="font-mono text-xs uppercase tracking-wider text-zinc-600 underline-offset-4 hover:underline dark:text-zinc-400">
+      <Link to="/projets" className="font-mono text-xs uppercase tracking-wider text-zinc-600 underline-offset-4 hover:underline dark:text-zinc-400">
         ← Tous les projets
       </Link>
 

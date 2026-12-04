@@ -3,6 +3,7 @@ import { Language } from '../types';
 import { ScrambleText } from './ScrambleText';
 import { ClientOnly } from './ClientOnly';
 import { ErrorBoundary } from './ErrorBoundary';
+import { clipPolygon } from './katana';
 
 const PortfolioHero3D = lazy(() =>
   import('./PortfolioHero3D').then((m) => ({ default: m.PortfolioHero3D }))
@@ -27,42 +28,6 @@ interface KatanaSlice {
   lineEnd: Point;
   impact: Point;
 }
-
-const clipPolygon = (width: number, height: number, start: Vector, end: Vector, side: 1 | -1) => {
-  const corners = [
-    { x: 0, y: 0 },
-    { x: width, y: 0 },
-    { x: width, y: height },
-    { x: 0, y: height },
-  ];
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const distanceFromCut = (point: Vector) =>
-    (dx * (point.y - start.y) - dy * (point.x - start.x)) * side;
-  const clipped: Vector[] = [];
-
-  for (let index = 0; index < corners.length; index += 1) {
-    const current = corners[index];
-    const previous = corners[(index + corners.length - 1) % corners.length];
-    const currentDistance = distanceFromCut(current);
-    const previousDistance = distanceFromCut(previous);
-    const currentInside = currentDistance >= 0;
-    const previousInside = previousDistance >= 0;
-
-    if (currentInside !== previousInside) {
-      const progress = previousDistance / (previousDistance - currentDistance);
-      clipped.push({
-        x: previous.x + (current.x - previous.x) * progress,
-        y: previous.y + (current.y - previous.y) * progress,
-      });
-    }
-    if (currentInside) clipped.push(current);
-  }
-
-  return `polygon(${clipped
-    .map((point) => `${((point.x / width) * 100).toFixed(2)}% ${((point.y / height) * 100).toFixed(2)}%`)
-    .join(', ')})`;
-};
 
 const segmentRectInterval = (start: Point, end: Point, rect: Rect) => {
   const dx = end.x - start.x;
@@ -373,8 +338,8 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
           <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.25em] text-white/60 dark:text-zinc-700 sm:text-xs sm:tracking-[0.3em]">
             <span>3D // INTERACTIVE</span>
             <div>
-              {lang === 'fr' ? 'Défiler' : 'Scroll'}
-              <span className="hidden sm:inline">{lang === 'fr' ? ' pour explorer' : ' to explore'}</span>
+              {lang === 'fr' ? 'Disponible' : 'Available'}
+              <span className="hidden sm:inline">{lang === 'fr' ? ' pour des missions freelance' : ' for freelance projects'}</span>
             </div>
             <span>+</span>
           </div>

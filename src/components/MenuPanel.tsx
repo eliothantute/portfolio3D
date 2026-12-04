@@ -1,0 +1,155 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Link, useLocation } from 'react-router';
+import { ArrowUpRight, Plus } from 'lucide-react';
+import { Language } from '../types';
+import { MenuSection } from '../content/siteMenu';
+import { DA_CONTAINER, DA_EASE, DA_LABEL } from './da';
+import { ROW_TITLE } from './ColorRow';
+
+const ROW_HEAD =
+  'flex w-full items-baseline gap-4 py-5 text-left font-space-mono text-[clamp(2rem,6vw,4.5rem)] font-bold uppercase leading-[0.95] tracking-[-0.02em] sm:gap-8 sm:py-6';
+
+/**
+ * Menu plein écran en accordéon. Chaque rubrique (Offres, Projets, Labo) s'ouvre sur ses sous-pages ;
+ * Portrait et Contact sont des liens directs. Une seule rubrique ouverte à la fois.
+ *
+ * Accordéon : la hauteur du contenu passe de 0 à « auto ». framer-motion sait animer vers `height: auto`
+ * (il mesure le contenu), ce que le CSS seul ne sait pas faire.
+ */
+export const MenuPanel: React.FC<{ open: boolean; onClose: () => void; sections: MenuSection[]; lang: Language }> = ({
+  open,
+  onClose,
+  sections,
+  lang,
+}) => {
+  const fr = lang === 'fr';
+  const { pathname } = useLocation();
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Par défaut, la rubrique de la page en cours est ouverte
+  const current = sections.find((s) => pathname === s.to || s.children?.some((c) => pathname === c.to));
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setExpanded(current?.children ? current.id : null);
+    panelRef.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    // Bloque le défilement de la page derrière le menu
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previous;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          ref={panelRef}
+          id="site-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label={fr ? 'Menu' : 'Menu'}
+          tabIndex={-1}
+          data-lenis-prevent
+          // Rideau : le panneau se déroule du haut vers le bas, et remonte à la fermeture
+          initial={{ clipPath: 'inset(0 0 100% 0)' }}
+          animate={{ clipPath: 'inset(0 0 0% 0)' }}
+          exit={{ clipPath: 'inset(0 0 100% 0)' }}
+          transition={{ duration: 0.7, ease: DA_EASE }}
+          className="fixed inset-0 z-40 overflow-y-auto bg-paper pb-16 pt-24 text-ink outline-none sm:pt-28"
+        >
+          <nav className={DA_CONTAINER} aria-label={fr ? 'Pages du site' : 'Site pages'}>
+            <ul className="border-b border-ink/15">
+              {sections.map((s, i) => {
+                const isOpen = expanded === s.id;
+                const isCurrent = current?.id === s.id;
+                return (
+                  <motion.li
+                    key={s.id}
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6, delay: 0.25 + i * 0.06, ease: DA_EASE }}
+                    className="border-t border-ink/15"
+                  >
+                    {s.children ? (
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={`menu-${s.id}`}
+                        onClick={() => setExpanded(isOpen ? null : s.id)}
+                        className={`group ${ROW_HEAD}`}
+                      >
+                        <span className={`shrink-0 text-ink/40 ${DA_LABEL}`}>{s.num}</span>
+                        <span className={`flex-1 transition-opacity group-hover:opacity-60 ${isCurrent ? 'underline decoration-2 underline-offset-[0.12em]' : ''}`}>{s.label}</span>
+                        {/* Le + tourne en × quand la rubrique est ouverte */}
+                        <Plus
+                          className={`h-6 w-6 shrink-0 self-center transition-transform duration-500 sm:h-8 sm:w-8 ${isOpen ? 'rotate-45' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ) : (
+                      <Link to={s.to} onClick={onClose} className={`group ${ROW_HEAD}`}>
+                        <span className={`shrink-0 text-ink/40 ${DA_LABEL}`}>{s.num}</span>
+                        <span className={`flex-1 transition-opacity group-hover:opacity-60 ${isCurrent ? 'underline decoration-2 underline-offset-[0.12em]' : ''}`}>{s.label}</span>
+                        <ArrowUpRight
+                          className="h-6 w-6 shrink-0 self-center transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1 sm:h-8 sm:w-8"
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    )}
+
+                    <AnimatePresence initial={false}>
+                      {s.children && isOpen && (
+                        <motion.div
+                          id={`menu-${s.id}`}
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.5, ease: DA_EASE }}
+                          className="overflow-hidden"
+                        >
+                          <ul className="grid gap-x-8 pb-8 sm:grid-cols-2 sm:pl-[calc(2rem+3ch)] lg:grid-cols-3">
+                            {/* Premier lien : la page de la rubrique */}
+                            <li className="border-t border-ink/15 sm:col-span-full">
+                              <Link
+                                to={s.to}
+                                onClick={onClose}
+                                className={`group flex items-center justify-between gap-4 py-3 ${DA_LABEL}`}
+                              >
+                                {fr ? `Voir la page ${s.label}` : `Open ${s.label}`}
+                                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                              </Link>
+                            </li>
+                            {s.children.map((c) => (
+                              <li key={c.to} className="border-t border-ink/15">
+                                <Link
+                                  to={c.to}
+                                  onClick={onClose}
+                                  aria-current={pathname === c.to ? 'page' : undefined}
+                                  className={`group flex items-center justify-between gap-4 py-3 transition-opacity hover:opacity-60 ${ROW_TITLE} aria-[current=page]:underline aria-[current=page]:underline-offset-4`}
+                                >
+                                  <span className="min-w-0 truncate">{c.label}</span>
+                                  <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.li>
+                );
+              })}
+            </ul>
+          </nav>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};

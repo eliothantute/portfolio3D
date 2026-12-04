@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Project, Language } from '../types';
 import { InteractiveText } from './InteractiveText';
-import { CollageSpread } from './CollageSpread';
-import { SyzygySection } from './VideoSections';
 import { ProjectsStack } from './ProjectsStack';
 import { ProjectIndex } from './ProjectIndex';
 import { ProjectTag, TAG_LABELS, contentFor } from '../content/projets';
+import { DA_CONTAINER, DA_LABEL, SectionHead } from './da';
+import { HIDDEN_FROM_SELECTION } from '../content/siteMenu';
 
 interface SectionsHubProps {
   projects: Project[];
@@ -62,10 +62,8 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
           }
         }, 150);
       } else if (normalizedKey === 'contact') {
-        const el = document.getElementById('contact');
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        // Plus de section contact : les liens « #contact » ouvrent la fenêtre de contact
+        onOpenContact?.();
       }
     };
 
@@ -101,7 +99,8 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
   }, []);
 
   // Filtered projects according to active skill type
-  const tagged = projects.filter((p) => contentFor(p.id));
+  // Projets retirés de la sélection (leur page /projets/… reste en ligne)
+  const tagged = projects.filter((p) => contentFor(p.id) && !HIDDEN_FROM_SELECTION.includes(p.id));
   const filteredProjects = tagged.filter((p) => tagFilter === 'all' || contentFor(p.id)!.tags.includes(tagFilter));
   const filters: { value: ProjectTag | 'all'; label: string; count: number }[] = [
     { value: 'all', label: 'Tous', count: tagged.length },
@@ -123,7 +122,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
   ];
 
   return (
-    <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
+    <div className="relative z-10">
       {/* Sections Accordion List */}
       <div className="flex flex-col">
         {sectionHeaders.map((sec) => {
@@ -134,31 +133,18 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
             <section
               id={sec.id}
               aria-labelledby="projects-title"
-              className={`relative isolate pt-10 transition-colors duration-300 scroll-mt-24 ${
-                sec.key === 'projects' ? 'text-zinc-950 dark:text-zinc-950' : ''
-              }`}
+              className={`relative isolate scroll-mt-24 pt-20 sm:pt-28 ${sec.key === 'projects' ? DA_CONTAINER : ''}`}
             >
-              {sec.key === 'projects' && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-transparent transition-colors duration-300 dark:bg-white"
-                />
-              )}
               {/* Section Header Title Row (Clickable to open/close, except "modes"/"projects" which reveal themselves on scroll) */}
               {sec.key === 'projects' ? (
-                <motion.h2
-                  id="projects-title"
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                  onMouseEnter={() => onHoverItem?.(sec.title.toUpperCase())}
-                  onMouseLeave={onLeaveItem}
-                  className="mb-6 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-600"
-                >
-                  <span>{sec.num} //</span>
-                  <span>{sec.badge}</span>
-                </motion.h2>
+                <div onMouseEnter={() => onHoverItem?.(sec.title.toUpperCase())} onMouseLeave={onLeaveItem}>
+                  <SectionHead
+                    id="projects-title"
+                    num={sec.num}
+                    label={sec.badge}
+                    aside={`${tagged.length} ${lang === 'fr' ? 'projets' : 'projects'}`}
+                  />
+                </div>
               ) : (
                 <button
                   type="button"
@@ -196,27 +182,35 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
               {/* "modes"/"projects" always render their scroll-driven reveal; other sections stay a click-to-expand accordion */}
 
               {sec.key === 'projects' && (
-                <div className="flex flex-col gap-8 pt-8 pb-6">
+                <div className="flex flex-col gap-10 pt-6 pb-6">
+                  {/* Filtres : de simples libellés comme la barre du hero, séparés par « / ».
+                      Le filtre actif passe en encre pleine et se souligne. */}
                   <div
-                    className="flex flex-wrap items-center justify-center gap-2 py-2 sm:gap-3"
+                    className={`flex flex-wrap items-center gap-x-1 gap-y-1 ${DA_LABEL}`}
                     role="group"
                     aria-label={lang === 'fr' ? 'Filtrer les projets' : 'Filter projects'}
                   >
-                    {filters.map((f) => (
-                      <button
-                        key={f.value}
-                        type="button"
-                        aria-pressed={tagFilter === f.value}
-                        onClick={() => setTagFilter(f.value)}
-                        className={`min-h-11 rounded-full px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-950 sm:min-h-[60px] sm:px-7 ${
-                          tagFilter === f.value
-                            ? 'bg-zinc-950 text-white dark:bg-zinc-950 dark:text-white'
-                            : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200 dark:bg-zinc-100 dark:text-zinc-800 dark:hover:bg-zinc-200'
-                        }`}
-                      >
-                        {f.label} ({f.count})
-                      </button>
-                    ))}
+                    {filters.map((f, i) => {
+                      const active = tagFilter === f.value;
+                      return (
+                        <React.Fragment key={f.value}>
+                          {i > 0 && <span aria-hidden="true" className="text-ink/25">/</span>}
+                          <button
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setTagFilter(f.value)}
+                            className={`group inline-flex min-h-11 items-center gap-1.5 px-2 transition-colors first:pl-0 ${
+                              active ? 'text-ink' : 'text-ink/40 hover:text-ink'
+                            }`}
+                          >
+                            <span className={`underline-offset-[6px] ${active ? 'underline decoration-1' : 'group-hover:underline group-hover:decoration-1'}`}>
+                              {f.label}
+                            </span>
+                            <sup className="text-[0.75em] tracking-normal">{f.count}</sup>
+                          </button>
+                        </React.Fragment>
+                      );
+                    })}
                   </div>
 
                   <ProjectsStack
@@ -248,8 +242,6 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
             </React.Fragment>
           );
         })}
-        <SyzygySection lang={lang} num="03" />
-        <CollageSpread lang={lang} />
       </div>
     </div>
   );

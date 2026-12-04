@@ -1,6 +1,7 @@
 import { OFFRES } from './content/offres';
 import { PROJETS } from './content/projets';
 import { projectsData } from './data/projects';
+import { ALL_VIDEOS } from './components/VideoSections';
 
 export const SITE_URL = 'https://eliotlab.fr';
 export const DEFAULT_OG_IMAGE = '/og-image.jpg';
@@ -19,6 +20,32 @@ export const PAGES: PageMeta[] = [
     description:
       'Je conçois et je développe des interfaces soignées et animées (React, Next.js, GSAP, 3D). Intégration de maquettes, landing pages, sites food & hôtellerie.',
   },
+  // Pages de section (accessibles depuis le hero et le menu accordéon)
+  {
+    path: '/offres',
+    title: 'Offres — Eliot Hantute, développeur front-end',
+    description: 'Sites vitrines et réservation pour la food et l’hôtellerie, landing pages et interfaces React pour les startups, univers sensoriels pour artisans et bien-être.',
+  },
+  {
+    path: '/projets',
+    title: 'Projets — Sélection de travaux — Eliot Hantute',
+    description: 'Sélection de projets front-end : sites, interfaces React, expériences 3D et animations. Études de cas détaillées.',
+  },
+  {
+    path: '/labo',
+    title: 'Labo — Expérimentations 3D, films et animations — Eliot Hantute',
+    description: 'Projets personnels en cours : expériences 3D en temps réel (React Three Fiber, GLSL), films et animations.',
+  },
+  {
+    path: '/portrait',
+    title: 'Portrait — Eliot Hantute',
+    description: 'Portrait d’Eliot Hantute, développeur front-end créatif à Paris : parcours, cuisine, musique et images.',
+  },
+  {
+    path: '/contact',
+    title: 'Contact — Eliot Hantute, développeur front-end',
+    description: 'Disponible pour des missions freelance. Écrivez-moi pour parler de votre projet de site ou d’interface.',
+  },
   ...OFFRES.map((o) => ({ path: `/${o.slug}`, title: o.seoTitle, description: o.seoDescription })),
   {
     path: '/lab',
@@ -26,6 +53,18 @@ export const PAGES: PageMeta[] = [
     description:
       'Expérimentation React Three Fiber : un buste en marbre dans un aquarium, des poissons qui prennent la couleur des billes qu’ils attrapent.',
   },
+  {
+    path: '/lab/flock',
+    title: 'Lab — Murmuration 3D audio-réactive — Eliot Hantute',
+    description:
+      'Expérimentation React Three Fiber : une nuée d’oiseaux en origami (InstancedMesh + GLSL + Boids) qui vole autour d’une statue et réagit à la musique.',
+  },
+  // Une page par film du Labo (ouverte depuis les cartes de l'accueil)
+  ...ALL_VIDEOS.map((v) => ({
+    path: `/lab/${v.id}`,
+    title: `${v.title.replace('’', "'")} — Labo — Eliot Hantute`,
+    description: (v.description?.fr ?? 'Projet audiovisuel personnel : composition et production musicale, direction artistique des visuels 3D et développement du logiciel de conversion d’images en particules.').slice(0, 300),
+  })),
   ...projectsData.fr
     .filter((p) => PROJETS[p.id])
     .map((p) => ({

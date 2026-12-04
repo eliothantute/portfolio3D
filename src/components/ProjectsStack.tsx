@@ -51,9 +51,9 @@ export const ProjectsStack: React.FC<ProjectsStackProps> = ({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: 0.65, delay: (index % 2) * 0.1, ease: EASE }}
-            className="group flex min-w-0 flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-4"
+            className="group flex min-w-0 flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 focus-visible:ring-offset-paper"
           >
-            <div className="relative block aspect-[16/10] w-full overflow-hidden rounded-xl bg-zinc-200">
+            <div className="relative block aspect-[16/10] w-full overflow-hidden rounded-[4px] bg-ink/10">
               <motion.div
                 aria-hidden="true"
                 animate={{ opacity: isActive ? 0 : 1 }}
@@ -76,10 +76,10 @@ export const ProjectsStack: React.FC<ProjectsStackProps> = ({
                 />
               </motion.div>
             </div>
-            <span className="mt-3 block truncate font-mono text-[9px] uppercase leading-relaxed tracking-[0.06em] text-zinc-500 sm:text-[10px]">
+            <span className="mt-4 block truncate font-mono text-[9px] uppercase leading-relaxed tracking-[0.2em] text-ink/50 sm:text-[10px]">
               {metadata || project.category}
             </span>
-            <span className="font-urbanist mt-1 flex items-center text-xl font-normal leading-tight tracking-[-0.04em] text-zinc-950 sm:text-2xl">
+            <span className="mt-2 flex items-center font-space-mono text-xl font-bold uppercase leading-none tracking-[-0.02em] text-ink sm:text-2xl lg:text-3xl">
               <motion.span
                 aria-hidden="true"
                 animate={{ width: isActive ? 24 : 0, opacity: isActive ? 1 : 0, x: isActive ? 0 : -6 }}

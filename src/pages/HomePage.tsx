@@ -1,34 +1,26 @@
 import React from 'react';
 import { Project, Language } from '../types';
 import { Hero } from '../components/Hero';
-import { NicheBands } from '../components/NicheBands';
-import { SectionsHub } from '../components/SectionsHub';
-import { ContactSection } from '../components/ContactSection';
-import { LabSection } from '../components/LabSection';
+import { HeroLinks } from '../components/HeroLinks';
 
 interface HomePageProps {
   lang: Language;
   projects: Project[];
   analyserRef: React.MutableRefObject<AnalyserNode | null>;
-  onOpenContact: () => void;
   onHoverItem: (text: string) => void;
   onLeaveItem: () => void;
 }
 
-export default function HomePage({ lang, projects, analyserRef, onOpenContact, onHoverItem, onLeaveItem }: HomePageProps) {
+/**
+ * Accueil : le hero seul, avec les liens vers les pages posés dessus.
+ * Chaque section a maintenant sa propre page (Offres, Projets, Labo, Portrait, Contact),
+ * accessible depuis ces liens et depuis le menu accordéon de la navbar.
+ */
+export default function HomePage({ lang, projects, analyserRef, onHoverItem, onLeaveItem }: HomePageProps) {
   return (
-    <main>
+    <main className="relative bg-paper text-ink">
       <Hero lang={lang} analyserRef={analyserRef} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
-      <NicheBands num="01" lang={lang} />
-      <SectionsHub
-        projects={projects}
-        lang={lang}
-        onOpenContact={onOpenContact}
-        onHoverItem={onHoverItem}
-        onLeaveItem={onLeaveItem}
-      />
-      <LabSection lang={lang} num="05" />
-      <ContactSection lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
+      <HeroLinks lang={lang} projects={projects} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
     </main>
   );
 }

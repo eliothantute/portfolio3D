@@ -3,27 +3,29 @@ import { Link } from 'react-router';
 import { ArrowUpRight } from 'lucide-react';
 import { Project } from '../types';
 import { KIND_LABELS, TAG_LABELS, contentFor } from '../content/projets';
+import { ColorRow, ROW_META, ROW_TITLE } from './ColorRow';
 
-// Plain-link list of the filtered projects: crawlable, keyboard friendly, and the way into each case study.
+// Liste de liens simples des projets filtrés : lisible par Google, utilisable au clavier,
+// et porte d'entrée vers chaque étude de cas. Chaque ligne prend une couleur de l'arbre au survol.
 export const ProjectIndex: React.FC<{ projects: Project[] }> = ({ projects }) => (
-  <ul className="grid gap-px border-t border-zinc-950 dark:border-zinc-300 sm:grid-cols-2">
+  <ul className="grid gap-x-10 border-t border-ink sm:grid-cols-2">
     {projects.map((p) => {
       const content = contentFor(p.id)!;
       return (
-        <li key={p.id} className="border-b border-zinc-200 dark:border-zinc-300">
-          <Link
-            to={`/projets/${p.id}`}
-            className="group flex items-start justify-between gap-4 py-4 pr-2 focus-visible:bg-zinc-100 dark:focus-visible:bg-zinc-100"
-          >
+        <ColorRow key={p.id}>
+          <Link to={`/projets/${p.id}`} className="flex items-start justify-between gap-4 px-3 py-4">
             <span>
-              <span className="font-urbanist block text-lg text-zinc-950 group-hover:underline dark:text-zinc-950">{p.title}</span>
-              <span className="mt-1 block font-mono text-[11px] uppercase tracking-wider text-zinc-600 dark:text-zinc-600">
+              <span className={ROW_TITLE}>{p.title}</span>
+              <span className={ROW_META}>
                 {[KIND_LABELS[content.kind], ...content.tags.map((t) => TAG_LABELS[t])].join(' · ')}
               </span>
             </span>
-            <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-zinc-950 dark:text-zinc-950" aria-hidden="true" />
+            <ArrowUpRight
+              className="mt-1 h-4 w-4 shrink-0 transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
           </Link>
-        </li>
+        </ColorRow>
       );
     })}
   </ul>

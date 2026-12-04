@@ -8,6 +8,22 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ===== Direction artistique « hero » : papier & encre =====
+   Comme le hero : encre noire sur papier blanc dans le thème par défaut (.dark),
+   et tout s'inverse avec le bouton de thème. Utilisable en Tailwind : bg-paper, text-ink, border-ink/15… */
+:root {
+  --paper: #09090b;
+  --ink: #ffffff;
+}
+:root.dark {
+  --paper: #ffffff;
+  --ink: #09090b;
+}
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+}
+
 @layer base {
   /* Local monospace stretched to Space Mono's metrics (advance 0.612em), so the web font swap keeps
    the same line breaks: no layout shift, no late repaint of big headings. */
@@ -501,4 +517,23 @@
 @keyframes katana-spark-scatter {
   0% { opacity: 1; transform: translate(0, 0) scale(1); }
   100% { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) scale(0.15); }
+}
+
+/* Titres tranchés (KatanaText) : après le coup de sabre, les deux moitiés glissent le long de la coupe
+   et restent figées dans cette position (animation « forwards » = on garde l'état final). */
+.is-cut .katana-cut-piece {
+  animation: katana-cut-settle 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(var(--katana-delay, 0ms) + 150ms);
+}
+
+@keyframes katana-cut-settle {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--katana-x), var(--katana-y), 0); }
+}
+
+/* Traînée à la couleur du texte (encre), avec la même lueur que dans le hero */
+.katana-trail-ink {
+  stroke: currentColor;
+  stroke-width: 2;
+  opacity: 0;
 }

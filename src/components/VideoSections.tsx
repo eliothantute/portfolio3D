@@ -3,16 +3,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Language } from '../types';
 import { RollText } from './RollText';
+import { DA_CAPTION, DA_CONTAINER, DA_DISPLAY, DA_LABEL, SectionHead, SubHead } from './da';
 
 const BASE = import.meta.env.BASE_URL;
 const EASE = [0.16, 1, 0.3, 1] as const;
-
-const Label: React.FC<{ num: string; text: string }> = ({ num, text }) => (
-  <div className="flex items-center gap-2">
-    <span className="font-mono text-xs font-bold text-zinc-600 dark:text-zinc-400">{num} //</span>
-    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 sm:text-xs">{text}</span>
-  </div>
-);
 
 // Personal project videos, in carousel order (files in public/video unless hosted on YouTube).
 type Credit = { k: string; v: string };
@@ -26,7 +20,7 @@ type VideoItem = {
   credits?: { fr: Credit[]; en: Credit[] };
 };
 
-const ALL_VIDEOS: VideoItem[] = [
+export const ALL_VIDEOS: VideoItem[] = [
   { id: 'syzygy', title: 'Syzygy' },
   {
     id: 'philharmonie',
@@ -45,8 +39,17 @@ const ALL_VIDEOS: VideoItem[] = [
   { id: 'icarus', title: 'Icarus' },
   { id: 'beyond', title: 'Beyond' },
   { id: 'attachment', title: 'Attachment' },
-  { id: 'son-a-limage', title: 'Son à l’image', youtubeId: 'p_tCq55WbfA' },
 ];
+
+/** Image d'aperçu d'un film : l'affiche locale, ou la miniature YouTube. */
+export const filmPoster = (v: VideoItem) =>
+  v.youtubeId ? `https://img.youtube.com/vi/${v.youtubeId}/maxresdefault.jpg` : `${BASE}video/${v.id}-poster.jpg`;
+
+/** Liste en commençant par le film demandé (les autres suivent dans l'ordre). */
+const startingWith = (id: string) => {
+  const i = Math.max(0, ALL_VIDEOS.findIndex((v) => v.id === id));
+  return [...ALL_VIDEOS.slice(i), ...ALL_VIDEOS.slice(0, i)];
+};
 
 // Syzygy reste toujours en tête ; les autres projets sont mélangés (Fisher-Yates).
 const shuffleAfterFirst = <T,>([first, ...rest]: T[]): T[] => {
@@ -57,12 +60,26 @@ const shuffleAfterFirst = <T,>([first, ...rest]: T[]): T[] => {
   return [first, ...rest];
 };
 
-export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang, num }) => {
+/**
+ * Carrousel des films.
+ * embedded : affiché comme une entrée d'une section (sous-en-tête) plutôt qu'en section complète.
+ * initialId : ouvre le carrousel sur ce film (page /lab/:id, depuis les cartes du Labo).
+ */
+export const SyzygySection: React.FC<{ lang: Language; num: string; embedded?: boolean; initialId?: string }> = ({
+  lang,
+  num,
+  embedded = false,
+  initialId,
+}) => {
   const fr = lang === 'fr';
   // Ordre fixe au rendu serveur, mélangé après le montage pour éviter un écart d'hydratation.
-  const [videos, setVideos] = useState(ALL_VIDEOS);
-  useEffect(() => setVideos(shuffleAfterFirst(ALL_VIDEOS)), []);
+  // Ouvert depuis une carte du Labo : le film choisi en premier, sans mélange.
   const [index, setIndex] = useState(0);
+  const [videos, setVideos] = useState(() => (initialId ? startingWith(initialId) : ALL_VIDEOS));
+  useEffect(() => {
+    setVideos(initialId ? startingWith(initialId) : shuffleAfterFirst(ALL_VIDEOS));
+    setIndex(0);
+  }, [initialId]);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const touchX = useRef<number | null>(null);
 
@@ -94,17 +111,26 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
   const description = current.description ? current.description[fr ? 'fr' : 'en'] : defaultDescription;
 
   return (
-    <section id="syzygy" className="relative w-full pt-10 scroll-mt-24">
-      <div className="mx-auto mb-6 flex max-w-7xl flex-col gap-6 px-4 sm:px-8 lg:px-12">
-        <Label num={num} text={fr ? 'Projet personnel' : 'Personal project'} />
-        <div className="flex flex-col gap-4 sm:gap-6">
+    <section id="syzygy" className={`relative w-full scroll-mt-24 ${initialId ? 'pt-8 sm:pt-10' : embedded ? 'pt-20 sm:pt-24' : 'pt-20 sm:pt-28'}`}>
+      <div className={`${DA_CONTAINER} mb-8 flex flex-col gap-8 sm:mb-10`}>
+        {embedded ? (
+          <SubHead index={num} label={fr ? 'Films & animations' : 'Films & animations'} aside={`${videos.length} films`} />
+        ) : (
+          <SectionHead
+            as="p"
+            num={num}
+            label={initialId ? (fr ? 'Labo — Films & animations' : 'Lab — Films & animations') : fr ? 'Projet personnel' : 'Personal project'}
+            aside={`${videos.length} films`}
+          />
+        )}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-10">
           <motion.h2
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.4 }}
             transition={{ duration: 0.7, ease: EASE }}
-            className={`group whitespace-nowrap font-urbanist text-zinc-950 transition-[font-size] duration-500 dark:text-white ${
-              current.compactTitle ? 'text-[7vw] sm:text-[6vw] lg:text-[5.5rem]' : 'text-[13vw] sm:text-[11vw] lg:text-[9rem]'
+            className={`group min-w-0 whitespace-nowrap text-ink transition-[font-size] duration-500 ${DA_DISPLAY} ${
+              current.compactTitle ? 'text-[7vw] sm:text-[5vw] lg:text-[4.75rem]' : 'text-[15vw] sm:text-[11vw] lg:text-[10rem]'
             }`}
           >
             {/* The title follows the video: the old one leaves upward, the new one rises from under the mask. */}
@@ -123,7 +149,7 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
               </AnimatePresence>
             </span>
           </motion.h2>
-          <p className="max-w-md self-end font-mono text-xs uppercase leading-relaxed tracking-wider text-zinc-600 dark:text-zinc-400 sm:text-sm">
+          <p className={`max-w-md shrink-0 text-ink/70 sm:pb-3 ${DA_CAPTION}`}>
             {description}
           </p>
         </div>
@@ -193,7 +219,7 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
           type="button"
           onClick={() => go(index - 1)}
           aria-label={fr ? 'Vidéo précédente' : 'Previous video'}
-          className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-zinc-950 transition-transform hover:scale-105 sm:left-6"
+          className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center bg-paper text-ink transition-colors hover:bg-ink hover:text-paper sm:left-6"
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -201,36 +227,36 @@ export const SyzygySection: React.FC<{ lang: Language; num: string }> = ({ lang,
           type="button"
           onClick={() => go(index + 1)}
           aria-label={fr ? 'Vidéo suivante' : 'Next video'}
-          className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-zinc-950 transition-transform hover:scale-105 sm:right-6"
+          className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center bg-paper text-ink transition-colors hover:bg-ink hover:text-paper sm:right-6"
         >
           <ChevronRight className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-        <ol className="flex flex-wrap gap-x-6 gap-y-2 py-4" aria-label={fr ? 'Choisir une vidéo' : 'Choose a video'}>
+      <div className={DA_CONTAINER}>
+        <ol className={`flex flex-wrap gap-x-6 gap-y-1 py-4 ${DA_LABEL}`} aria-label={fr ? 'Choisir une vidéo' : 'Choose a video'}>
           {videos.map((v, i) => (
             <li key={v.id}>
               <button
                 type="button"
                 onClick={() => go(i)}
                 aria-current={i === index}
-                className={`flex min-h-[44px] items-center gap-2 font-mono text-xs uppercase tracking-wider transition-colors ${
-                  i === index ? 'text-zinc-950 dark:text-white' : 'text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'
+                className={`flex min-h-[44px] items-center gap-2 transition-colors ${
+                  i === index ? 'text-ink' : 'text-ink/40 hover:text-ink'
                 }`}
               >
-                <span className="font-bold">{String(i + 1).padStart(2, '0')}</span>
-                <span className={i === index ? 'underline underline-offset-4' : ''}>{v.title}</span>
+                <span>{String(i + 1).padStart(2, '0')}</span>
+                <span className={i === index ? 'underline decoration-1 underline-offset-[6px]' : ''}>{v.title}</span>
               </button>
             </li>
           ))}
         </ol>
 
-        <dl className="grid grid-cols-1 gap-px pt-2 sm:grid-cols-3 sm:gap-6">
+        <dl className="grid grid-cols-1 gap-px pt-4 sm:grid-cols-3 sm:gap-10">
           {credits.map((c) => (
-            <div key={c.k} className="border-t border-zinc-950 py-4 sm:pr-6 dark:border-white">
-              <dt className="font-space-mono text-sm font-bold uppercase text-zinc-950 dark:text-white">{c.k}</dt>
-              <dd className="mt-1 font-mono text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{c.v}</dd>
+            <div key={c.k} className="border-t border-ink py-4 sm:pr-6">
+              <dt className="font-space-mono text-sm font-bold uppercase tracking-[-0.02em] text-ink sm:text-base">{c.k}</dt>
+              <dd className={`mt-2 text-ink/60 ${DA_CAPTION}`}>{c.v}</dd>
             </div>
           ))}
         </dl>

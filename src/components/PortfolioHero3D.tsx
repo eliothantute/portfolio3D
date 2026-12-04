@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
+import { BUBBLE_GRADIENTS } from '../content/bubbleGradients';
 import * as THREE from 'three';
 
 export type UniverseCategory = 'all' | 'artisans' | 'therapeutes' | 'hotellerie';
@@ -20,19 +21,8 @@ const MODEL_URL = {
 const pickModelUrl = () =>
   window.matchMedia('(max-width: 767px)').matches ? MODEL_URL.mobile : MODEL_URL.desktop;
 
-// Dégradés à 3 couleurs appliqués aux bulles (un nouveau à chaque survol).
+// Dégradés à 3 couleurs appliqués aux bulles (un nouveau à chaque survol), définis dans content/bubbleGradients.
 // Les couleurs s'enchaînent du bas vers le haut de l'arbre, et l'angle de vue les fait glisser (effet irisé).
-const BUBBLE_GRADIENTS: [string, string, string][] = [
-  ['#ff4e50', '#fc913a', '#f9d423'], // coucher de soleil
-  ['#00c9a7', '#92fe9d', '#f9f871'], // tropical
-  ['#1fa2ff', '#12d8fa', '#a6ffcb'], // océan
-  ['#8e2de2', '#e040fb', '#ff6ec4'], // baie
-  ['#7f00ff', '#3a86ff', '#00f5d4'], // aurore boréale
-  ['#ff6ec4', '#7873f5', '#4adede'], // bonbon
-  ['#c31432', '#ff512f', '#ffb347'], // feu
-  ['#56ab2f', '#a8e063', '#fff95b'], // citron vert
-  ['#ff3cac', '#784ba0', '#2b86c5'], // néon
-];
 const BUBBLE_PALETTES = BUBBLE_GRADIENTS.map((stops) => stops.map((hex) => new THREE.Color(hex)));
 
 type BubbleUniforms = {

@@ -4,7 +4,6 @@ import { MotionConfig } from 'framer-motion';
 import { projectsData } from './data/projects';
 import { Language, Theme } from './types';
 import { Navbar } from './components/Navbar';
-import { ContactModal } from './components/ContactModal';
 import { ClientOnly } from './components/ClientOnly';
 import { metaFor } from './seo';
 import { OFFRES } from './content/offres';
@@ -17,8 +16,19 @@ import { useParams } from 'react-router';
 const HomePage = lazy(() => import('./pages/HomePage'));
 // Page d'expérimentations 3D : son propre chunk, jamais téléchargé depuis les autres pages.
 const LabPage = lazy(() => import('./pages/LabPage'));
+const FlockPage = lazy(() => import('./pages/FlockPage'));
+const ExperimentPage = lazy(() => import('./pages/ExperimentPage'));
+// Une page par section (même fichier, découpé à la demande)
+const sectionPage = (name: 'OffresPage' | 'ProjetsPage' | 'LaboPage' | 'PortraitPage' | 'ContactPage') =>
+  lazy(() => import('./pages/SectionPages').then((m) => ({ default: m[name] })));
+const OffresPage = sectionPage('OffresPage');
+const ProjetsPage = sectionPage('ProjetsPage');
+const LaboPage = sectionPage('LaboPage');
+const PortraitPage = sectionPage('PortraitPage');
+const ContactPage = sectionPage('ContactPage');
 
 const ProjetRoute = () => <ProjetPage id={useParams().id ?? ''} />;
+const ExperimentRoute = ({ lang }: { lang: Language }) => <ExperimentPage id={useParams().id ?? ''} lang={lang} />;
 
 // Browser-only, heavy pieces (WebGL, audio, cursor): split out of the initial bundle and mounted
 // after hydration so the pre-rendered text is never waiting on them.
@@ -37,7 +47,6 @@ export default function App() {
   useEffect(() => {
     if (localStorage.getItem('theme') === 'light') setTheme('light');
   }, []);
-  const [isContactOpen, setIsContactOpen] = useState<boolean>(false);
   const analyserRef = useRef<AnalyserNode | null>(null);
 
   useEffect(() => {
@@ -98,6 +107,9 @@ export default function App() {
     setIsHovered(false);
   };
 
+  // Propriétés communes des pages de section (Offres, Projets, Labo, Portrait, Contact)
+  const sectionProps = { lang, projects: currentProjects, onHoverItem: handleHoverItem, onLeaveItem: handleLeaveItem };
+
   return (
     <MotionConfig reducedMotion="user">
     <div className="relative min-h-screen overflow-x-hidden bg-[#fafafa] dark:bg-[#09090b] text-zinc-950 dark:text-zinc-50 selection:bg-zinc-950 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950 transition-colors duration-500">
@@ -119,7 +131,7 @@ export default function App() {
           setLang={setLang}
           theme={theme}
           toggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-          onOpenContact={() => setIsContactOpen(true)}
+          projects={currentProjects}
           onHoverItem={handleHoverItem}
           onLeaveItem={handleLeaveItem}
         />
@@ -133,7 +145,6 @@ export default function App() {
                   lang={lang}
                   projects={currentProjects}
                   analyserRef={analyserRef}
-                  onOpenContact={() => setIsContactOpen(true)}
                   onHoverItem={handleHoverItem}
                   onLeaveItem={handleLeaveItem}
                 />
@@ -142,8 +153,15 @@ export default function App() {
             {OFFRES.map((o) => (
               <Route key={o.slug} path={`/${o.slug}`} element={<main key={o.slug}><OffrePage offre={o} /></main>} />
             ))}
+            <Route path="/offres" element={<OffresPage {...sectionProps} />} />
+            <Route path="/projets" element={<ProjetsPage {...sectionProps} />} />
+            <Route path="/labo" element={<LaboPage {...sectionProps} />} />
+            <Route path="/portrait" element={<PortraitPage {...sectionProps} />} />
+            <Route path="/contact" element={<ContactPage {...sectionProps} />} />
             <Route path="/projets/:id" element={<main key="projet"><ProjetRoute /></main>} />
             <Route path="/lab" element={<LabPage lang={lang} />} />
+            <Route path="/lab/flock" element={<FlockPage lang={lang} analyserRef={analyserRef} />} />
+            <Route path="/lab/:id" element={<ExperimentRoute lang={lang} />} />
           </Routes>
         </Suspense>
 
@@ -161,14 +179,6 @@ export default function App() {
           </Suspense>
         </ClientOnly>
 
-        {/* Direct Contact Modal with Instant Access */}
-        <ContactModal
-          isOpen={isContactOpen}
-          onClose={() => setIsContactOpen(false)}
-          lang={lang}
-          onHoverItem={handleHoverItem}
-          onLeaveItem={handleLeaveItem}
-        />
 
       </div>
     </div>
