@@ -63,3 +63,22 @@ totalEmissiveRadiance += diffuseColor.rgb * ${FINISH.selfLight.toFixed(2)};`
 }`
     );
 };
+
+/**
+ * Le même marbre, hors de l'eau (statue de la Murmuration) : injectMarble a besoin de trois choses
+ * que fournit d'habitude injectWater — la position du point (vWaterWorld), l'horloge (uWaterTime)
+ * et le faisceau de lumière (haloAmount). On les déclare ici, sans eau : plein éclairage partout.
+ */
+export const injectMarbleDry = (shader: THREE.WebGLProgramParametersWithUniforms, time: { value: number }) => {
+  shader.uniforms.uWaterTime = time;
+  shader.vertexShader =
+    'varying vec3 vWaterWorld;\n' +
+    shader.vertexShader.replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+vWaterWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+    );
+  shader.fragmentShader =
+    'varying vec3 vWaterWorld;\nuniform float uWaterTime;\nfloat haloAmount(vec3 p) { return 1.0; }\n' + shader.fragmentShader;
+  injectMarble(shader);
+};

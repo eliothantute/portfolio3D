@@ -1,43 +1,65 @@
 // Réglages partagés de la scène « Murmuration » (page /lab/flock).
 // Toutes les distances sont en unités Three.js ; la statue est centrée sur l'origine.
 
+// Une seule teinte froide pour toute la scène : murs, sol, socle, statue et papier partent du même
+// blanc bleuté, puis l'éclairage froid les teinte ensemble (comme l'image de référence)
+export const COOL_WHITE = '#cfd8e5';
 export const FLOCK_COLORS = {
-  bg: '#d6dde8',
-  fog: '#d6dde8',
-  floor: '#cfd7e3',
-  paper: '#f7f6f2',
-  paperAccent: '#7e9ec9',
-  paperPeak: '#e8b878',
-  ring: '#8aa4c8',
+  bg: '#9dadc4', // fond et brume : le bleu des murs dans l'ombre
+  fog: '#9dadc4',
+  wallTone: COOL_WHITE, // lavis des murs et du sol
+  floorTone: '#c3cede',
+  wallShade: '#8d9eb7',
+  plinth: COOL_WHITE, // bloc de marbre, même blanc bleuté que la statue
+  paper: '#e4ebf5', // papier des oiseaux, légèrement bleuté
+  paperAccent: '#7d97bc',
+  paperPeak: '#dfac68',
+  ring: '#7d90aa', // = « deep » de l'aquarium
+} as const;
+
+/**
+ * La pièce = un angle de deux murs (comme l'image de référence) : le mur du fond (z = backZ) et le mur
+ * de gauche (x = cornerX) se rejoignent derrière la statue, à gauche. Les deux murs partent de l'angle
+ * sur `length` mètres ; le reste de la scène se fond dans la brume bleutée.
+ */
+export const ROOM = {
+  cornerX: -2.7, // mur de gauche, ≈ 3 m à gauche de la statue
+  backZ: -2.3, // mur du fond, ≈ 2 m derrière la statue
+  length: 18,
+  height: 10,
+  floorY: -1.55,
 } as const;
 
 export const STATUE = {
-  modelUrl: '/models/youth-binding-his-hair.glb',
+  modelUrl: '/models/flock/thinker-rodin.glb',
   x: 0.35,
   z: -0.3,
   floorY: -1.55,
   plinthHeight: 0.34,
-  plinthRadius: 0.68,
-  topY: 1.55,
-  avoidRadius: 0.92,
+  plinthRadius: 0.88,
+  topY: 1.28,
 } as const;
 
-export const BOIDS = {
-  desktopCount: 850,
-  mobileCount: 420,
-  minSpeed: 1.4,
-  maxSpeed: 4.4,
-  baseOrbitRadius: 2.35,
-  orbitHeightMin: -1.15,
-  orbitHeightMax: 1.85,
-  // Poids des 3 règles de Reynolds + guidage autour de la statue
-  separationDist: 0.42,
-  neighborDist: 1.05,
-  separationWeight: 2.1,
-  alignmentWeight: 1.15,
-  cohesionWeight: 0.95,
-  orbitWeight: 1.35,
-  pointerRadius: 2.2,
+/**
+ * Vol en spirale (comme l'image de référence) : un ruban d'oiseaux naît au pied du socle,
+ * tourne autour de la statue en montant, puis s'échappe vers le puits de lumière.
+ */
+export const FLIGHT = {
+  desktopCount: 64,
+  mobileCount: 42,
+  loopSeconds: 22, // temps pour qu'un oiseau parcoure toute la spirale
+  turns: 1.75, // nombre de tours autour de la statue pendant la montée
+  startY: -0.95, // naissance : à hauteur du socle
+  endY: 6.2, // sortie : au-dessus du cadre, vers le puits de lumière
+  radiusMin: 1.15,
+  radiusMax: 2.3, // la spirale s'évase à mi-hauteur
+  // Centre de la spirale décalé vers la pièce : les oiseaux ne frôlent pas les murs de l'angle
+  centerOffsetX: 0.55,
+  centerOffsetZ: 0.85,
+  ribbonWidth: 0.55, // épaisseur du ruban (écart entre oiseaux)
+  scaleMin: 1.6,
+  scaleMax: 2.4, // ≈ 2× plus grands que l'ancienne nuée
+  pointerRadius: 1.6,
 } as const;
 
 export type FlockMode = 'orbit' | 'vortex' | 'scatter';

@@ -1,16 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
-import { PerformanceMonitor } from '@react-three/drei';
+import { OrbitControls, PerformanceMonitor } from '@react-three/drei';
 import { Link } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Language } from '../../types';
 import { AudioBandTracker, AudioSample } from './audioBands';
-import { BOIDS, FLOCK_COLORS, FLOCK_MODES, FlockMode, STATUE } from './flockConfig';
+import { FLIGHT, FLOCK_COLORS, FLOCK_MODES, FlockMode, STATUE } from './flockConfig';
 import { FlockStatue } from './FlockStatue';
 import { OrigamiFlock } from './OrigamiFlock';
+import { WhiteGalleryRoom } from './WhiteGalleryRoom';
+import { SkylightEnvironment } from './SkylightEnvironment';
+import { SoftShadowsPCSS } from './SoftShadowsPCSS';
 
 const LABELS = {
   fr: {
@@ -19,6 +21,7 @@ const LABELS = {
     modes: { orbit: 'Orbite', vortex: 'Vortex', scatter: 'Dispersion' },
     audioLive: 'Synchro audio active',
     audioIdle: 'Mode autonome · lancez le lecteur audio',
+    credits: ['« Le Penseur » par', '« Origami Seagull » par'],
     canvas:
       'Expérimentation 3D interactive : une nuée d’oiseaux en origami vole autour d’une statue en marbre et réagit au son et au curseur.',
   },
@@ -28,49 +31,81 @@ const LABELS = {
     modes: { orbit: 'Orbit', vortex: 'Vortex', scatter: 'Scatter' },
     audioLive: 'Audio sync active',
     audioIdle: 'Ambient mode · start the audio player',
+    credits: ['“Thinker Rodin” by', '“Origami Seagull” by'],
     canvas:
       'Interactive 3D experiment: a murmuration of origami birds flying around a marble statue, reacting to audio and cursor.',
   },
 } as const;
 
-const SceneEnvironment: React.FC = () => {
-  const { gl, scene } = useThree();
+/**
+ * Lumière principale : elle tombe du puits de lumière, presque à la verticale (légèrement de l'avant droit
+ * pour garder du relief), comme sur l'image de référence. Les ombres sont courtes, sous les objets.
+ */
+const GallerySunLight: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
+  const lightRef = useRef<THREE.DirectionalLight>(null);
+
   useEffect(() => {
-    const pmrem = new THREE.PMREMGenerator(gl);
-    const target = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = target.texture;
-    scene.environmentIntensity = 0.55;
-    return () => {
-      scene.environment = null;
-      target.dispose();
-      pmrem.dispose();
-    };
-  }, [gl, scene]);
-  return null;
+    const light = lightRef.current;
+    if (!light) return;
+    light.target.position.set(STATUE.x - 0.3, -1.5, STATUE.z - 0.4);
+    light.target.updateMatrixWorld();
+    const cam = light.shadow.camera;
+    cam.left = -7.5;
+    cam.right = 7.5;
+    cam.top = 6.5;
+    cam.bottom = -5.0;
+    cam.near = 1;
+    cam.far = 26;
+    cam.updateProjectionMatrix();
+    light.shadow.bias = -0.0004;
+    light.shadow.normalBias = 0.025; // comme l'aquarium : pas d'« acné » d'ombre sur le scan
+    // (le flou des ombres est calculé par SoftShadowsPCSS selon la distance objet / surface)
+  }, []);
+
+  return (
+    <>
+      <directionalLight
+        ref={lightRef}
+        position={[STATUE.x + 1.3, 9.5, STATUE.z + 1.8]}
+        // Lumière principale froide et forte : c'est elle qui sculpte les ombres
+        intensity={3.8}
+        color="#e2ebff"
+        castShadow
+        shadow-mapSize={isMobile ? [1024, 1024] : [2048, 2048]}
+      />
+    </>
+  );
 };
 
-const CameraRig: React.FC<{
-  reducedMotion: boolean;
-  audioSampleRef: React.MutableRefObject<AudioSample>;
-}> = ({ reducedMotion, audioSampleRef }) => {
+/**
+ * Caméra pilotée à la souris (ou au doigt) : on fait glisser pour faire le tour complet (360°) de la statue,
+ * la molette rapproche ou éloigne. OrbitControls garde la caméra tournée vers la statue ;
+ * les limites verticales empêchent de passer sous le sol ou au-dessus du plafond.
+ * L'amortissement (damping) donne un mouvement qui glisse et ralentit doucement.
+ */
+const CameraControls: React.FC = () => {
   const { camera, size } = useThree();
-  const baseZ = size.width / Math.max(1, size.height) < 0.9 ? 11.4 : 8.6;
+  const wide = size.width / Math.max(1, size.height) >= 0.9;
 
-  useFrame(({ pointer }, delta) => {
-    if (!(camera instanceof THREE.PerspectiveCamera)) return;
-    const audio = audioSampleRef.current;
-    const parallaxX = reducedMotion ? 0 : pointer.x * 0.45;
-    const parallaxY = reducedMotion ? 0 : pointer.y * 0.25;
-    const breathZ = reducedMotion ? 0 : -audio.bass * 0.35;
+  useEffect(() => {
+    camera.position.set(0, 0.38, wide ? 8.6 : 11.4);
+  }, [camera, wide]);
 
-    const k = 1 - Math.exp(-delta * 4);
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, parallaxX, k);
-    camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0.38 + parallaxY, k);
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, baseZ + breathZ, k);
-    camera.lookAt(STATUE.x * 0.5, 0.12, STATUE.z);
-  });
-
-  return null;
+  return (
+    <OrbitControls
+      makeDefault
+      target={[STATUE.x * 0.5, 0.12, STATUE.z]}
+      enablePan={false}
+      enableDamping
+      dampingFactor={0.06}
+      rotateSpeed={0.5}
+      zoomSpeed={0.6}
+      minDistance={wide ? 5.5 : 8}
+      maxDistance={wide ? 11 : 14}
+      minPolarAngle={Math.PI * 0.3}
+      maxPolarAngle={Math.PI * 0.53}
+    />
+  );
 };
 
 const AudioDriver: React.FC<{
@@ -105,6 +140,8 @@ const InteractionLayer: React.FC<{
   };
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    // Un glisser (rotation de la caméra) n'est pas un clic : pas de souffle sur les oiseaux
+    if (e.delta > 6) return;
     pulseRef.current.origin.copy(e.point);
     pulseRef.current.strength = 1;
   };
@@ -160,46 +197,40 @@ export const FlockScene: React.FC<{
     return () => observer.disconnect();
   }, []);
 
-  const birdCount = isMobile ? BOIDS.mobileCount : BOIDS.desktopCount;
+  const birdCount = isMobile ? FLIGHT.mobileCount : FLIGHT.desktopCount;
 
   return (
-    <div ref={wrapRef} className="relative h-full w-full overflow-hidden bg-[#d6dde8]">
+    <div ref={wrapRef} data-lenis-prevent className="relative h-full w-full overflow-hidden bg-[#9dadc4]">
       <Canvas
         frameloop={visible ? 'always' : 'never'}
         dpr={dpr}
         camera={{ position: [0, 0.38, 8.6], fov: 34 }}
-        gl={{ antialias: maxDpr < 2, toneMappingExposure: 0.96, powerPreference: 'high-performance' }}
-        shadows
-        style={{ cursor: 'crosshair' }}
+        gl={{ antialias: true, toneMappingExposure: 0.92, powerPreference: 'high-performance' }}
+        shadows="basic" /* ombres « basiques », adoucies par SoftShadowsPCSS (pénombre selon la distance) */
+        style={{ cursor: 'grab', touchAction: 'none' }}
         aria-label={t.canvas}
         role="img"
       >
         <color attach="background" args={[FLOCK_COLORS.bg]} />
-        <fog attach="fog" args={[FLOCK_COLORS.fog, 7.5, 22]} />
+        <fog attach="fog" args={[FLOCK_COLORS.fog, 12.5, 28]} />
 
         <PerformanceMonitor
           bounds={() => [45, Infinity]}
           onDecline={() => setDpr((d) => Math.max(minDpr, +(d - 0.25).toFixed(2)))}
         />
 
-        <SceneEnvironment />
-        <ambientLight intensity={0.28} />
-        <hemisphereLight args={['#ffffff', '#94a2b8', 0.65]} />
-        <directionalLight
-          position={[-4.5, 6.5, 4.5]}
-          intensity={1.55}
-          color="#fffaf0"
-          castShadow
-          shadow-mapSize={[1024, 1024]}
-          shadow-camera-near={1}
-          shadow-camera-far={20}
-          shadow-camera-left={-5.5}
-          shadow-camera-right={5.5}
-          shadow-camera-top={5.5}
-          shadow-camera-bottom={-5.5}
-          shadow-bias={-0.0005}
-        />
-        <directionalLight position={[4.5, 2.5, -4.5]} intensity={0.55} color="#cfe0ff" />
+        {/* Éclairage froid et contrasté : peu de lumière « de remplissage » (ambiance, ciel, reflets de la pièce),
+            pour que les ombres restent profondes ; lumière principale forte ; contre-jour bleu qui détache les formes */}
+        <SoftShadowsPCSS />
+        {/* Éclairage d'environnement venu du haut (puits de lumière) : reflets et lumière douce */}
+        <SkylightEnvironment />
+        <ambientLight intensity={0.04} color="#c9d6ee" />
+        {/* Rebond de lumière simulé : le « sol » de l'hémisphère éclaire par en dessous (lumière renvoyée par le sol clair) */}
+        <hemisphereLight args={['#d6e2f5', '#7d8fae', 0.5]} />
+        <GallerySunLight isMobile={isMobile} />
+        <directionalLight position={[3.5, 3, -4]} intensity={0.7} color="#9fb6e2" />
+        {/* Rebond sur le mur opposé à la lumière principale : éclaircit le côté ombré sans l'aplatir */}
+        <directionalLight position={[5, 1.2, 2.5]} intensity={0.42} color="#b7c7e4" />
 
         <AudioDriver
           analyserRef={analyserRef}
@@ -207,12 +238,13 @@ export const FlockScene: React.FC<{
           reducedMotion={reducedMotion}
           onLiveChange={setAudioLive}
         />
-        <CameraRig reducedMotion={reducedMotion} audioSampleRef={audioSampleRef} />
+        <CameraControls />
         <InteractionLayer
           pointerWorldRef={pointerWorldRef}
           pointerActiveRef={pointerActiveRef}
           pulseRef={pulseRef}
         />
+        <WhiteGalleryRoom audioSampleRef={audioSampleRef} />
         <FlockStatue audioSampleRef={audioSampleRef} />
         <OrigamiFlock
           count={birdCount}
@@ -225,11 +257,11 @@ export const FlockScene: React.FC<{
         />
       </Canvas>
 
-      {/* Vignettage galerie très doux */}
+      {/* Vignettage bleu nuit, un peu plus marqué que dans l'aquarium pour le contraste */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
-        style={{ background: 'radial-gradient(ellipse 80% 75% at 52% 48%, transparent 56%, rgba(84,99,124,0.22) 100%)' }}
+        style={{ background: 'radial-gradient(ellipse 72% 68% at 55% 48%, transparent 50%, rgba(24,36,60,0.5) 100%)' }}
       />
 
       {/* Retour discret au Labo */}
@@ -272,6 +304,19 @@ export const FlockScene: React.FC<{
           ))}
         </div>
       </div>
+
+      {/* Crédits obligatoires des licences CC BY 4.0 des modèles 3D */}
+      <p className="pointer-events-auto fixed bottom-3 right-4 z-30 max-w-[60vw] text-right max-sm:bottom-auto max-sm:left-5 max-sm:right-auto max-sm:top-36 max-sm:max-w-[80vw] max-sm:text-left font-mono text-[8px] uppercase leading-relaxed tracking-[0.15em] text-zinc-500 sm:text-[9px]">
+        {t.credits[0]}{' '}
+        <a href="https://sketchfab.com/3d-models/thinker-rodin-4k-tris-921384c784ed4b569c61c896c4b8fbbe" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+          Silas Merlin
+        </a>{' '}
+        · {t.credits[1]}{' '}
+        <a href="https://sketchfab.com/3d-models/origami-seagull-00c37833629d4033a4029a2a3e25f2f1" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+          carlcapu9
+        </a>{' '}
+        · CC BY 4.0
+      </p>
     </div>
   );
 };

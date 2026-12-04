@@ -39,6 +39,16 @@ export const waterUniforms = {
   uHaloLength: { value: HALO.length },
 };
 
+/** Motif des caustiques (lignes lumineuses de l'eau), partagé avec la statue de la Murmuration. */
+export const CAUSTIC_GLSL = `
+// Une couche de lignes lumineuses : des ondes sinusoïdales déformées, dont on garde les zéros
+float causticLayer(vec2 p, float t) {
+  vec2 w = p + vec2(sin(p.y * 1.3 + t), cos(p.x * 1.1 - t * 0.8)) * 0.8;
+  float a = sin(w.x * 2.0 + t * 0.6) + sin(w.y * 2.0 - t * 0.5);
+  return pow(1.0 - min(abs(a) * 0.5, 1.0), 9.0);
+}
+`;
+
 export const WATER_GLSL = `
 uniform float uWaterTime;
 uniform float uWaterLevel;
@@ -64,13 +74,7 @@ float waterHeight(vec2 p, float t) {
   h += sin((p.x * 0.7 - p.y) * 6.3 - t * 2.4) * 0.0025;
   return h;
 }
-// Une couche de lignes lumineuses : des ondes sinusoïdales déformées, dont on garde les zéros
-float causticLayer(vec2 p, float t) {
-  vec2 w = p + vec2(sin(p.y * 1.3 + t), cos(p.x * 1.1 - t * 0.8)) * 0.8;
-  float a = sin(w.x * 2.0 + t * 0.6) + sin(w.y * 2.0 - t * 0.5);
-  return pow(1.0 - min(abs(a) * 0.5, 1.0), 9.0);
-}
-`;
+${CAUSTIC_GLSL}`;
 
 type WaterOptions = {
   /** Intensité des caustiques (0 = aucune). */

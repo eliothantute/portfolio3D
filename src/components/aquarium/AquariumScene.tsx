@@ -3,7 +3,6 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Language } from '../../types';
 import {
   BALL_COLORS,
@@ -23,6 +22,7 @@ import { HALO, WATER_GLSL, waterUniforms } from './water';
 import { FISH_MODEL_URLS, Fish, FishHandle } from './Fish';
 import { MarbleBust } from './MarbleBust';
 import { LightHalo } from './LightHalo';
+import { MarbleReflections } from './MarbleReflections';
 import { WaterTouch } from './WaterTouch';
 
 // Scène « Aquarium » : un buste en marbre dans un bassin, des poissons blancs qui nagent autour.
@@ -809,30 +809,6 @@ const TopLight: React.FC = () => {
   );
 };
 
-/**
- * Reflets : une carte d'environnement générée en code (une « pièce » virtuelle éclairée),
- * convertie par PMREM en reflets flous selon la rugosité. Tous les matériaux standard en profitent :
- * le marbre et les poissons gagnent des reflets doux, sans aucun fichier à télécharger.
- */
-const SceneEnvironment: React.FC = () => {
-  const { gl, scene } = useThree();
-  useEffect(() => {
-    const pmrem = new THREE.PMREMGenerator(gl);
-    const room = new RoomEnvironment();
-    const envMap = pmrem.fromScene(room, 0.04).texture;
-    scene.environment = envMap;
-    scene.environmentIntensity = 0.3; // reflets doux sur le marbre poli
-    return () => {
-      scene.environment = null;
-      envMap.dispose();
-      pmrem.dispose();
-      room.traverse((object) => {
-        if (object instanceof THREE.Mesh) object.geometry.dispose();
-      });
-    };
-  }, [gl, scene]);
-  return null;
-};
 
 const LABELS = {
   fr: {
@@ -901,7 +877,7 @@ export const AquariumScene: React.FC<{ lang: Language }> = ({ lang }) => {
         <CameraRig view={view} reducedMotion={reducedMotion} />
         {/* Éclairage « studio » : une lumière principale venant d'en haut à gauche, un contre-jour froid
             derrière la statue pour détacher sa silhouette, et un remplissage doux. */}
-        <SceneEnvironment />
+        <MarbleReflections />
         <ambientLight intensity={0.12} />
         <hemisphereLight args={['#ffffff', '#8f9bb0', 0.55]} />
         <TopLight />

@@ -23,7 +23,7 @@ export const FlockPage: React.FC<{
   analyserRef: React.MutableRefObject<AnalyserNode | null>;
 }> = ({ lang, analyserRef }) => {
   const t = TEXT[lang === 'fr' ? 'fr' : 'en'];
-  const placeholder = <div className="h-full w-full bg-[#d6dde8]" aria-hidden="true" />;
+  const placeholder = <div className="h-full w-full bg-[#9dadc4]" aria-hidden="true" />;
 
   return (
     <main className="h-[100vh] w-full supports-[height:100svh]:h-[100svh]">
