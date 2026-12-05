@@ -7,7 +7,7 @@ import { ArrowLeft } from 'lucide-react';
 import * as THREE from 'three';
 import { Language } from '../../types';
 import { AudioBandTracker, AudioSample } from './audioBands';
-import { FLIGHT, FLOCK_COLORS, FLOCK_MODES, FlockMode, STATUE } from './flockConfig';
+import { FLIGHT, FLOCK_COLORS, STATUE } from './flockConfig';
 import { FlockStatue } from './FlockStatue';
 import { OrigamiFlock } from './OrigamiFlock';
 import { WhiteGalleryRoom } from './WhiteGalleryRoom';
@@ -17,8 +17,6 @@ import { SoftShadowsPCSS } from './SoftShadowsPCSS';
 const LABELS = {
   fr: {
     back: 'Retour au Labo',
-    modesLabel: 'Comportement de la nuée',
-    modes: { orbit: 'Orbite', vortex: 'Vortex', scatter: 'Dispersion' },
     audioLive: 'Synchro audio active',
     audioIdle: 'Mode autonome · lancez le lecteur audio',
     credits: ['« Le Penseur » par', '« Origami Seagull » par'],
@@ -27,8 +25,6 @@ const LABELS = {
   },
   en: {
     back: 'Back to Lab',
-    modesLabel: 'Flock behaviour',
-    modes: { orbit: 'Orbit', vortex: 'Vortex', scatter: 'Scatter' },
     audioLive: 'Audio sync active',
     audioIdle: 'Ambient mode · start the audio player',
     credits: ['“Thinker Rodin” by', '“Origami Seagull” by'],
@@ -167,7 +163,6 @@ export const FlockScene: React.FC<{
 }> = ({ lang, analyserRef }) => {
   const t = LABELS[lang === 'fr' ? 'fr' : 'en'];
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<FlockMode>('orbit');
   const [audioLive, setAudioLive] = useState(false);
   const [visible, setVisible] = useState(true);
   const [reducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -248,7 +243,6 @@ export const FlockScene: React.FC<{
         <FlockStatue audioSampleRef={audioSampleRef} />
         <OrigamiFlock
           count={birdCount}
-          mode={mode}
           audioSampleRef={audioSampleRef}
           pointerWorldRef={pointerWorldRef}
           pointerActiveRef={pointerActiveRef}
@@ -273,7 +267,7 @@ export const FlockScene: React.FC<{
         {t.back}
       </Link>
 
-      {/* Contrôles minimalistes : comportement de la nuée + statut audio réactif */}
+      {/* Statut audio réactif */}
       <div className="fixed bottom-20 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2 sm:bottom-6">
         <div className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.2em] text-zinc-700 backdrop-blur">
           <span
@@ -281,27 +275,6 @@ export const FlockScene: React.FC<{
             aria-hidden="true"
           />
           <span>{audioLive ? t.audioLive : t.audioIdle}</span>
-        </div>
-
-        <div
-          role="radiogroup"
-          aria-label={t.modesLabel}
-          className="flex items-center gap-1 rounded-full bg-white/75 p-1 shadow-sm backdrop-blur"
-        >
-          {FLOCK_MODES.map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={mode === m}
-              onClick={() => setMode(m)}
-              className={`min-h-9 rounded-full px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors ${
-                mode === m ? 'bg-zinc-900 text-white' : 'text-zinc-700 hover:bg-zinc-900/5'
-              }`}
-            >
-              {t.modes[m]}
-            </button>
-          ))}
         </div>
       </div>
 

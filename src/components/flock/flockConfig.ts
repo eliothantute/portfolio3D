@@ -41,15 +41,14 @@ export const STATUE = {
 } as const;
 
 /**
- * Vol en spirale (comme l'image de référence) : un ruban d'oiseaux naît au pied du socle,
- * tourne autour de la statue en montant, puis s'échappe vers le puits de lumière.
+ * Vol en spirale : chaque oiseau est une pensée qui naît au-dessus de la tête du Penseur,
+ * s'élargit en tournant autour de la statue, puis s'échappe vers le puits de lumière.
  */
 export const FLIGHT = {
   desktopCount: 64,
   mobileCount: 42,
   loopSeconds: 22, // temps pour qu'un oiseau parcoure toute la spirale
   turns: 1.75, // nombre de tours autour de la statue pendant la montée
-  startY: -0.95, // naissance : à hauteur du socle
   endY: 6.2, // sortie : au-dessus du cadre, vers le puits de lumière
   radiusMin: 1.15,
   radiusMax: 2.3, // la spirale s'évase à mi-hauteur
@@ -59,9 +58,19 @@ export const FLIGHT = {
   ribbonWidth: 0.55, // épaisseur du ruban (écart entre oiseaux)
   scaleMin: 1.6,
   scaleMax: 2.4, // ≈ 2× plus grands que l'ancienne nuée
-  pointerRadius: 1.6,
+  pointerRadius: 2.2, // distance à laquelle une pensée remarque le curseur
+  // Les oiseaux sont des pensées : ils naissent au-dessus de la tête du Penseur
+  birthSpan: 0.22, // part du trajet pour passer de la tête à la spirale (0–1)
+  birthPuff: 0.35, // petite montée juste après la naissance (la pensée « s'échappe »)
+  dip: 1.7, // puis la spirale redescend autour de la statue avant de monter vers la lumière
 } as const;
 
-export type FlockMode = 'orbit' | 'vortex' | 'scatter';
-
-export const FLOCK_MODES: readonly FlockMode[] = ['orbit', 'vortex', 'scatter'] as const;
+/**
+ * Point de naissance des pensées : juste au-dessus du crâne du Penseur. La statue regarde à l'opposé
+ * de l'angle des murs ; la tête, penchée sur la main, est donc un peu en avant de l'axe du socle.
+ */
+export const HEAD = {
+  x: STATUE.x + 0.12,
+  y: STATUE.topY + 0.04,
+  z: STATUE.z + 0.08,
+} as const;

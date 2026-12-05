@@ -2,12 +2,11 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useGLTF, useTexture } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { FLIGHT, FLOCK_COLORS, FlockMode, ROOM, STATUE } from './flockConfig';
+import { FLIGHT, FLOCK_COLORS, HEAD, ROOM, STATUE } from './flockConfig';
 import { AudioSample } from './audioBands';
 
 interface OrigamiFlockProps {
   count: number;
-  mode: FlockMode;
   audioSampleRef: React.MutableRefObject<AudioSample>;
   pointerWorldRef: React.MutableRefObject<THREE.Vector3>;
   pointerActiveRef: React.MutableRefObject<boolean>;
@@ -46,22 +45,14 @@ const prepareSeagullGeometry = (source: THREE.BufferGeometry) => {
 };
 
 /**
- * Réglages de chaque mode, atteints en douceur (pas de saut quand on change de mode) :
- * - orbite : la spirale calme de l'image ;
- * - vortex : spirale plus serrée et plus rapide ;
- * - dispersion : ruban très large, oiseaux plus espacés et plus lents.
+ * Forme de la nuée : un vortex, spirale serrée et rapide autour de la statue.
  */
-const MODE_SHAPE: Record<FlockMode, { radius: number; speed: number; spread: number; turns: number }> = {
-  orbit: { radius: 1, speed: 1, spread: 1, turns: 1 },
-  vortex: { radius: 0.72, speed: 1.7, spread: 0.6, turns: 1.6 },
-  scatter: { radius: 1.45, speed: 0.7, spread: 2.8, turns: 0.8 },
-};
+const VORTEX_SHAPE = { radius: 0.72, speed: 1.7, spread: 0.6, turns: 1.6 } as const;
 
 const smooth01 = (t: number) => t * t * (3 - 2 * t);
 
 export const OrigamiFlock: React.FC<OrigamiFlockProps> = ({
   count,
-  mode,
   audioSampleRef,
   pulseRef,
   reducedMotion,
@@ -246,10 +237,11 @@ uniform float uFlapAmp;`
     []
   );
 
-  // Forme de la spirale (mode en cours), atteinte en douceur
-  const shape = useRef({ ...MODE_SHAPE.orbit });
+  // Forme de la spirale (vortex)
+  const shape = useRef({ ...VORTEX_SHAPE });
   const flapClock = useRef(0);
-  const hover = useRef({ x: 0, y: 0, active: 0 }); // dernière position du curseur, et « survol en cours »
+  // Dernière position du curseur et « présence » : 1 quand il bouge, redescend doucement à 0 quand il s'arrête
+  const hover = useRef({ x: 0, y: 0, presence: 0 });
   // Orientation de chaque oiseau à l'image précédente (lissage des virages)
   const heading = useMemo(() => ({ quats: new Float32Array(count * 4), ready: false }), [count]);
   // Pendant un glisser (rotation de la caméra), la souris bouge mais ne doit pas effrayer la nuée
@@ -288,9 +280,11 @@ uniform float uFlapAmp;`
   );
 
   /**
-   * Point de la spirale pour une avancée `s` (0 = naissance au pied du socle, 1 = sortie en haut).
-   * Angle : `turns` tours autour de la statue ; hauteur : montée qui accélère ; rayon : s'évase à mi-hauteur
-   * puis se resserre vers le puits de lumière. `lane` / `lift` écartent l'oiseau dans l'épaisseur du ruban.
+   * Point de la spirale pour une avancée `s` (0 = naissance au-dessus de la tête, 1 = sortie en haut).
+   * - Naissance : au début (`birthSpan`), le centre et le rayon partent de la tête : la pensée en sort
+   *   en un point, monte un peu, puis s'élargit en spirale ;
+   * - hauteur : elle redescend autour de la statue (`dip`) avant de monter de plus en plus vite vers la lumière ;
+   * - angle : `turns` tours autour de la statue ; `lane` / `lift` écartent l'oiseau dans l'épaisseur du ruban.
    */
   const spiralPoint = (
     out: THREE.Vector3,
@@ -302,23 +296,26 @@ uniform float uFlapAmp;`
     radiusBoost: number
   ) => {
     const sh = shape.current;
+    // 0 sur la tête → 1 une fois la pensée entrée dans la spirale (démarrage et arrivée en douceur)
+    const birth = smooth01(Math.min(1, s / FLIGHT.birthSpan));
     const angle = s * Math.PI * 2 * FLIGHT.turns * sh.turns + time * 0.08;
     const radius =
-      (FLIGHT.radiusMin + (FLIGHT.radiusMax - FLIGHT.radiusMin) * Math.sin(Math.PI * Math.min(1, s * 1.15))) *
+      ((FLIGHT.radiusMin + (FLIGHT.radiusMax - FLIGHT.radiusMin) * Math.sin(Math.PI * Math.min(1, s * 1.15))) *
         sh.radius *
         radiusBoost +
-      lane * FLIGHT.ribbonWidth * sh.spread +
-      Math.sin(time * 0.6 + wob) * 0.06; // ondulation lente propre à chaque oiseau
+        lane * FLIGHT.ribbonWidth * sh.spread +
+        Math.sin(time * 0.6 + wob) * 0.06) * // ondulation lente propre à chaque oiseau
+      birth;
     const y =
-      FLIGHT.startY +
-      (FLIGHT.endY - FLIGHT.startY) * Math.pow(s, 1.35) +
-      lift * FLIGHT.ribbonWidth * 0.6 * sh.spread +
-      Math.sin(time * 0.8 + wob * 1.7) * 0.04;
-    out.set(
-      STATUE.x + FLIGHT.centerOffsetX + Math.cos(angle) * radius,
-      y,
-      STATUE.z + FLIGHT.centerOffsetZ + Math.sin(angle) * radius
-    );
+      HEAD.y +
+      FLIGHT.birthPuff * Math.sin(Math.PI * Math.min(1, s / FLIGHT.birthSpan)) -
+      FLIGHT.dip * Math.sin(Math.PI * THREE.MathUtils.clamp((s - 0.08) / 0.55, 0, 1)) +
+      (FLIGHT.endY - HEAD.y) * Math.pow(s, 2.2) +
+      (lift * FLIGHT.ribbonWidth * 0.6 * sh.spread + Math.sin(time * 0.8 + wob * 1.7) * 0.04) * birth;
+    // Le centre glisse de la tête vers l'axe de la spirale (décalé vers la pièce)
+    const cx = THREE.MathUtils.lerp(HEAD.x, STATUE.x + FLIGHT.centerOffsetX, birth);
+    const cz = THREE.MathUtils.lerp(HEAD.z, STATUE.z + FLIGHT.centerOffsetZ, birth);
+    out.set(cx + Math.cos(angle) * radius, y, cz + Math.sin(angle) * radius);
     return out;
   };
 
@@ -330,12 +327,6 @@ uniform float uFlapAmp;`
     const time = state.clock.elapsedTime;
     const audio = audioSampleRef.current;
     const sh = shape.current;
-    const target = MODE_SHAPE[mode];
-    const k = 1 - Math.exp(-delta * 1.6);
-    sh.radius += (target.radius - sh.radius) * k;
-    sh.speed += (target.speed - sh.speed) * k;
-    sh.spread += (target.spread - sh.spread) * k;
-    sh.turns += (target.turns - sh.turns) * k;
 
     // Battement : plus ample et plus rapide sur les aigus et les temps forts
     shaderUniforms.uTime.value = reducedMotion ? time * 0.25 : time;
@@ -352,14 +343,17 @@ uniform float uFlapAmp;`
     travel.current += (delta * speed) / FLIGHT.loopSeconds;
     const radiusBoost = 1 + audio.bass * 0.18 + audio.beatPulse * 0.1;
 
-    // Survol : le curseur « effraie » les oiseaux quand il bouge. On mesure la distance de chaque oiseau
-    // au rayon qui part de la caméra et passe sous la souris : ça marche sous tous les angles (vue à 360°)
+    // Survol : les pensées proches du curseur sont curieuses et s'en approchent doucement.
+    // On mesure la distance de chaque oiseau au rayon qui part de la caméra et passe sous la souris :
+    // ça marche sous tous les angles (vue à 360°). Quand le curseur s'immobilise, l'intérêt retombe
+    // en ~2 s et les oiseaux reprennent leur route.
     const h = hover.current;
-    if (!dragging.current && Math.abs(state.pointer.x - h.x) + Math.abs(state.pointer.y - h.y) > 0.002) h.active = 0.2;
+    if (dragging.current) h.presence = 0;
+    else if (Math.abs(state.pointer.x - h.x) + Math.abs(state.pointer.y - h.y) > 0.002) h.presence = 1;
     h.x = state.pointer.x;
     h.y = state.pointer.y;
-    h.active = Math.max(0, h.active - delta);
-    if (h.active > 0) state.raycaster.setFromCamera(state.pointer, state.camera);
+    h.presence = Math.max(0, h.presence - delta * 0.5);
+    if (h.presence > 0) state.raycaster.setFromCamera(state.pointer, state.camera);
     const ray = state.raycaster.ray;
 
     const pulse = pulseRef.current;
@@ -398,23 +392,28 @@ uniform float uFlapAmp;`
       // Un point un peu plus loin sur la trajectoire donne la direction de vol
       spiralPoint(math.ahead, Math.min(s + 0.004, 0.9999), lane[i], lift[i], wobble[i], time + 0.05, radiusBoost);
 
-      // --- Dispersion au survol : fuite chaotique, puis retour en orbite
+      // --- Attirance au survol : la pensée dévie vers le curseur, puis le ressort la ramène dans le ruban
       const i3 = i * 3;
       const bx = math.pos.x + disp[i3];
       const by = math.pos.y + disp[i3 + 1];
       const bz = math.pos.z + disp[i3 + 2];
-      if (h.active > 0 && fear[i] < 0.35 && s > 0.04 && s < 0.96) {
-        math.ahead.set(bx, by, bz);
-        if (ray.distanceToPoint(math.ahead) < FLIGHT.pointerRadius) {
-          ray.closestPointToPoint(math.ahead, math.dir);
-          const ax = bx - math.dir.x;
-          const ay = by - math.dir.y;
-          const az = bz - math.dir.z;
+      if (h.presence > 0 && fear[i] < 0.35 && s > FLIGHT.birthSpan * 0.5 && s < 0.96) {
+        math.pos.set(bx, by, bz); // (variable temporaire, remise en place juste après)
+        const d = ray.distanceToPoint(math.pos);
+        if (d < FLIGHT.pointerRadius) {
+          ray.closestPointToPoint(math.pos, math.dir);
+          const ax = math.dir.x - bx;
+          const ay = math.dir.y - by;
+          const az = math.dir.z - bz;
           const al = Math.hypot(ax, ay, az) || 1;
-          scare(i, (ax / al) * 1.2, (ay / al) * 1.2, (az / al) * 1.2, 1);
+          // Plus fort à mi-distance, nul tout contre le curseur (pas d'agglutinement) et au bord de la zone
+          const pull =
+            THREE.MathUtils.smoothstep(d, 0.25, 0.8) * (1 - d / FLIGHT.pointerRadius) * h.presence * 4.5 * delta;
+          dvel[i3] += (ax / al) * pull;
+          dvel[i3 + 1] += (ay / al) * pull;
+          dvel[i3 + 2] += (az / al) * pull;
         }
-        // remet le point « devant » sur la trajectoire (il a servi de variable temporaire)
-        spiralPoint(math.ahead, Math.min(s + 0.004, 0.9999), lane[i], lift[i], wobble[i], time + 0.05, radiusBoost);
+        spiralPoint(math.pos, s, lane[i], lift[i], wobble[i], time, radiusBoost);
       }
       // Un clic souffle les oiseaux autour du point cliqué
       if (clicked) {
@@ -465,9 +464,12 @@ uniform float uFlapAmp;`
       math.pitchQuat.setFromAxisAngle(math.xAxis, -(flap - 0.4) * 0.12);
       math.quat.multiply(math.pitchQuat);
 
-      // Naissance et envol : l'oiseau se déplie au pied du socle et se replie en sortant par le haut
-      const grow = smooth01(Math.min(1, s / 0.06)) * smooth01(Math.min(1, (1 - s) / 0.06));
-      math.scale.setScalar(scales[i] * grow * (1 + audio.beatPulse * 0.1));
+      // Naissance : la pensée sort de la tête minuscule, ailes repliées, grandit puis déplie ses ailes ;
+      // elle se replie à nouveau en sortant par le haut
+      const grow = smooth01(Math.min(1, s / (FLIGHT.birthSpan * 0.7))) * smooth01(Math.min(1, (1 - s) / 0.06));
+      const unfold = 0.2 + 0.8 * smooth01(Math.min(1, s / FLIGHT.birthSpan)); // envergure (axe X = ailes)
+      const sc = scales[i] * grow * (1 + audio.beatPulse * 0.1);
+      math.scale.set(sc * unfold, sc, sc);
       // Lissage : on tourne progressivement de l'orientation précédente vers la nouvelle (slerp)
       const q = i * 4;
       if (heading.ready) {
