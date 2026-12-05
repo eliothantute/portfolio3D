@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Language } from '../types';
 import { SyzygySection } from '../components/VideoSections';
 import { DA_CONTAINER, DA_LABEL } from '../components/da';
+import { SECTION_NUM } from '../content/siteMenu';
 
 /**
  * Page d'une expérimentation vidéo du Labo (/lab/:id), ouverte depuis sa carte sur l'accueil.
@@ -20,7 +21,7 @@ export const ExperimentPage: React.FC<{ id: string; lang: Language }> = ({ id, l
         {lang === 'fr' ? 'Retour au Labo' : 'Back to the Lab'}
       </Link>
     </div>
-    <SyzygySection lang={lang} num="03" initialId={id} />
+    <SyzygySection lang={lang} num={SECTION_NUM.labo} initialId={id} />
   </main>
 );
 

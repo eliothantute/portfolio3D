@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { Project } from '../types';
 import ProjectArtwork from './ProjectArtwork';
+import { prefetchPath } from '../routes/pageLoaders';
 
 interface ProjectsStackProps {
   projects: Project[];
@@ -18,14 +19,14 @@ export const ProjectsStack: React.FC<ProjectsStackProps> = ({
   onHoverItem,
   onLeaveItem,
 }) => {
-  const navigate = useNavigate();
   const [hoveredProjectId, setHoveredProjectId] = useState<string | null>(null);
 
   if (projects.length === 0) return null;
 
   return (
-    <div
-      className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-14"
+    // Grille : 2 grandes cartes par ligne (1 sur mobile), pour laisser toute la place aux images
+    <ul
+      className="grid grid-cols-1 gap-x-5 gap-y-12 sm:grid-cols-2 sm:gap-y-16"
       onMouseLeave={() => {
         setHoveredProjectId(null);
         onLeaveItem?.();
@@ -33,25 +34,27 @@ export const ProjectsStack: React.FC<ProjectsStackProps> = ({
     >
       {projects.map((project, index) => {
         const isActive = hoveredProjectId === project.id;
-        const metadata = project.role.filter(Boolean).slice(0, 4).join(' • ');
+        const metadata = project.role.filter(Boolean).slice(0, 2).join(' · ');
 
         return (
-          <motion.button
+          <motion.li
             key={project.id}
-            type="button"
-            aria-label={project.title}
-            onClick={() => navigate(`/projets/${project.id}`)}
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.65, delay: (index % 2) * 0.1, ease: EASE }}
+            className="min-w-0"
+          >
+          <Link
+            to={`/projets/${project.id}`}
+            onPointerEnter={() => prefetchPath(`/projets/${project.id}`)}
             onFocus={() => setHoveredProjectId(project.id)}
             onBlur={() => setHoveredProjectId(null)}
             onMouseEnter={() => {
               setHoveredProjectId(project.id);
               onHoverItem?.(project.title.toUpperCase());
             }}
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.65, delay: (index % 2) * 0.1, ease: EASE }}
-            className="group flex min-w-0 flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 focus-visible:ring-offset-paper"
+            className="group flex w-full min-w-0 flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 focus-visible:ring-offset-paper"
           >
             <div className="relative block aspect-[16/10] w-full overflow-hidden rounded-[4px] bg-ink/10">
               <motion.div
@@ -77,22 +80,19 @@ export const ProjectsStack: React.FC<ProjectsStackProps> = ({
               </motion.div>
             </div>
             <span className="mt-4 block truncate font-mono text-[9px] uppercase leading-relaxed tracking-[0.2em] text-ink/50 sm:text-[10px]">
-              {metadata || project.category}
+              {String(index + 1).padStart(2, '0')} · {metadata || project.category}
             </span>
-            <span className="mt-2 flex items-center font-space-mono text-xl font-bold uppercase leading-none tracking-[-0.02em] text-ink sm:text-2xl lg:text-3xl">
-              <motion.span
+            <span className="mt-2 flex items-center justify-between gap-3 font-space-mono text-xl font-bold uppercase leading-none tracking-[-0.02em] text-ink sm:text-2xl">
+              <span className="min-w-0 truncate">{project.title}</span>
+              <ArrowUpRight
+                className="h-5 w-5 shrink-0 transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1"
                 aria-hidden="true"
-                animate={{ width: isActive ? 24 : 0, opacity: isActive ? 1 : 0, x: isActive ? 0 : -6 }}
-                transition={{ duration: 0.3, ease: EASE }}
-                className="shrink-0 overflow-hidden"
-              >
-                <ArrowUpRight className="h-5 w-5" />
-              </motion.span>
-              <span>{project.title}</span>
+              />
             </span>
-          </motion.button>
+          </Link>
+          </motion.li>
         );
       })}
-    </div>
+    </ul>
   );
 };

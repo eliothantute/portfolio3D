@@ -1,31 +1,94 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
-import { MotionConfig } from 'framer-motion';
+import { MotionConfig, motion } from 'framer-motion';
+import { loadExperiment, loadFlock, loadHome, loadLab, loadSections } from './routes/pageLoaders';
+import { DA_EASE } from './components/da';
 import { projectsData } from './data/projects';
 import { Language, Theme } from './types';
 import { Navbar } from './components/Navbar';
 import { ClientOnly } from './components/ClientOnly';
 import { metaFor } from './seo';
 import { OFFRES } from './content/offres';
+import { SECTION_NUM } from './content/siteMenu';
 import { OffrePage } from './pages/OffrePage';
 import { ProjetPage } from './pages/ProjetPage';
 import { useParams } from 'react-router';
 
 // The home page (animations, carousel, video) is its own chunk so the small offer and case study
 // pages never download it. The build-time prerender waits for it, so the HTML is complete either way.
-const HomePage = lazy(() => import('./pages/HomePage'));
+const HomePage = lazy(loadHome);
 // Page d'expérimentations 3D : son propre chunk, jamais téléchargé depuis les autres pages.
-const LabPage = lazy(() => import('./pages/LabPage'));
-const FlockPage = lazy(() => import('./pages/FlockPage'));
-const ExperimentPage = lazy(() => import('./pages/ExperimentPage'));
+const LabPage = lazy(loadLab);
+const FlockPage = lazy(loadFlock);
+const ExperimentPage = lazy(loadExperiment);
 // Une page par section (même fichier, découpé à la demande)
 const sectionPage = (name: 'OffresPage' | 'ProjetsPage' | 'LaboPage' | 'PortraitPage' | 'ContactPage') =>
-  lazy(() => import('./pages/SectionPages').then((m) => ({ default: m[name] })));
+  lazy(() => loadSections().then((m) => ({ default: m[name] })));
 const OffresPage = sectionPage('OffresPage');
 const ProjetsPage = sectionPage('ProjetsPage');
 const LaboPage = sectionPage('LaboPage');
 const PortraitPage = sectionPage('PortraitPage');
 const ContactPage = sectionPage('ContactPage');
+
+// Numéro de rubrique affiché dans le rideau (01 Offres … 05 Contact ; les sous-pages prennent celui de leur rubrique)
+const sectionNumber = (path: string) => {
+  if (path.startsWith('/projets')) return SECTION_NUM.projets;
+  if (path.startsWith('/lab')) return SECTION_NUM.labo;
+  if (path === '/portrait') return SECTION_NUM.portrait;
+  if (path === '/contact') return SECTION_NUM.contact;
+  if (path === '/offres' || OFFRES.some((o) => path === `/${o.slug}`)) return SECTION_NUM.offres;
+  return '00';
+};
+// Nom court de la page : la 1re partie de son titre (« Nuée — Labo — Eliot Hantute » → « Nuée »)
+const pageName = (path: string) => (path === '/' ? 'Eliot Lab' : metaFor(path).title.split(' — ')[0]);
+
+/**
+ * Transition entre deux pages, en motion design :
+ * 1. un rideau couleur papier couvre l'écran dès le changement d'adresse (avant que la nouvelle page ne soit peinte) ;
+ * 2. le nom de la page d'arrivée apparaît en grand, lettre par lettre (chaque lettre monte de derrière une ligne
+ *    invisible : `overflow-hidden` sur la ligne, la lettre part de 110 % sous elle) ;
+ * 3. le rideau se lève vers le haut en emportant le titre, et la page apparaît progressivement dessous (index.css).
+ */
+const PageCurtain: React.FC<{ pass: number; path: string }> = ({ pass, path }) => {
+  if (pass === 0) return null;
+  const words = pageName(path).split(' ');
+  return (
+    <motion.div
+      key={pass}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-[45] flex flex-col justify-center bg-paper px-4 text-ink sm:px-6 lg:px-10"
+      initial={{ clipPath: 'inset(0% 0% 0% 0%)' }}
+      animate={{ clipPath: 'inset(0% 0% 100% 0%)' }}
+      transition={{ duration: 0.85, delay: 0.62, ease: DA_EASE }}
+    >
+      <motion.span
+        className="mb-4 font-mono text-[10px] uppercase tracking-[0.3em] text-ink/50 sm:text-xs"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: DA_EASE }}
+      >
+        {sectionNumber(path)} — Eliot Lab
+      </motion.span>
+      <span className="flex flex-wrap gap-x-[0.3em] font-space-mono text-[clamp(2.6rem,10vw,9rem)] font-bold uppercase leading-[0.95] tracking-[-0.02em]">
+        {words.map((word, w) => (
+          <span key={w} className="inline-flex overflow-hidden pb-[0.06em]">
+            {[...word].map((char, c) => (
+              <motion.span
+                key={c}
+                className="inline-block"
+                initial={{ y: '110%' }}
+                animate={{ y: '0%' }}
+                transition={{ duration: 0.55, delay: 0.04 + (w * 4 + c) * 0.025, ease: DA_EASE }}
+              >
+                {char}
+              </motion.span>
+            ))}
+          </span>
+        ))}
+      </span>
+    </motion.div>
+  );
+};
 
 const ProjetRoute = () => <ProjetPage id={useParams().id ?? ''} />;
 const ExperimentRoute = ({ lang }: { lang: Language }) => <ExperimentPage id={useParams().id ?? ''} lang={lang} />;
@@ -63,10 +126,37 @@ export default function App() {
   const currentProjects = projectsData[lang];
   const { pathname } = useLocation();
 
-  useEffect(() => {
-    document.title = metaFor(pathname).title;
-    if (!window.location.hash) window.scrollTo(0, 0);
+  // Nombre de changements de page depuis l'arrivée (0 = premier affichage : ni rideau, ni apparition)
+  const previousPath = useRef(pathname);
+  const [pageChanges, setPageChanges] = useState(0);
+  useLayoutEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    setPageChanges((n) => n + 1);
   }, [pathname]);
+
+  // Défilement doux (Lenis) : gardé ici pour pouvoir remettre la page en haut à chaque changement de page
+  const lenisRef = useRef<{ scrollTo: (target: number, options?: { immediate?: boolean; force?: boolean }) => void } | null>(null);
+
+  // Nouvelle page : titre, et retour en haut immédiat (caché par le rideau). On passe par Lenis s'il est actif,
+  // sinon il garderait son ancienne position en mémoire et ferait sauter la page.
+  useLayoutEffect(() => {
+    document.title = metaFor(pathname).title;
+    if (window.location.hash) return;
+    if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true, force: true });
+    else window.scrollTo(0, 0);
+  }, [pathname]);
+
+  // Pendant les temps morts après l'arrivée, précharge les pages de section (légères) : le menu sera instantané
+  useEffect(() => {
+    const prefetch = () => loadSections().catch(() => {});
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(prefetch, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(prefetch, 2500);
+    return () => clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     // Initialize Lenis Smooth Scroll with GSAP Ticker synchronization
@@ -82,12 +172,14 @@ export default function App() {
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
       });
+      lenisRef.current = lenis;
       lenis.on('scroll', ScrollTrigger.update);
       const updateTicker = (time: number) => lenis.raf(time * 1000);
       gsap.ticker.add(updateTicker);
       gsap.ticker.lagSmoothing(0);
       cleanup = () => {
         gsap.ticker.remove(updateTicker);
+        lenisRef.current = null;
         lenis.destroy();
       };
     });
@@ -136,6 +228,10 @@ export default function App() {
           onLeaveItem={handleLeaveItem}
         />
 
+        <PageCurtain pass={pageChanges} path={pathname} />
+
+        {/* Recréé à chaque page : la classe page-enter rejoue l'apparition progressive (index.css) */}
+        <div key={pathname} className={pageChanges > 0 ? 'page-enter' : undefined}>
         <Suspense fallback={null}>
           <Routes>
             <Route
@@ -151,19 +247,20 @@ export default function App() {
               }
             />
             {OFFRES.map((o) => (
-              <Route key={o.slug} path={`/${o.slug}`} element={<main key={o.slug}><OffrePage offre={o} /></main>} />
+              <Route key={o.slug} path={`/${o.slug}`} element={<OffrePage offre={o} />} />
             ))}
             <Route path="/offres" element={<OffresPage {...sectionProps} />} />
             <Route path="/projets" element={<ProjetsPage {...sectionProps} />} />
             <Route path="/labo" element={<LaboPage {...sectionProps} />} />
             <Route path="/portrait" element={<PortraitPage {...sectionProps} />} />
             <Route path="/contact" element={<ContactPage {...sectionProps} />} />
-            <Route path="/projets/:id" element={<main key="projet"><ProjetRoute /></main>} />
+            <Route path="/projets/:id" element={<ProjetRoute />} />
             <Route path="/lab" element={<LabPage lang={lang} />} />
             <Route path="/lab/flock" element={<FlockPage lang={lang} analyserRef={analyserRef} />} />
             <Route path="/lab/:id" element={<ExperimentRoute lang={lang} />} />
           </Routes>
         </Suspense>
+        </div>
 
         <ClientOnly>
           <Suspense fallback={null}>
@@ -175,7 +272,8 @@ export default function App() {
               onHoverItem={handleHoverItem}
               onLeaveItem={handleLeaveItem}
             />
-            <TechInspectorHUD lang={lang} />
+            {/* Outil de mesure (FPS…) : seulement en développement local, jamais en ligne */}
+            {import.meta.env.DEV && <TechInspectorHUD lang={lang} />}
           </Suspense>
         </ClientOnly>
 

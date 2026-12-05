@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Copy, Check, ArrowUpRight } from 'lucide-react';
+import { Copy, Check } from 'lucide-react';
 import { Language } from '../types';
-import { KatanaText } from './KatanaText';
-import { DA_DISPLAY, DA_LABEL } from './da';
-import { ColorRow, ROW_META, ROW_TITLE } from './ColorRow';
+import { DA_CONTAINER, DA_LABEL } from './da';
+import { BandItem, BandList, BandSub, BandSurface, BandTitle } from './Bands';
 
 interface ContactPanelProps {
   lang: Language;
@@ -18,8 +17,6 @@ const FIELD =
 
 const TEXT = {
   fr: {
-    available: 'Disponible pour des missions freelance.',
-    title: 'Contact',
     writeUs: 'Écrire un message',
     name: 'Nom prénom',
     phone: 'Téléphone',
@@ -36,8 +33,6 @@ const TEXT = {
     defaultSubject: 'Prise de contact',
   },
   en: {
-    available: 'Available for freelance projects.',
-    title: 'Contact',
     writeUs: 'Write a message',
     name: 'Full name',
     phone: 'Phone',
@@ -56,8 +51,8 @@ const TEXT = {
 } as const;
 
 /**
- * Bloc contact : titre, coordonnées directes (copier l'e-mail, appeler, copier le numéro, réseaux)
- * et formulaire. Affiché dans la fenêtre de contact ouverte depuis la navbar (voir ContactModal).
+ * Bloc contact : coordonnées directes en bandes (copier l'e-mail, appeler, copier le numéro, réseaux),
+ * puis le formulaire. Affiché sur la page /contact.
  */
 export const ContactPanel: React.FC<ContactPanelProps> = ({
   lang,
@@ -109,87 +104,75 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({
   };
 
   return (
-    // Une seule colonne : titre, contacts directs, puis le formulaire en bas
-    <div className="flex flex-col gap-12 lg:gap-16">
-        <div className="flex flex-col gap-10">
-          <div className="flex flex-col gap-6">
-            <p className={`text-ink/60 ${DA_LABEL}`}>{t.available}</p>
-            <h2
-              id="contact-title"
-              onMouseEnter={() => onHoverItem?.(lang === 'fr' ? 'PROJET' : 'PROJECT')}
-              onMouseLeave={onLeaveItem}
-              className={`flex items-end justify-between gap-6 text-[clamp(3rem,9vw,8.5rem)] ${DA_DISPLAY}`}
-            >
-              <KatanaText text={t.title} delay={650} />
-              {/* 話 (hanashi, « parler ») : le même kanji que le daruma Contact, au pinceau */}
-              <span
-                aria-hidden="true"
-                className="font-['Yuji_Boku','Hiragino_Mincho_ProN','Yu_Mincho',serif] text-[0.9em] font-normal leading-none tracking-normal"
-              >
-                話
-              </span>
-            </h2>
-          </div>
-
-          {/* Contacts directs, comme la liste des projets : même typo, même couleur de l'arbre au survol */}
-          <ul className="border-t border-ink">
-            <ColorRow onEnter={() => onHoverItem?.('COPIER EMAIL')} onLeave={onLeaveItem}>
+    <>
+      {/* Contacts directs, présentés comme les offres : bandes grises en cascade, couleur de l'arbre au survol */}
+      <BandList>
+        <BandItem index={0}>
+          <BandSurface onEnter={() => onHoverItem?.('COPIER EMAIL')} onLeave={onLeaveItem}>
+            {({ handlers, className, layer }) => (
               <button
                 type="button"
+                {...handlers}
                 onClick={handleCopyEmail}
                 aria-label={copiedEmail ? t.emailCopied : t.copyEmail}
-                className="flex w-full items-start justify-between gap-4 px-3 py-4 text-left"
+                className={`w-full ${className}`}
               >
-                <span className="min-w-0">
-                  <span className={`${ROW_TITLE} break-all`}>{email}</span>
-                  <span className={ROW_META} aria-live="polite">{copiedEmail ? t.emailCopied : t.copyEmail}</span>
-                </span>
-                {copiedEmail ? (
-                  <Check className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
-                ) : (
-                  <Copy className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
-                )}
+                {layer}
+                <BandSub>
+                  <span aria-live="polite">{copiedEmail ? `${t.emailCopied} ✓` : t.copyEmail}</span>
+                </BandSub>
+                <BandTitle text={email} small />
               </button>
-            </ColorRow>
+            )}
+          </BandSurface>
+        </BandItem>
 
-            <ColorRow onEnter={() => onHoverItem?.('APPELER')} onLeave={onLeaveItem}>
-              <div className="flex items-start justify-between gap-4 px-3 py-4">
-                <a href={`tel:${phoneTel}`} className="min-w-0 flex-1">
-                  <span className={ROW_TITLE}>{phone}</span>
-                  <span className={ROW_META} aria-live="polite">{copiedPhone ? t.phoneCopied : t.call}</span>
+        <BandItem index={1}>
+          <BandSurface onEnter={() => onHoverItem?.('APPELER')} onLeave={onLeaveItem}>
+            {({ handlers, className, layer }) => (
+              <div {...handlers} className={className}>
+                {layer}
+                <BandSub>
+                  <span aria-live="polite">{copiedPhone ? t.phoneCopied : t.call}</span>
+                </BandSub>
+                {/* Lien « étiré » : son ::after couvre toute la bande, qui devient cliquable pour appeler */}
+                <a href={`tel:${phoneTel}`} className="outline-none after:absolute after:inset-0 after:content-['']">
+                  <BandTitle text={phone} />
                 </a>
+                {/* Copier le numéro : posé au-dessus du lien étiré */}
                 <button
                   type="button"
                   onClick={handleCopyPhone}
                   title={t.copyPhone}
                   aria-label={t.copyPhone}
-                  className="-m-2 flex h-10 w-10 shrink-0 items-center justify-center transition-opacity hover:opacity-60"
+                  className="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center transition-opacity hover:opacity-60 sm:right-4 sm:top-4"
                 >
                   {copiedPhone ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </div>
-            </ColorRow>
+            )}
+          </BandSurface>
+        </BandItem>
 
-            {[
-              { name: 'GitHub', url: 'https://github.com/eliothantute', meta: lang === 'fr' ? 'Code & projets' : 'Code & projects' },
-              { name: 'LinkedIn', url: 'https://www.linkedin.com/in/eliot-hantute/', meta: lang === 'fr' ? 'Parcours' : 'Background' },
-            ].map((soc) => (
-              <ColorRow key={soc.name} onEnter={() => onHoverItem?.(soc.name.toUpperCase())} onLeave={onLeaveItem}>
-                <a href={soc.url} target="_blank" rel="noreferrer" className="flex items-start justify-between gap-4 px-3 py-4">
-                  <span>
-                    <span className={ROW_TITLE}>{soc.name}</span>
-                    <span className={ROW_META}>{soc.meta}</span>
-                  </span>
-                  <ArrowUpRight
-                    className="mt-1 h-4 w-4 shrink-0 transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
+        {[
+          { name: 'GitHub', url: 'https://github.com/eliothantute', meta: lang === 'fr' ? 'Code & projets' : 'Code & projects' },
+          { name: 'LinkedIn', url: 'https://www.linkedin.com/in/eliot-hantute/', meta: lang === 'fr' ? 'Parcours' : 'Background' },
+        ].map((soc, i) => (
+          <BandItem key={soc.name} index={i + 2}>
+            <BandSurface onEnter={() => onHoverItem?.(soc.name.toUpperCase())} onLeave={onLeaveItem}>
+              {({ handlers, className, layer }) => (
+                <a href={soc.url} target="_blank" rel="noreferrer" {...handlers} className={className}>
+                  {layer}
+                  <BandSub>{soc.meta}</BandSub>
+                  <BandTitle text={soc.name} />
                 </a>
-              </ColorRow>
-            ))}
-          </ul>
-        </div>
+              )}
+            </BandSurface>
+          </BandItem>
+        ))}
+      </BandList>
 
+      <div className={`${DA_CONTAINER} mt-16 sm:mt-24`}>
         {/* Formulaire, en bas */}
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 sm:gap-5">
           <p className={`border-t border-ink pt-4 text-ink/60 ${DA_LABEL}`}>{t.writeUs}</p>
@@ -229,6 +212,7 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({
             </p>
           )}
         </form>
-    </div>
+      </div>
+    </>
   );
 };

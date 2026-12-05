@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { BUBBLE_GRADIENTS, gradientLuminance } from '../content/bubbleGradients';
 
 // Une couleur unie par survol, tirée des dégradés de l'arbre du hero (la couleur centrale de chacun).
@@ -64,5 +65,23 @@ export const ColorRow: React.FC<{
       {layer}
       {children}
     </li>
+  );
+};
+
+/** Lien en pleine ligne (filets haut et bas) avec l'aplat couleur au survol : CTA et liens externes. */
+export const ColorLink: React.FC<{ href: string; children: React.ReactNode; external?: boolean }> = ({ href, children, external }) => {
+  const { handlers, textClass, layer } = useHoverColor();
+  return (
+    <a
+      href={href}
+      {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      {...handlers}
+      className={`group relative isolate flex items-center justify-between gap-4 overflow-hidden border-y border-ink/15 px-3 py-4 font-mono text-[10px] uppercase tracking-[0.25em] transition-colors duration-500 sm:text-xs sm:tracking-[0.3em] ${textClass}`}
+    >
+      {layer}
+      <span>{children}</span>
+      <ArrowUpRight className="h-4 w-4 shrink-0 transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+      {external && <span className="sr-only">(nouvel onglet)</span>}
+    </a>
   );
 };

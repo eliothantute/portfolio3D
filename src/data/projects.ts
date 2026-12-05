@@ -2,19 +2,21 @@ import { Project, StackCategory, ProfilePillar } from '../types';
 import pingParisImg from '../assets/images/regenerated_image_1782446553640.jpg';
 import pingParisHoverImg from '../assets/images/ping-paris-hover.jpg';
 import atelierBergerBlueImg from '../assets/images/image_069-1-1.jpg';
-import atelierBergerHoverImg from '../assets/images/atelierberger-hover.jpg';
+import atelierBergerHoverImg from '../assets/images/atelierberger-map-card.jpg'; // capture du globe du site (version allégée)
 import eloraImg from '../assets/images/elora-header.jpg';
-import eloraHoverImg from '../assets/images/elora-comfort.jpg';
+import eloraHoverImg from '../assets/images/elora-silhouette.jpg'; // l'ancienne image ne faisait que 205 px de large
 import mindheartImg from '../assets/images/mindheart-photo.jpg';
-import qwertyImg from '../assets/images/qwerty-project.jpg';
-import qwertyHoverImg from '../assets/images/hover/qwerty-detail.jpg';
+import qwertyImg from '../assets/images/qwerty-card.jpg'; // la photo seule, sans le texte de la capture
+import qwertyHoverImg from '../assets/images/qwerty-project.jpg';
 import nariOsImg from '../assets/images/nari-os-animation.gif';
+import nariOsProjectImg from '../assets/images/nari-os-project.jpg';
+import mindheartProjectImg from '../assets/images/mindheart-project.jpg';
 import aumParisImg from '../assets/images/aum-paris-product.jpg';
 import aumParisHoverImg from '../assets/images/aum-paris-hand.jpg';
 import disfocusImg from '../assets/disfocus.jpg';
 import disfocusHoverImg from '../assets/images/hover/disfocus-detail.jpg';
-import chouquetteImg from '../assets/chouquette/pains.jpg';
-import chouquetteHoverImg from '../assets/chouquette/chou-kale.jpg';
+import chouquetteImg from '../assets/chouquette.jpg';
+import chouquetteHoverImg from '../assets/chouquette/pains.jpg'; // (l'ancienne image, une salade, montrait les flèches d'un carrousel)
 import roadmapImg from '../assets/images/roadmap-project.jpg';
 import roadmapHoverImg from '../assets/images/roadmap-hover.jpg';
 const motionStudyHoverImg = 'https://img.youtube.com/vi/p_tCq55WbfA/hqdefault.jpg';
@@ -131,7 +133,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'En ligne',
       liveUrl: 'https://mindheart-site.vercel.app/',
       image: mindheartImg,
-      hoverImage: mindheartImg,
+      hoverImage: mindheartProjectImg,
       featured: true,
     },
     {
@@ -266,7 +268,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'En ligne',
       liveUrl: 'https://nari-os-sigma.vercel.app/',
       image: nariOsImg,
-      hoverImage: nariOsImg,
+      hoverImage: nariOsProjectImg,
       featured: false,
       metrics: [
         { label: 'Positionnement', value: '🇫🇷 Souverain' },
@@ -408,7 +410,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'Live',
       liveUrl: 'https://mindheart-site.vercel.app/',
       image: mindheartImg,
-      hoverImage: mindheartImg,
+      hoverImage: mindheartProjectImg,
       featured: true,
     },
     {
@@ -543,7 +545,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'Live',
       liveUrl: 'https://nari-os-sigma.vercel.app/',
       image: nariOsImg,
-      hoverImage: nariOsImg,
+      hoverImage: nariOsProjectImg,
       featured: false,
       metrics: [
         { label: 'Positioning', value: '🇫🇷 Sovereign' },

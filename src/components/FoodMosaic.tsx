@@ -56,10 +56,10 @@ export const FoodMosaic: React.FC<{ images: FoodImage[]; label: string }> = ({ i
       ref={rootRef}
       role="group"
       aria-label={label}
-      className="mt-12 grid auto-rows-[140px] grid-flow-dense grid-cols-2 gap-2 sm:auto-rows-[190px] sm:grid-cols-4"
+      className="grid auto-rows-[140px] grid-flow-dense grid-cols-2 gap-2 sm:auto-rows-[190px] sm:grid-cols-4"
     >
       {TILES.map((span, tile) => (
-        <div key={tile} className={`relative overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-900 ${span}`}>
+        <div key={tile} className={`relative overflow-hidden rounded-[4px] bg-ink/10 ${span}`}>
           {images.map((img, i) => (
             <img
               key={img.src}

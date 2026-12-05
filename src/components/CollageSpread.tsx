@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Language } from '../types';
 import { DA_CONTAINER, SectionHead } from './da';
+import { SECTION_NUM } from '../content/siteMenu';
 import photo1 from '../assets/gallery/photo-1.jpg';
 import photo2 from '../assets/gallery/photo-2.jpg';
 import photo3 from '../assets/gallery/photo-3.jpg';
@@ -15,7 +16,7 @@ export const CollageSpread: React.FC<{ lang: Language }> = ({ lang }) => (
   <section id="gallery" className="relative left-1/2 w-screen -translate-x-1/2 bg-paper pb-16 pt-20 text-ink sm:pb-24 sm:pt-28">
     <SectionHead
       className={`${DA_CONTAINER} mb-8 sm:mb-10`}
-      num="04"
+      num={SECTION_NUM.portrait}
       label="Portrait"
       aside={lang === 'fr' ? '← Glisser pour découvrir →' : '← Scroll to explore →'}
     />

@@ -6,6 +6,7 @@ import { Language, Project, Theme } from '../types';
 import { buildMenu } from '../content/siteMenu';
 import { MenuPanel } from './MenuPanel';
 import { DA_LABEL } from './da';
+import { prefetchPath } from '../routes/pageLoaders';
 
 interface NavbarProps {
   lang: Language;
@@ -31,6 +32,13 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
 
   // Ferme le menu à chaque changement de page
   useEffect(() => setMenuOpen(false), [pathname]);
+
+  // Le bouton « Menu + » du hero ouvre le menu de la navbar
+  useEffect(() => {
+    const open = () => setMenuOpen(true);
+    window.addEventListener('eliotlab:open-menu', open);
+    return () => window.removeEventListener('eliotlab:open-menu', open);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -72,7 +80,10 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
             onClick={() => {
               if (pathname === '/') window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onMouseEnter={hover('ACCUEIL')}
+            onMouseEnter={() => {
+              hover('ACCUEIL')();
+              prefetchPath('/');
+            }}
             onMouseLeave={onLeaveItem}
             className="flex shrink-0 items-center gap-2 font-space-mono text-sm font-bold uppercase tracking-[-0.02em] transition-opacity hover:opacity-70 sm:text-base"
           >
@@ -81,6 +92,8 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
           </Link>
 
           <div className="flex items-center gap-4 sm:gap-7">
+            {/* Emplacement du lecteur audio (rendu par AudioPlayer via un portail) */}
+            <div id="nav-audio" className="flex" />
             <button
               type="button"
               onClick={() => setLang(fr ? 'en' : 'fr')}
@@ -105,7 +118,15 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
               {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
             </button>
 
-            <Link to="/contact" onMouseEnter={hover('CONTACT')} onMouseLeave={onLeaveItem} className={`hidden sm:inline ${ITEM}`}>
+            <Link
+              to="/contact"
+              onMouseEnter={() => {
+                hover('CONTACT')();
+                prefetchPath('/contact');
+              }}
+              onMouseLeave={onLeaveItem}
+              className={`hidden sm:inline ${ITEM}`}
+            >
               Contact
             </Link>
 

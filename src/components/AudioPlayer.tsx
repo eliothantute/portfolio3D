@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Language } from '../types';
 
 const SOUNDCLOUD_TRACK_URL = 'https://soundcloud.com/zedenmusic/four-walls-zeden-remix';
@@ -286,57 +287,39 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
-  return (
+  // Le lecteur s'affiche dans la barre de navigation (emplacement #nav-audio) grâce à un « portail » React :
+  // le composant reste monté ici (le son continue d'une page à l'autre) mais son bouton est dessiné là-bas.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById('nav-audio')), []);
+
+  const control = (
     <div
-      onMouseEnter={() => onHoverItem?.(isPlaying ? 'PAUSE' : 'PLAY')}
+      onMouseEnter={() => onHoverItem?.(isPlaying ? 'ZEDEN — BERLIN' : 'PLAY')}
       onMouseLeave={onLeaveItem}
-      className="fixed bottom-5 left-5 z-40 inline-flex items-center gap-2.5 rounded-full border border-zinc-200/90 bg-white/95 px-3 py-1.5 shadow-sm backdrop-blur-md transition-all duration-300 hover:border-zinc-300 hover:shadow-md"
+      className="inline-flex items-center"
     >
-      <audio
-        ref={audioRef}
-        crossOrigin="anonymous"
-        preload="none"
-        className="absolute w-0 h-0 opacity-0 pointer-events-none"
-      />
-
-      {/* Mini Play / Pause Button */}
-      <button
-        onClick={togglePlay}
-        aria-label={isPlaying ? 'Pause Audio' : 'Play Audio'}
-        className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-950 text-white transition-all hover:bg-zinc-800 hover:scale-105 active:scale-95 cursor-pointer shadow-xs"
-      >
-        <span className="text-[9px] leading-none ml-0.5">{isPlaying ? '❚❚' : '▶'}</span>
-      </button>
-
-      {/* Mini Equalizer Animated Bars */}
+      <audio ref={audioRef} crossOrigin="anonymous" preload="none" className="pointer-events-none absolute h-0 w-0 opacity-0" />
+      {/* « Son » + 4 barres d'égaliseur, vertes (la touche fluo) quand la musique joue */}
       <button
         type="button"
         onClick={togglePlay}
-        aria-label="Toggle Audio"
-        className="flex items-end gap-[2px] h-3 cursor-pointer select-none px-0.5 border-none bg-transparent"
+        aria-label={isPlaying ? (lang === 'fr' ? 'Couper la musique' : 'Pause music') : lang === 'fr' ? 'Lancer la musique' : 'Play music'}
+        aria-pressed={isPlaying}
+        className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.25em] transition-opacity hover:opacity-60 sm:text-xs sm:tracking-[0.3em]"
       >
-        {bars.slice(0, 4).map((height, i) => (
-          <span
-            key={i}
-            className="w-[2px] rounded-full transition-all duration-100 ease-out"
-            style={{
-              height: isPlaying ? `${Math.max(25, height)}%` : '25%',
-              backgroundColor: isPlaying ? '#0066ff' : '#d4d4d8',
-            }}
-          />
-        ))}
+        <span className="hidden sm:inline">{lang === 'fr' ? 'Son' : 'Sound'}</span>
+        <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
+          {bars.slice(0, 4).map((height, i) => (
+            <span
+              key={i}
+              className={`w-[2px] transition-all duration-100 ease-out ${isPlaying ? 'bg-emerald-500' : 'bg-current opacity-40'}`}
+              style={{ height: isPlaying ? `${Math.max(25, height)}%` : '30%' }}
+            />
+          ))}
+        </span>
       </button>
-
-      {/* Discrete Track Title & Source Link */}
-      <a
-        href={SOUNDCLOUD_TRACK_URL}
-        target="_blank"
-        rel="noreferrer"
-        title="Écouter sur SoundCloud ↗"
-        className="font-mono text-[10px] font-semibold tracking-wider text-zinc-700 hover:text-blue-600 transition-colors select-none"
-      >
-        {isPlaying ? 'ZEDEN' : 'AUDIO'}
-      </a>
     </div>
   );
+
+  return slot ? createPortal(control, slot) : null;
 };

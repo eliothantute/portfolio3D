@@ -1,47 +1,20 @@
 import React, { useMemo } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { ArrowRight } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { NextLink } from '../components/NextLink';
 import { Language, Project } from '../types';
-import { buildMenu, MenuSection } from '../content/siteMenu';
+import { buildMenu, MenuSection, SECTION_NUM } from '../content/siteMenu';
 import { NicheBands } from '../components/NicheBands';
 import { SectionsHub } from '../components/SectionsHub';
 import { LabSection } from '../components/LabSection';
 import { CollageSpread } from '../components/CollageSpread';
 import { ContactPanel } from '../components/Contact';
-import { DA_CONTAINER, DA_DISPLAY, DA_LABEL, SectionHead } from '../components/da';
-import { useHoverColor } from '../components/ColorRow';
+import { DA_CONTAINER, SectionHead } from '../components/da';
 
 type PageProps = {
   lang: Language;
   projects: Project[];
   onHoverItem?: (text: string) => void;
   onLeaveItem?: () => void;
-};
-
-/** Lien vers la page suivante, en bas de page : même effet couleur que les lignes de projets au survol. */
-const NextPage: React.FC<{ next: MenuSection; lang: Language }> = ({ next, lang }) => {
-  const { handlers, textClass, layer } = useHoverColor();
-  return (
-    <nav className={`${DA_CONTAINER} mt-24 sm:mt-32`} aria-label={lang === 'fr' ? 'Page suivante' : 'Next page'}>
-      <Link
-        to={next.to}
-        {...handlers}
-        className={`group relative isolate flex items-end justify-between gap-6 overflow-hidden border-t border-ink px-3 pb-6 pt-4 transition-colors duration-500 sm:pb-8 ${textClass}`}
-      >
-        {layer}
-        <span className="flex flex-col gap-3">
-          <span className={`opacity-60 ${DA_LABEL}`}>
-            {lang === 'fr' ? 'Page suivante' : 'Next page'} — {next.num}
-          </span>
-          <span className={`text-[clamp(2.5rem,8vw,7rem)] ${DA_DISPLAY}`}>{next.label}</span>
-        </span>
-        <ArrowRight
-          className="mb-2 h-8 w-8 shrink-0 transition-transform duration-500 group-hover:translate-x-2 sm:h-12 sm:w-12"
-          aria-hidden="true"
-        />
-      </Link>
-    </nav>
-  );
 };
 
 /**
@@ -62,14 +35,19 @@ const PageShell: React.FC<{ id: MenuSection['id']; lang: Language; projects: Pro
       {/* Titre de la page pour les moteurs de recherche et les lecteurs d'écran (le titre visible est dans la section) */}
       <h1 className="sr-only">{sections[index].label} — Eliot Lab</h1>
       {children}
-      <NextPage next={next} lang={lang} />
+      <NextLink
+        to={next.to}
+        kicker={`${lang === 'fr' ? 'Page suivante' : 'Next page'} — ${next.num}`}
+        title={next.label}
+        ariaLabel={lang === 'fr' ? 'Page suivante' : 'Next page'}
+      />
     </main>
   );
 };
 
 export const OffresPage: React.FC<PageProps> = ({ lang, projects }) => (
   <PageShell id="offres" lang={lang} projects={projects}>
-    <NicheBands num="01" lang={lang} />
+    <NicheBands num={SECTION_NUM.offres} lang={lang} />
   </PageShell>
 );
 
@@ -90,7 +68,7 @@ export const ProjetsPage: React.FC<PageProps> = ({ lang, projects, onHoverItem, 
 
 export const LaboPage: React.FC<PageProps> = ({ lang, projects }) => (
   <PageShell id="labo" lang={lang} projects={projects}>
-    <LabSection lang={lang} num="03" />
+    <LabSection lang={lang} num={SECTION_NUM.labo} />
   </PageShell>
 );
 
@@ -102,8 +80,14 @@ export const PortraitPage: React.FC<PageProps> = ({ lang, projects }) => (
 
 export const ContactPage: React.FC<PageProps> = ({ lang, projects, onHoverItem, onLeaveItem }) => (
   <PageShell id="contact" lang={lang} projects={projects}>
-    <section className={`${DA_CONTAINER} pt-20 sm:pt-28`}>
-      <SectionHead as="p" num="05" label={lang === 'fr' ? 'Contact & collaboration' : 'Contact & collaboration'} className="mb-10 sm:mb-14" />
+    <section className="pt-20 sm:pt-28">
+      <SectionHead
+        as="p"
+        num={SECTION_NUM.contact}
+        label={lang === 'fr' ? 'Contact & collaboration' : 'Contact & collaboration'}
+        aside={lang === 'fr' ? 'Disponible pour des missions freelance' : 'Available for freelance projects'}
+        className={`${DA_CONTAINER} mb-6`}
+      />
       <ContactPanel lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
     </section>
   </PageShell>

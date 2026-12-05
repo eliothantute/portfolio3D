@@ -7,7 +7,7 @@ export const HoverSwapImage: React.FC<{ images: FoodImage[] }> = ({ images }) =>
   const next = () => setIndex((i) => (i + 1) % images.length);
 
   return (
-    <figure className="relative mt-12 overflow-hidden rounded-2xl bg-zinc-100 dark:bg-zinc-900" onPointerEnter={next} onClick={next}>
+    <figure className="relative overflow-hidden rounded-[4px] bg-ink/10" onPointerEnter={next} onClick={next}>
       <div className="relative aspect-[4/5] sm:aspect-[16/10]">
         {images.map((img, i) => (
           <img
@@ -23,7 +23,7 @@ export const HoverSwapImage: React.FC<{ images: FoodImage[] }> = ({ images }) =>
           />
         ))}
       </div>
-      <figcaption className="pointer-events-none absolute bottom-4 right-4 rounded-full bg-black/70 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-white">
+      <figcaption className="pointer-events-none absolute bottom-4 right-4 bg-paper px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.25em] text-ink">
         {String(index + 1).padStart(2, '0')} / {String(images.length).padStart(2, '0')} · survoler pour changer
       </figcaption>
     </figure>

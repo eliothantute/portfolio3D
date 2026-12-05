@@ -5,10 +5,21 @@ import { ArrowUpRight, Plus } from 'lucide-react';
 import { Language } from '../types';
 import { MenuSection } from '../content/siteMenu';
 import { DA_CONTAINER, DA_EASE, DA_LABEL } from './da';
-import { ROW_TITLE } from './ColorRow';
+import { ROW_TITLE, useHoverColor } from './ColorRow';
+import { prefetchPath } from '../routes/pageLoaders';
+
+/**
+ * Effet « couleur de l'arbre » du site sur une ligne du menu (même hook que les listes de projets).
+ * Fonction-enfant : elle reçoit les gestionnaires de survol, la classe de couleur et le calque de couleur.
+ */
+type HoverProps = { handlers: ReturnType<typeof useHoverColor>['handlers']; colorClass: string; layer: React.ReactNode };
+const HoverColor: React.FC<{ children: (p: HoverProps) => React.ReactNode }> = ({ children }) => {
+  const { handlers, textClass, layer } = useHoverColor();
+  return <>{children({ handlers, colorClass: `relative isolate overflow-hidden transition-colors duration-500 ${textClass}`, layer })}</>;
+};
 
 const ROW_HEAD =
-  'flex w-full items-baseline gap-4 py-5 text-left font-space-mono text-[clamp(2rem,6vw,4.5rem)] font-bold uppercase leading-[0.95] tracking-[-0.02em] sm:gap-8 sm:py-6';
+  'flex w-full items-baseline gap-4 px-3 py-5 text-left font-space-mono text-[clamp(2rem,6vw,4.5rem)] font-bold uppercase leading-[0.95] tracking-[-0.02em] sm:gap-8 sm:py-6';
 
 /**
  * Menu plein écran en accordéon. Chaque rubrique (Offres, Projets, Labo) s'ouvre sur ses sous-pages ;
@@ -78,30 +89,52 @@ export const MenuPanel: React.FC<{ open: boolean; onClose: () => void; sections:
                     className="border-t border-ink/15"
                   >
                     {s.children ? (
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        aria-controls={`menu-${s.id}`}
-                        onClick={() => setExpanded(isOpen ? null : s.id)}
-                        className={`group ${ROW_HEAD}`}
-                      >
-                        <span className={`shrink-0 text-ink/40 ${DA_LABEL}`}>{s.num}</span>
-                        <span className={`flex-1 transition-opacity group-hover:opacity-60 ${isCurrent ? 'underline decoration-2 underline-offset-[0.12em]' : ''}`}>{s.label}</span>
-                        {/* Le + tourne en × quand la rubrique est ouverte */}
-                        <Plus
-                          className={`h-6 w-6 shrink-0 self-center transition-transform duration-500 sm:h-8 sm:w-8 ${isOpen ? 'rotate-45' : ''}`}
-                          aria-hidden="true"
-                        />
-                      </button>
+                      <HoverColor>
+                        {(h) => (
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            aria-controls={`menu-${s.id}`}
+                            onClick={() => setExpanded(isOpen ? null : s.id)}
+                            onPointerEnter={() => prefetchPath(s.to)}
+                            {...h.handlers}
+                            className={`group ${ROW_HEAD} ${h.colorClass}`}
+                          >
+                            {h.layer}
+                            <span className={`shrink-0 opacity-40 ${DA_LABEL}`}>{s.num}</span>
+                            <span className={`flex-1 ${isCurrent ? 'underline decoration-2 underline-offset-[0.12em]' : ''}`}>{s.label}</span>
+                            {/* Le + tourne en × quand la rubrique est ouverte */}
+                            <Plus
+                              className={`h-6 w-6 shrink-0 self-center transition-transform duration-500 sm:h-8 sm:w-8 ${isOpen ? 'rotate-45' : ''}`}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        )}
+                      </HoverColor>
                     ) : (
-                      <Link to={s.to} onClick={onClose} className={`group ${ROW_HEAD}`}>
-                        <span className={`shrink-0 text-ink/40 ${DA_LABEL}`}>{s.num}</span>
-                        <span className={`flex-1 transition-opacity group-hover:opacity-60 ${isCurrent ? 'underline decoration-2 underline-offset-[0.12em]' : ''}`}>{s.label}</span>
-                        <ArrowUpRight
-                          className="h-6 w-6 shrink-0 self-center transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1 sm:h-8 sm:w-8"
-                          aria-hidden="true"
-                        />
-                      </Link>
+                      <HoverColor>
+                        {(h) => (
+                          <Link
+                            to={s.to}
+                            onClick={onClose}
+                            onPointerEnter={() => prefetchPath(s.to)}
+                            {...h.handlers}
+                            onFocus={() => {
+                              h.handlers.onFocus();
+                              prefetchPath(s.to);
+                            }}
+                            className={`group ${ROW_HEAD} ${h.colorClass}`}
+                          >
+                            {h.layer}
+                            <span className={`shrink-0 opacity-40 ${DA_LABEL}`}>{s.num}</span>
+                            <span className={`flex-1 ${isCurrent ? 'underline decoration-2 underline-offset-[0.12em]' : ''}`}>{s.label}</span>
+                            <ArrowUpRight
+                              className="h-6 w-6 shrink-0 self-center transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1 sm:h-8 sm:w-8"
+                              aria-hidden="true"
+                            />
+                          </Link>
+                        )}
+                      </HoverColor>
                     )}
 
                     <AnimatePresence initial={false}>
@@ -117,26 +150,48 @@ export const MenuPanel: React.FC<{ open: boolean; onClose: () => void; sections:
                           <ul className="grid gap-x-8 pb-8 sm:grid-cols-2 sm:pl-[calc(2rem+3ch)] lg:grid-cols-3">
                             {/* Premier lien : la page de la rubrique */}
                             <li className="border-t border-ink/15 sm:col-span-full">
-                              <Link
-                                to={s.to}
-                                onClick={onClose}
-                                className={`group flex items-center justify-between gap-4 py-3 ${DA_LABEL}`}
-                              >
-                                {fr ? `Voir la page ${s.label}` : `Open ${s.label}`}
-                                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
-                              </Link>
+                              <HoverColor>
+                                {(h) => (
+                                  <Link
+                                    to={s.to}
+                                    onClick={onClose}
+                                    onPointerEnter={() => prefetchPath(s.to)}
+                                    {...h.handlers}
+                                    onFocus={() => {
+                                      h.handlers.onFocus();
+                                      prefetchPath(s.to);
+                                    }}
+                                    className={`group flex items-center justify-between gap-4 px-2 py-3 ${DA_LABEL} ${h.colorClass}`}
+                                  >
+                                    {h.layer}
+                                    {fr ? `Voir la page ${s.label}` : `Open ${s.label}`}
+                                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                                  </Link>
+                                )}
+                              </HoverColor>
                             </li>
                             {s.children.map((c) => (
                               <li key={c.to} className="border-t border-ink/15">
-                                <Link
-                                  to={c.to}
-                                  onClick={onClose}
-                                  aria-current={pathname === c.to ? 'page' : undefined}
-                                  className={`group flex items-center justify-between gap-4 py-3 transition-opacity hover:opacity-60 ${ROW_TITLE} aria-[current=page]:underline aria-[current=page]:underline-offset-4`}
-                                >
-                                  <span className="min-w-0 truncate">{c.label}</span>
-                                  <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                </Link>
+                                <HoverColor>
+                                  {(h) => (
+                                    <Link
+                                      to={c.to}
+                                      onClick={onClose}
+                                      onPointerEnter={() => prefetchPath(c.to)}
+                                      {...h.handlers}
+                                      onFocus={() => {
+                                        h.handlers.onFocus();
+                                        prefetchPath(c.to);
+                                      }}
+                                      aria-current={pathname === c.to ? 'page' : undefined}
+                                      className={`group flex items-center justify-between gap-4 px-2 py-3 ${ROW_TITLE} ${h.colorClass} aria-[current=page]:underline aria-[current=page]:underline-offset-4`}
+                                    >
+                                      {h.layer}
+                                      <span className="min-w-0 truncate">{c.label}</span>
+                                      <ArrowUpRight className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                                    </Link>
+                                  )}
+                                </HoverColor>
                               </li>
                             ))}
                           </ul>

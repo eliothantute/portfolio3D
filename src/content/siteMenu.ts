@@ -21,23 +21,19 @@ const LABELS = {
   en: { offres: 'Offers', projets: 'Work', labo: 'Lab', portrait: 'Portrait', contact: 'Contact', aquarium: 'Aquarium' },
 } as const;
 
+/** Numéro de chaque rubrique : une seule source pour le menu, les en-têtes de section et la transition. */
+export const SECTION_NUM = { projets: '01', labo: '02', offres: '03', portrait: '04', contact: '05' } as const;
+
 /**
- * Plan du site : une seule source pour le menu accordéon, la liste de liens du hero
+ * Plan du site : une seule source pour le menu accordéon, les liens du hero
  * et le lien « page suivante » en bas de chaque page. Ajouter une page ici l'ajoute partout.
  */
 export const buildMenu = (lang: Language, projects: Project[]): MenuSection[] => {
   const l = LABELS[lang === 'fr' ? 'fr' : 'en'];
   return [
     {
-      id: 'offres',
-      num: '01',
-      to: '/offres',
-      label: l.offres,
-      children: OFFRES.map((o) => ({ to: `/${o.slug}`, label: o.carte.split(' : ')[0] })),
-    },
-    {
       id: 'projets',
-      num: '02',
+      num: SECTION_NUM.projets,
       to: '/projets',
       label: l.projets,
       children: projects
@@ -46,7 +42,7 @@ export const buildMenu = (lang: Language, projects: Project[]): MenuSection[] =>
     },
     {
       id: 'labo',
-      num: '03',
+      num: SECTION_NUM.labo,
       to: '/labo',
       label: l.labo,
       children: [
@@ -55,7 +51,14 @@ export const buildMenu = (lang: Language, projects: Project[]): MenuSection[] =>
         ...ALL_VIDEOS.map((v) => ({ to: `/lab/${v.id}`, label: v.title })),
       ],
     },
-    { id: 'portrait', num: '04', to: '/portrait', label: l.portrait },
-    { id: 'contact', num: '05', to: '/contact', label: l.contact },
+    {
+      id: 'offres',
+      num: SECTION_NUM.offres,
+      to: '/offres',
+      label: l.offres,
+      children: OFFRES.map((o) => ({ to: `/${o.slug}`, label: o.carte.split(' : ')[0] })),
+    },
+    { id: 'portrait', num: SECTION_NUM.portrait, to: '/portrait', label: l.portrait },
+    { id: 'contact', num: SECTION_NUM.contact, to: '/contact', label: l.contact },
   ];
 };
