@@ -122,6 +122,11 @@
   font-family: 'Space Mono', 'Space Mono Fallback', monospace;
 }
 
+/* Texte de présentation sous les grands titres : linéale fine, en contraste avec les titres mono */
+.font-lead {
+  font-family: 'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
 .font-sans {
   font-family: var(--font-main);
 }
@@ -418,18 +423,47 @@
   .mosaic-drift { animation: none; }
 }
 
+/* Apparition du hero après l'écran de chargement : le texte sort lentement du flou, sans bouger
+   (comme une image qui se fait net). */
 @keyframes hero-in {
   from {
     opacity: 0.01;
-    transform: translate3d(0, 24px, 0);
+    filter: blur(14px);
+    transform: scale(1.015);
   }
   to {
     opacity: 1;
+    filter: blur(0);
     transform: none;
   }
 }
 .hero-in {
-  animation: hero-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: hero-in 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ---------- Écran de chargement de l'accueil (HeroLoader.tsx) ---------- */
+/* Filet de sécurité sans JavaScript : l'écran se retire seul au bout de 7 s */
+@keyframes hero-loader-failsafe {
+  to { opacity: 0; visibility: hidden; }
+}
+.hero-loader {
+  animation: hero-loader-failsafe 0.6s ease-out 7s forwards;
+}
+/* Anneau orbital du cercle futuriste : rotation lente et continue */
+@keyframes hero-loader-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.hero-loader-orbit {
+  animation: hero-loader-orbit 18s linear infinite;
+}
+/* Mot d'état : apparaît en sortant du flou */
+@keyframes hero-loader-word {
+  from { opacity: 0; filter: blur(4px); letter-spacing: 0.5em; }
+  to { opacity: 1; filter: blur(0); letter-spacing: inherit; }
+}
+.hero-loader-word {
+  animation: hero-loader-word 0.7s ease-out both;
 }
 
 /* Visible keyboard focus everywhere. */
@@ -519,3 +553,92 @@
   to { clip-path: inset(0 0 -10% 0); transform: none; }
 }
 
+
+/* ------------------------------------------------------------------
+   Miniatures de la page Projets : motion design affirmé et fluide
+   (mouvements continus visibles au repos + tilt/reflet au survol).
+   Les mouvements sont choisis par projet dans ProjectCardGrid.tsx.
+   ------------------------------------------------------------------ */
+.thumb-motion {
+  --thumb-ease: cubic-bezier(0.45, 0, 0.55, 1);
+  will-change: transform;
+}
+
+/* Travelling latéral franc avec respiration d'échelle et léger roulis */
+@keyframes thumb-travel {
+  0% { transform: scale(1.24) translate3d(-8.5%, -1.5%, 0) rotate(-1.2deg); }
+  50% { transform: scale(1.32) translate3d(0%, 1.5%, 0) rotate(0deg); }
+  100% { transform: scale(1.24) translate3d(8.5%, -1.5%, 0) rotate(1.2deg); }
+}
+.thumb-travel { animation: thumb-travel 7.5s var(--thumb-ease) infinite alternate; }
+
+/* Rotation continue dynamique + légère pulsation (carré 124 % pour masquer les coins) */
+@keyframes thumb-spin {
+  0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+  50% { transform: translate(-50%, -50%) rotate(180deg) scale(1.08); }
+  100% { transform: translate(-50%, -50%) rotate(360deg) scale(1); }
+}
+.thumb-spin {
+  transform: translate(-50%, -50%); /* centrage, gardé même sans animation */
+  animation: thumb-spin 14s linear infinite;
+}
+
+/* Flottement orbital en diagonale + inclinaison marquée */
+@keyframes thumb-float {
+  0% { transform: scale(1.16) translate3d(-5%, 4%, 0) rotate(-2.4deg); }
+  50% { transform: scale(1.24) translate3d(0%, -3%, 0) rotate(0.5deg); }
+  100% { transform: scale(1.16) translate3d(5%, -4%, 0) rotate(2.4deg); }
+}
+.thumb-float { animation: thumb-float 5.5s var(--thumb-ease) infinite alternate; }
+
+/* Panoramique vertical dynamique (du haut vers le bas de la photo) */
+@keyframes thumb-tilt {
+  from { object-position: 50% 0%; }
+  to { object-position: 50% 100%; }
+}
+.thumb-tilt { animation: thumb-tilt 7.5s var(--thumb-ease) infinite alternate; }
+
+/* Respiration marquée : zoom avant / arrière franc + léger angle */
+@keyframes thumb-breathe {
+  from { transform: scale(1) rotate(0deg); }
+  to { transform: scale(1.16) rotate(-1.6deg); }
+}
+.thumb-breathe { animation: thumb-breathe 4.2s var(--thumb-ease) infinite alternate; }
+
+/* Révélation : zoom serré sur le produit puis recul franc */
+@keyframes thumb-reveal {
+  from { transform: scale(1.52) rotate(2deg); }
+  to { transform: scale(1.02) rotate(0deg); }
+}
+.thumb-reveal { animation: thumb-reveal 6.5s var(--thumb-ease) infinite alternate; }
+
+/* Dolly : avancée rapide avec rotation de caméra */
+@keyframes thumb-dolly {
+  from { transform: scale(1.1) rotate(-3.2deg) translate3d(4%, 2%, 0); }
+  to { transform: scale(1.28) rotate(2.8deg) translate3d(-4%, -2.5%, 0); }
+}
+.thumb-dolly { animation: thumb-dolly 6s var(--thumb-ease) infinite alternate; }
+
+/* Lévitation 3D marquée */
+@keyframes thumb-levitate {
+  0% { transform: perspective(800px) scale(1.08) translate3d(0, 5%, 0) rotateX(4deg) rotateZ(-1.5deg); }
+  100% { transform: perspective(800px) scale(1.13) translate3d(0, -5%, 0) rotateX(-3deg) rotateZ(1.5deg); }
+}
+.thumb-levitate { animation: thumb-levitate 4s var(--thumb-ease) infinite alternate; }
+
+/* Ken Burns rapide pour les diaporamas des cartes projets */
+@keyframes thumb-slide-drift {
+  from { transform: scale(1.03) translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: scale(1.18) translate3d(-4%, -2.5%, 0) rotate(-1.2deg); }
+}
+.thumb-slide-drift {
+  animation: thumb-slide-drift 5.5s var(--thumb-ease) infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb-travel, .thumb-spin, .thumb-float, .thumb-tilt,
+  .thumb-breathe, .thumb-reveal, .thumb-dolly, .thumb-levitate,
+  .thumb-slide-drift {
+    animation: none;
+  }
+}

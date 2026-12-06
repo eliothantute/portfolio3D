@@ -3,6 +3,9 @@
 // Règle : jamais de client, de chiffre ou de témoignage inventé. Si une info manque, laissez [À COMPLÉTER].
 
 import { CHOUQUETTE_IMAGES, type FoodImage } from './chouquetteImages';
+import disfocusLive1 from '../assets/images/disfocus/disfocus-live-1.jpg';
+import disfocusLive2 from '../assets/images/disfocus/disfocus-live-2.jpg';
+import disfocusMockup from '../assets/images/disfocus/disfocus-mockup.jpg';
 
 export type ProjectTag = 'startup' | 'food' | 'marque-blanche' | 'experimentation-3d';
 
@@ -28,10 +31,16 @@ export interface CaseStudy {
   role: string;
   choixTechniques: string[];
   resultat: string;
-  /** Captures supplémentaires (chemins dans /public). La capture principale vient de projects.ts. */
+  /** Captures supplémentaires (chemins dans /public ou images importées). La capture principale vient de projects.ts. */
   captures?: string[];
   /** Remplace la capture principale par une image qui change à chaque survol. */
   galerie?: FoodImage[];
+  /**
+   * Réglages de la mosaïque de la page :
+   * - `colonnes` : images côte à côte en colonnes hautes (idéal pour des portraits verticaux) ;
+   * - `cadrages` : point de cadrage de chaque image, dans l'ordre (valeur CSS object-position, ex. '70% 20%').
+   */
+  mosaique?: { colonnes?: boolean; cadrages?: string[] };
 }
 
 export interface ProjectContent {
@@ -89,6 +98,8 @@ export const PROJETS: Record<string, ProjectContent> = {
         'Responsive pensé dès le départ pour le mobile.',
       ],
       resultat: 'Site en ligne, fidèle à la maquette. [À COMPLÉTER : retour du designer]',
+      // Deux portraits verticaux : côte à côte, cadrés sur les visages pour voir toute la tête
+      mosaique: { colonnes: true, cadrages: ['72% 50%', '100% 50%'] },
     },
   },
   'nari-os': {
@@ -195,13 +206,16 @@ export const PROJETS: Record<string, ProjectContent> = {
         "GSAP pour les animations au scroll, galerie d'archives vidéo et espace booking.",
       ],
       resultat: 'Site en ligne. [À COMPLÉTER : retour de l’artiste]',
+      captures: [disfocusLive1, disfocusLive2, disfocusMockup],
     },
   },
   chouquette: {
     tags: ['food'],
     kind: 'client',
     caseStudy: {
-      galerie: CHOUQUETTE_IMAGES,
+      // Photos sans texte incrusté d'abord (pain, confitures, épicerie) : elles forment la mosaïque de la page ;
+      // les salades, dont les photos portent leur nom en grand, viennent ensuite
+      galerie: [1, 2, 4, 7, 0, 3, 5, 6, 8].map((i) => CHOUQUETTE_IMAGES[i]),
       contexte:
         'Chouquette — La Manufacture est une boulangerie-traiteur artisanale installée au Marché couvert Saint-Martin, à Paris.',
       besoin: 'Une vitrine en ligne à la hauteur de son savoir-faire : carte claire, horaires fiables et contact en un geste.',

@@ -17,19 +17,15 @@ import { SoftShadowsPCSS } from './SoftShadowsPCSS';
 const LABELS = {
   fr: {
     back: 'Retour au Labo',
-    audioLive: 'Synchro audio active',
-    audioIdle: 'Mode autonome · lancez le lecteur audio',
     credits: ['« Le Penseur » par', '« Origami Seagull » par'],
     canvas:
-      'Expérimentation 3D interactive : une nuée d’oiseaux en origami vole autour d’une statue en marbre et réagit au son et au curseur.',
+      'Expérimentation 3D interactive : une nuée d’oiseaux en origami vole autour d’une statue en marbre et réagit au curseur.',
   },
   en: {
     back: 'Back to Lab',
-    audioLive: 'Audio sync active',
-    audioIdle: 'Ambient mode · start the audio player',
     credits: ['“Thinker Rodin” by', '“Origami Seagull” by'],
     canvas:
-      'Interactive 3D experiment: a murmuration of origami birds flying around a marble statue, reacting to audio and cursor.',
+      'Interactive 3D experiment: a murmuration of origami birds flying around a marble statue, reacting to cursor.',
   },
 } as const;
 
@@ -105,21 +101,13 @@ const CameraControls: React.FC = () => {
 };
 
 const AudioDriver: React.FC<{
-  analyserRef: React.MutableRefObject<AnalyserNode | null>;
   audioSampleRef: React.MutableRefObject<AudioSample>;
   reducedMotion: boolean;
-  onLiveChange: (live: boolean) => void;
-}> = ({ analyserRef, audioSampleRef, reducedMotion, onLiveChange }) => {
+}> = ({ audioSampleRef, reducedMotion }) => {
   const tracker = useMemo(() => new AudioBandTracker(), []);
-  const lastLive = useRef(false);
 
   useFrame((state, delta) => {
-    const sample = tracker.update(analyserRef.current, state.clock.elapsedTime, delta, reducedMotion);
-    audioSampleRef.current = sample;
-    if (sample.isLive !== lastLive.current) {
-      lastLive.current = sample.isLive;
-      onLiveChange(sample.isLive);
-    }
+    audioSampleRef.current = tracker.update(null, state.clock.elapsedTime, delta, reducedMotion);
   });
 
   return null;
@@ -159,11 +147,10 @@ const InteractionLayer: React.FC<{
 
 export const FlockScene: React.FC<{
   lang: Language;
-  analyserRef: React.MutableRefObject<AnalyserNode | null>;
-}> = ({ lang, analyserRef }) => {
+  analyserRef?: React.MutableRefObject<AnalyserNode | null>;
+}> = ({ lang }) => {
   const t = LABELS[lang === 'fr' ? 'fr' : 'en'];
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [audioLive, setAudioLive] = useState(false);
   const [visible, setVisible] = useState(true);
   const [reducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [isMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
@@ -182,6 +169,8 @@ export const FlockScene: React.FC<{
   });
   const pointerWorldRef = useRef(new THREE.Vector3());
   const pointerActiveRef = useRef(false);
+  // Clarté de l'esprit (0 = encre noire, 1 = marbre blanc) : écrite par la nuée, lue par la statue
+  const clarityRef = useRef(0);
   const pulseRef = useRef({ origin: new THREE.Vector3(STATUE.x, 0.2, STATUE.z), strength: 0 });
 
   useEffect(() => {
@@ -227,12 +216,7 @@ export const FlockScene: React.FC<{
         {/* Rebond sur le mur opposé à la lumière principale : éclaircit le côté ombré sans l'aplatir */}
         <directionalLight position={[5, 1.2, 2.5]} intensity={0.42} color="#b7c7e4" />
 
-        <AudioDriver
-          analyserRef={analyserRef}
-          audioSampleRef={audioSampleRef}
-          reducedMotion={reducedMotion}
-          onLiveChange={setAudioLive}
-        />
+        <AudioDriver audioSampleRef={audioSampleRef} reducedMotion={reducedMotion} />
         <CameraControls />
         <InteractionLayer
           pointerWorldRef={pointerWorldRef}
@@ -240,13 +224,14 @@ export const FlockScene: React.FC<{
           pulseRef={pulseRef}
         />
         <WhiteGalleryRoom audioSampleRef={audioSampleRef} />
-        <FlockStatue audioSampleRef={audioSampleRef} />
+        <FlockStatue audioSampleRef={audioSampleRef} clarityRef={clarityRef} />
         <OrigamiFlock
           count={birdCount}
           audioSampleRef={audioSampleRef}
           pointerWorldRef={pointerWorldRef}
           pointerActiveRef={pointerActiveRef}
           pulseRef={pulseRef}
+          clarityRef={clarityRef}
           reducedMotion={reducedMotion}
         />
       </Canvas>
@@ -266,17 +251,6 @@ export const FlockScene: React.FC<{
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         {t.back}
       </Link>
-
-      {/* Statut audio réactif */}
-      <div className="fixed bottom-20 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2 sm:bottom-6">
-        <div className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.2em] text-zinc-700 backdrop-blur">
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${audioLive ? 'animate-pulse bg-emerald-500' : 'bg-zinc-400'}`}
-            aria-hidden="true"
-          />
-          <span>{audioLive ? t.audioLive : t.audioIdle}</span>
-        </div>
-      </div>
 
       {/* Crédits obligatoires des licences CC BY 4.0 des modèles 3D */}
       <p className="pointer-events-auto fixed bottom-3 right-4 z-30 max-w-[60vw] text-right max-sm:bottom-auto max-sm:left-5 max-sm:right-auto max-sm:top-36 max-sm:max-w-[80vw] max-sm:text-left font-mono text-[8px] uppercase leading-relaxed tracking-[0.15em] text-zinc-500 sm:text-[9px]">

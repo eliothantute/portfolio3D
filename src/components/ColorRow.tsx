@@ -49,6 +49,29 @@ export const useHoverColor = (onEnter?: () => void, onLeave?: () => void) => {
   };
 };
 
+// Pour colorer du texte sur le fond papier : on saute les teintes trop claires (illisibles)
+const TEXT_COLORS = HOVER_COLORS.filter((c) => gradientLuminance([c]) < 0.62);
+let nextTextColor = 0;
+const takeTextColor = () => TEXT_COLORS[nextTextColor++ % TEXT_COLORS.length] ?? HOVER_COLORS[0];
+
+/**
+ * Variante de l'effet « couleur de l'arbre » pour les lettres : au survol, le texte prend une couleur
+ * de l'arbre (une nouvelle à chaque survol), puis revient en fondu à l'encre. Le fond ne change pas.
+ * `start` / `stop` sont à appeler depuis les événements du bloc survolé ; `style` va sur le texte à colorer.
+ */
+export const useHoverTextColor = () => {
+  const [color, setColor] = useState<string | null>(null);
+  const [active, setActive] = useState(false);
+  return {
+    start: () => {
+      setColor(takeTextColor());
+      setActive(true);
+    },
+    stop: () => setActive(false),
+    style: active && color ? { color } : undefined,
+  };
+};
+
 /** Ligne de liste avec l'effet « couleur de l'arbre » (voir useHoverColor). */
 export const ColorRow: React.FC<{
   children: React.ReactNode;

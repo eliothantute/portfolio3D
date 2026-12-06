@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import { ScrambleText } from './ScrambleText';
 
@@ -96,6 +96,28 @@ export const BackLink: React.FC<{ to: string; children: React.ReactNode }> = ({ 
   </Link>
 );
 
+/**
+ * Bouton « Retour » des pages de rubrique : revient à la page précédente du site.
+ * Si on arrive directement sur la page (lien partagé, nouvel onglet), il n'y a pas de page précédente
+ * dans le site : on renvoie alors à l'accueil.
+ */
+export const BackButton: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  // React Router donne la clé « default » à la toute première page ouverte dans l'onglet
+  const hasHistory = location.key !== 'default';
+  return (
+    <button
+      type="button"
+      onClick={() => (hasHistory ? navigate(-1) : navigate('/'))}
+      className={`inline-flex min-h-11 items-center gap-2 text-ink/60 transition-colors hover:text-ink ${DA_LABEL}`}
+    >
+      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      {children}
+    </button>
+  );
+};
+
 const INTRO_SIZE = {
   // Pages de rubrique (PROJETS, LABO) : le titre occupe toute la largeur
   xl: 'text-[22vw] sm:text-[16vw] lg:text-[14rem]',
@@ -114,19 +136,25 @@ export const PageIntro: React.FC<{
   title: React.ReactNode;
   lead?: React.ReactNode;
   size?: keyof typeof INTRO_SIZE;
+  showSectionHead?: boolean;
   as?: 'h1' | 'h2';
   id?: string;
-}> = ({ num, label, aside, title, lead, size = 'xl', as = 'h2', id }) => {
+}> = ({ num, label, aside, title, lead, size = 'xl', showSectionHead = true, as = 'h2', id }) => {
   const Title = as === 'h1' ? motion.h1 : motion.h2;
   return (
     <div className="mb-12 sm:mb-16">
-      <SectionHead as="p" num={num} label={label} aside={aside} />
-      <div className="mt-8 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(16rem,0.42fr)] sm:items-end sm:gap-10">
+      {showSectionHead && <SectionHead as="p" num={num} label={label} aside={aside} />}
+      <div className={`${showSectionHead ? 'mt-8 ' : ''}grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(16rem,0.42fr)] sm:items-end sm:gap-10`}>
         <Title id={id} {...daReveal()} className={`min-w-0 break-words text-ink ${INTRO_SIZE[size]} ${DA_DISPLAY}`}>
           {title}
         </Title>
         {lead && (
-          <motion.p {...daReveal(0.1)} className={`text-ink/70 sm:pb-4 ${DA_CAPTION}`}>
+          // Texte de présentation : linéale fine (Inter Tight 300), en minuscules, interligne aéré,
+          // largeur limitée (~42 caractères par ligne) et `text-pretty` pour éviter un mot seul en fin de paragraphe
+          <motion.p
+            {...daReveal(0.1)}
+            className="font-lead max-w-[42ch] text-pretty text-[15px] font-light leading-[1.55] tracking-[-0.005em] text-ink/80 sm:pb-3 sm:text-[17px]"
+          >
             {lead}
           </motion.p>
         )}

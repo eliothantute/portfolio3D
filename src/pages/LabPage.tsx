@@ -1,4 +1,6 @@
 import React, { Suspense, lazy } from 'react';
+import { Link } from 'react-router';
+import { ArrowLeft } from 'lucide-react';
 import { Language } from '../types';
 import { ClientOnly } from '../components/ClientOnly';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -9,10 +11,12 @@ const AquariumScene = lazy(() => import('../components/aquarium/AquariumScene'))
 const TEXT = {
   fr: {
     title: 'Aquarium',
+    back: 'Retour au Labo',
     intro: 'Scène 3D interactive : un buste en marbre dans un aquarium, des poissons qui prennent la couleur des billes qu’ils attrapent.',
   },
   en: {
     title: 'Aquarium',
+    back: 'Back to Lab',
     intro: 'Interactive 3D scene: a marble bust in an aquarium, fish that take on the colour of the balls they catch.',
   },
 } as const;
@@ -34,6 +38,14 @@ export const LabPage: React.FC<{ lang: Language }> = ({ lang }) => {
           </Suspense>
         </ErrorBoundary>
       </ClientOnly>
+      {/* Retour discret au Labo (même bouton que sur la page Murmuration) */}
+      <Link
+        to="/labo"
+        className="fixed left-5 top-20 z-30 inline-flex min-h-10 items-center gap-2 rounded-full bg-white/75 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-800 shadow-xs backdrop-blur transition-colors hover:bg-white sm:top-24"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+        {t.back}
+      </Link>
     </main>
   );
 };

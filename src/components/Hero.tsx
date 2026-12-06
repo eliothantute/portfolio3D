@@ -6,6 +6,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { useLetterCuts } from './useLetterCuts';
 import { Link } from 'react-router';
 import { prefetchPath } from '../routes/pageLoaders';
+import { HeroLoader, loaderAlreadyShown } from './HeroLoader';
 
 const PortfolioHero3D = lazy(() =>
   import('./PortfolioHero3D').then((m) => ({ default: m.PortfolioHero3D }))
@@ -45,7 +46,7 @@ interface HeroProps {
 
 export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) => {
   const roleLabel =
-    lang === 'fr' ? 'Développeur Front-end React / Vite' : 'Front-end Developer React / Vite';
+    lang === 'fr' ? 'Développeur Front-end React / Next.js' : 'Front-end Developer React / Next.js';
   const load3D = useIdleReady();
   const [ready3D, setReady3D] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
@@ -53,6 +54,11 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
   const handleReady = useCallback(() => setReady3D(true), []);
   // Survol du grand titre : entailles dans les lettres (le texte, lui, ne bouge pas)
   const letterCuts = useLetterCuts(wordmarkRef);
+  // Écran de chargement : joué une fois par visite. Le texte du hero n'apparaît (en sortant du flou)
+  // qu'au moment où l'écran s'ouvre ; avant cela il est simplement présent, caché sous l'écran blanc.
+  const [showLoader, setShowLoader] = useState(() => !loaderAlreadyShown());
+  const [revealed, setRevealed] = useState(() => loaderAlreadyShown());
+  const heroIn = revealed ? 'hero-in ' : '';
 
   return (
     <section
@@ -64,6 +70,10 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
       onPointerMoveCapture={(e) => letterCuts.onPointerMove(e.clientX, e.clientY)}
       onPointerLeave={letterCuts.onPointerLeave}
     >
+      {showLoader && (
+        <HeroLoader lang={lang} onReveal={() => setRevealed(true)} onDone={() => setShowLoader(false)} />
+      )}
+
       <div className="absolute inset-0">
         {/* Poster : rendu statique de l'arbre, au même cadrage que la caméra 3D (carré centré, hauteur du hero).
             Présent dans le HTML pré-rendu, il s'affiche tout de suite puis s'efface quand la 3D est prête. */}
@@ -111,7 +121,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
           <div className="relative z-10 flex items-end justify-between gap-4 px-1">
             <h1
               style={{ animationDelay: '0.2s' }}
-              className="hero-in block font-space-mono text-xs font-normal uppercase tracking-[-0.01em] text-white/80 dark:text-zinc-800 sm:text-base"
+              className={`${heroIn}block font-space-mono text-xs font-normal uppercase tracking-[-0.01em] text-white/80 dark:text-zinc-800 sm:text-base`}
             >
               <span className="sr-only">{roleLabel}</span>
               <span aria-hidden="true">
@@ -122,7 +132,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
             <nav
               aria-label={lang === 'fr' ? 'Pages principales' : 'Main pages'}
               style={{ animationDelay: '0.5s' }}
-              className="hero-in pointer-events-auto flex shrink-0 items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-white dark:text-zinc-950 sm:gap-4 sm:text-xs sm:tracking-[0.3em]"
+              className={`${heroIn}pointer-events-auto flex shrink-0 items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-white dark:text-zinc-950 sm:gap-4 sm:text-xs sm:tracking-[0.3em]`}
             >
               {[
                 { to: '/projets', label: lang === 'fr' ? 'Projets' : 'Work' },
@@ -147,7 +157,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
           </div>
 
           <p
-            className="hero-in -ml-1 mt-1 select-none whitespace-nowrap font-space-mono font-bold uppercase leading-none text-white dark:text-zinc-950"
+            className={`${heroIn}-ml-1 mt-1 select-none whitespace-nowrap font-space-mono font-bold uppercase leading-none text-white dark:text-zinc-950`}
             style={{ fontSize: '18.5cqw', letterSpacing: '-0.02em', animationDelay: '0.35s' }}
           >
             <span

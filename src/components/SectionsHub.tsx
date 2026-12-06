@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Project, Language } from '../types';
-import { ProjectsStack } from './ProjectsStack';
+import { ProjectCardGrid } from './ProjectCardGrid';
 import { ProjectTag, TAG_LABELS, contentFor } from '../content/projets';
 import { DA_CONTAINER, DA_LABEL, PageIntro } from './da';
-import { KatanaText } from './KatanaText';
+import { InteractiveTitle } from './InteractiveTitle';
 import { HIDDEN_FROM_SELECTION, SECTION_NUM } from '../content/siteMenu';
 
 interface SectionsHubProps {
@@ -100,7 +100,9 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
           num={SECTION_NUM.projets}
           label={fr ? 'Sélection de travaux' : 'Selected works'}
           aside={`${tagged.length} ${fr ? 'projets' : 'projects'}`}
-          title={<KatanaText text={fr ? 'Projets' : 'Work'} />}
+          size="lg"
+          showSectionHead={false}
+          title={<InteractiveTitle text={fr ? 'Projets' : 'Work'} />}
           lead={
             fr
               ? 'Sites et applications réalisés pour des clients, en concept ou en projet personnel : front-end React, identité et 3D temps réel.'
@@ -138,7 +140,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
       </div>
 
       {/* key : changer de filtre recrée la grille, et les cartes rejouent leur apparition */}
-      <ProjectsStack
+      <ProjectCardGrid
         key={tagFilter}
         projects={filteredProjects}
         onHoverItem={onHoverItem}

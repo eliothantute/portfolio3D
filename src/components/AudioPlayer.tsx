@@ -1,10 +1,112 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Language } from '../types';
+import { WavSpectrumIcon } from './WavSpectrumIcon';
 
-const SOUNDCLOUD_TRACK_URL = 'https://soundcloud.com/zedenmusic/four-walls-zeden-remix';
-const SOUNDCLOUD_CLIENT_ID = 'lmRjTI0FqeXygHMXc3hRzS7hth20PNk5';
-const LOCAL_FALLBACK_AUDIO = '/audio/berlin.mp3';
+export interface PlaylistTrack {
+  id: string;
+  title: string;
+}
+
+/** Playlist YouTube jouée en boucle (ajouter d'autres IDs ici pour étendre la playlist). */
+const YOUTUBE_PLAYLIST: PlaylistTrack[] = [
+  { id: 'b816xJWuIVc', title: 'PTR. — ROOTS' },
+  { id: 'DYNiV7YgV2o', title: '4TH FRONT — DESTINATION STARS' },
+  { id: 'sNGYGSiDCj8', title: 'HELLO METEOR — THE ASTERITE' },
+  { id: 'DYNiV7YgV2o', title: '4TH FRONT — DESTINATION STARS' },
+  { id: 'sNGYGSiDCj8', title: 'HELLO METEOR — THE ASTERITE' },
+];
+
+const YT_STATE = {
+  ENDED: 0,
+  PLAYING: 1,
+  PAUSED: 2,
+  BUFFERING: 3,
+  CUED: 5,
+} as const;
+
+interface YouTubePlayerInstance {
+  playVideo: () => void;
+  pauseVideo: () => void;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  loadVideoById: (videoId: string) => void;
+  mute: () => void;
+  unMute: () => void;
+  setVolume: (volume: number) => void;
+  destroy: () => void;
+}
+
+interface YouTubePlayerEvent {
+  target: YouTubePlayerInstance;
+  data: number;
+}
+
+interface YouTubeNamespace {
+  Player: new (
+    element: HTMLElement,
+    options: {
+      height?: string | number;
+      width?: string | number;
+      videoId: string;
+      playerVars?: Record<string, string | number>;
+      events?: {
+        onReady?: (event: { target: YouTubePlayerInstance }) => void;
+        onStateChange?: (event: YouTubePlayerEvent) => void;
+        onError?: () => void;
+      };
+    }
+  ) => YouTubePlayerInstance;
+}
+
+declare global {
+  interface Window {
+    YT?: YouTubeNamespace;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+let ytApiPromise: Promise<YouTubeNamespace> | null = null;
+
+/** Charge l'API officielle YouTube IFrame Player une seule fois côté client. */
+const loadYouTubeIframeAPI = (): Promise<YouTubeNamespace> => {
+  if (typeof window === 'undefined') {
+    return Promise.reject(new Error('YOUTUBE_SSR_UNAVAILABLE'));
+  }
+  if (window.YT?.Player) {
+    return Promise.resolve(window.YT);
+  }
+  if (ytApiPromise) {
+    return ytApiPromise;
+  }
+
+  ytApiPromise = new Promise<YouTubeNamespace>((resolve, reject) => {
+    const previousCallback = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      previousCallback?.();
+      if (window.YT?.Player) {
+        resolve(window.YT);
+      } else {
+        reject(new Error('YOUTUBE_API_INIT_FAILED'));
+      }
+    };
+
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      'script[src="https://www.youtube.com/iframe_api"]'
+    );
+    if (!existingScript) {
+      const script = document.createElement('script');
+      script.src = 'https://www.youtube.com/iframe_api';
+      script.async = true;
+      script.onerror = () => {
+        ytApiPromise = null;
+        reject(new Error('YOUTUBE_SCRIPT_LOAD_FAILED'));
+      };
+      document.head.appendChild(script);
+    }
+  });
+
+  return ytApiPromise;
+};
 
 interface AudioPlayerProps {
   isMuted: boolean;
@@ -24,302 +126,219 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   onLeaveItem,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const [streamReady, setStreamReady] = useState(false);
-  const [streamError, setStreamError] = useState<string | null>(null);
-  const [bars, setBars] = useState<number[]>([20, 45, 80, 30, 60, 90, 50, 70, 40, 85, 25, 65]);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
 
-  const trackName = 'ZEDEN // BERLIN';
-  const barCount = 12;
+  const playerHostRef = useRef<HTMLDivElement | null>(null);
+  const playerRef = useRef<YouTubePlayerInstance | null>(null);
+  const playerReadyRef = useRef(false);
+  const pendingPlayRef = useRef(true);
+  const userPausedRef = useRef(false);
+  const isPlayingRef = useRef(false);
+  const isMutedRef = useRef(isMuted);
+  const trackIndexRef = useRef(0);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
-  const analyserNodeRef = useRef<AnalyserNode | null>(null);
-  const dataArrayRef = useRef<Uint8Array | null>(null);
-  const animationFrameRef = useRef<number | null>(null);
-
-  const formatTime = (seconds: number) => {
-    if (!Number.isFinite(seconds) || seconds <= 0) return '0:00';
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const resolveViaProxy = async (): Promise<string> => {
-    const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
-    const proxyCandidates = ['/api/soundcloud/stream-url', `${baseUrl}/api/soundcloud/stream-url`];
-
-    for (const endpoint of proxyCandidates) {
-      try {
-        const response = await fetch(endpoint);
-        if (!response.ok) {
-          continue;
-        }
-
-        const payload = (await response.json()) as {url?: string};
-        if (payload.url) {
-          return payload.url;
-        }
-      } catch {
-        // Ignore and continue to next endpoint/fallback strategy.
-      }
-    }
-
-    throw new Error('SOUNDCLOUD_PROXY_UNAVAILABLE');
-  };
-
-  const resolveDirectFromSoundCloud = async (): Promise<string> => {
-    const resolveEndpoint = `https://api-v2.soundcloud.com/resolve?url=${encodeURIComponent(
-      SOUNDCLOUD_TRACK_URL,
-    )}&client_id=${SOUNDCLOUD_CLIENT_ID}`;
-
-    const resolveResponse = await fetch(resolveEndpoint);
-    if (!resolveResponse.ok) {
-      throw new Error('SOUNDCLOUD_RESOLVE_FAILED');
-    }
-
-    const track = (await resolveResponse.json()) as {
-      media?: {
-        transcodings?: Array<{format?: {protocol?: string}; url?: string}>;
-      };
-    };
-
-    const transcodings = track.media?.transcodings;
-    if (!transcodings?.length) {
-      throw new Error('SOUNDCLOUD_TRANSCODING_MISSING');
-    }
-
-    const preferred =
-      transcodings.find((item) => item?.format?.protocol === 'progressive') || transcodings[0];
-
-    if (!preferred?.url) {
-      throw new Error('SOUNDCLOUD_TRANSCODING_URL_MISSING');
-    }
-
-    const streamResponse = await fetch(`${preferred.url}?client_id=${SOUNDCLOUD_CLIENT_ID}`);
-    if (!streamResponse.ok) {
-      throw new Error('SOUNDCLOUD_STREAM_LOOKUP_FAILED');
-    }
-
-    const streamData = (await streamResponse.json()) as {url?: string};
-    if (!streamData.url) {
-      throw new Error('SOUNDCLOUD_STREAM_UNAVAILABLE');
-    }
-
-    return streamData.url;
-  };
-
-  const resolveSoundCloudStream = async (): Promise<string> => {
-    try {
-      return await resolveViaProxy();
-    } catch {
-      try {
-        return await resolveDirectFromSoundCloud();
-      } catch {
-        return `${import.meta.env.BASE_URL || '/'}${LOCAL_FALLBACK_AUDIO.replace(/^\//, '')}`;
-      }
-    }
-  };
-
-  const ensureAudioGraph = async () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    if (!audio.src) {
-      const streamUrl = await resolveSoundCloudStream();
-      audio.src = streamUrl;
-      audio.load();
-      setStreamReady(true);
-      setStreamError(null);
-    }
-
-    if (!audioContextRef.current) {
-      const context = new AudioContext();
-      const source = context.createMediaElementSource(audio);
-      const analyser = context.createAnalyser();
-
-      analyser.fftSize = 2048;
-      analyser.smoothingTimeConstant = 0.94;
-
-      source.connect(analyser);
-      analyser.connect(context.destination);
-
-      audioContextRef.current = context;
-      sourceNodeRef.current = source;
-      analyserNodeRef.current = analyser;
-      analyserRef.current = analyser;
-      dataArrayRef.current = new Uint8Array(analyser.frequencyBinCount);
-    }
-
-    if (audioContextRef.current.state === 'suspended') {
-      await audioContextRef.current.resume();
-    }
-  };
+  isMutedRef.current = isMuted;
+  isPlayingRef.current = isPlaying;
 
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
+    setSlot(document.getElementById('nav-audio'));
+  }, []);
 
-    const onPlay = () => setIsPlaying(true);
-    const onPause = () => setIsPlaying(false);
-    const onEnded = () => setIsPlaying(false);
-    const onError = () => {
-      setIsPlaying(false);
-      setStreamReady(false);
-      setStreamError(lang === 'fr' ? 'Flux SoundCloud indisponible.' : 'SoundCloud stream unavailable.');
-    };
-    const onTimeUpdate = () => setCurrentTime(audio.currentTime || 0);
-    const onLoadedMetadata = () => setDuration(audio.duration || 0);
-    const onDurationChange = () => setDuration(audio.duration || 0);
+  useEffect(() => {
+    // L'iframe YouTube cross-origin ne permet pas l'accès Web Audio API ; les scènes 3D basculent en respiration autonome.
+    analyserRef.current = null;
+  }, [analyserRef]);
 
-    audio.addEventListener('play', onPlay);
-    audio.addEventListener('pause', onPause);
-    audio.addEventListener('ended', onEnded);
-    audio.addEventListener('error', onError);
-    audio.addEventListener('timeupdate', onTimeUpdate);
-    audio.addEventListener('loadedmetadata', onLoadedMetadata);
-    audio.addEventListener('durationchange', onDurationChange);
+  useEffect(() => {
+    let cancelled = false;
+    const host = playerHostRef.current;
+    if (!host || YOUTUBE_PLAYLIST.length === 0) return;
+
+    const mountTarget = document.createElement('div');
+    host.appendChild(mountTarget);
+
+    loadYouTubeIframeAPI()
+      .then((YT) => {
+        if (cancelled) return;
+
+        playerRef.current = new YT.Player(mountTarget, {
+          width: 1,
+          height: 1,
+          videoId: YOUTUBE_PLAYLIST[0].id,
+          playerVars: {
+            autoplay: 1,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            iv_load_policy: 3,
+            modestbranding: 1,
+            playsinline: 1,
+            rel: 0,
+            origin: window.location.origin,
+          },
+          events: {
+            onReady: ({ target }) => {
+              if (cancelled) return;
+              playerReadyRef.current = true;
+              if (isMutedRef.current) {
+                target.mute();
+              } else {
+                target.unMute();
+                target.setVolume(100);
+              }
+              if (!userPausedRef.current && pendingPlayRef.current) {
+                target.playVideo();
+              }
+            },
+            onStateChange: ({ target, data }) => {
+              if (cancelled) return;
+
+              if (data === YT_STATE.PLAYING) {
+                pendingPlayRef.current = false;
+                isPlayingRef.current = true;
+                setIsPlaying(true);
+              } else if (data === YT_STATE.PAUSED) {
+                isPlayingRef.current = false;
+                setIsPlaying(false);
+              } else if (data === YT_STATE.ENDED) {
+                // Boucle déterministe sur la playlist (1 ou plusieurs morceaux)
+                if (YOUTUBE_PLAYLIST.length <= 1) {
+                  target.seekTo(0, true);
+                  target.playVideo();
+                } else {
+                  const nextIndex = (trackIndexRef.current + 1) % YOUTUBE_PLAYLIST.length;
+                  trackIndexRef.current = nextIndex;
+                  setCurrentTrackIndex(nextIndex);
+                  target.loadVideoById(YOUTUBE_PLAYLIST[nextIndex].id);
+                }
+              }
+            },
+            onError: () => {
+              if (cancelled) return;
+              pendingPlayRef.current = false;
+              setIsPlaying(false);
+            },
+          },
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          pendingPlayRef.current = false;
+          setIsPlaying(false);
+        }
+      });
 
     return () => {
-      audio.removeEventListener('play', onPlay);
-      audio.removeEventListener('pause', onPause);
-      audio.removeEventListener('ended', onEnded);
-      audio.removeEventListener('error', onError);
-      audio.removeEventListener('timeupdate', onTimeUpdate);
-      audio.removeEventListener('loadedmetadata', onLoadedMetadata);
-      audio.removeEventListener('durationchange', onDurationChange);
+      cancelled = true;
+      playerReadyRef.current = false;
+      pendingPlayRef.current = false;
+      playerRef.current?.destroy();
+      playerRef.current = null;
+      host.innerHTML = '';
     };
-  }, [lang]);
+  }, []);
 
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.muted = isMuted;
+    const player = playerRef.current;
+    if (!player || !playerReadyRef.current) return;
+    if (isMuted) {
+      player.mute();
+    } else {
+      player.unMute();
+    }
   }, [isMuted]);
 
+  // Si le navigateur bloque l'autoplay sonore à l'arrivée, la lecture démarre dès la première interaction sur la page.
   useEffect(() => {
-    const animateBars = () => {
-      const analyser = analyserNodeRef.current;
-      const data = dataArrayRef.current;
+    if (isPlaying || userPausedRef.current) return;
 
-      if (!analyser || !data || !isPlaying) {
-        setBars((prev) => prev.map((value) => Math.max(14, Math.floor(value * 0.92))));
-      } else {
-        analyser.getByteFrequencyData(data);
-        setBars((prev) =>
-          prev.map((value, index) => {
-            const start = Math.floor((index / barCount) * data.length * 0.42);
-            const end = Math.max(start + 1, Math.floor(((index + 1) / barCount) * data.length * 0.42));
-            let sum = 0;
-            for (let i = start; i < end; i += 1) {
-              sum += data[i];
-            }
-            const avg = sum / (end - start);
-            const next = Math.max(14, Math.min(100, Math.round((avg / 255) * 100)));
-            return Math.round(value * 0.82 + next * 0.18);
-          })
-        );
+    const unlockPlayback = (event: Event) => {
+      if (userPausedRef.current || isPlayingRef.current) return;
+      const targetEl = event.target as HTMLElement | null;
+      if (targetEl?.closest('[data-audio-toggle]')) return;
+
+      pendingPlayRef.current = true;
+      const player = playerRef.current;
+      if (player && playerReadyRef.current && !isMutedRef.current) {
+        player.unMute();
+        player.setVolume(100);
+        player.playVideo();
       }
-
-      animationFrameRef.current = requestAnimationFrame(animateBars);
     };
 
-    animationFrameRef.current = requestAnimationFrame(animateBars);
+    window.addEventListener('pointerdown', unlockPlayback, { capture: true, passive: true });
+    window.addEventListener('keydown', unlockPlayback, { capture: true });
     return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+      window.removeEventListener('pointerdown', unlockPlayback, { capture: true });
+      window.removeEventListener('keydown', unlockPlayback, { capture: true });
     };
   }, [isPlaying]);
 
-  useEffect(() => {
-    return () => {
-      analyserRef.current = null;
-      if (analyserNodeRef.current) {
-        analyserNodeRef.current.disconnect();
-      }
-      if (sourceNodeRef.current) {
-        sourceNodeRef.current.disconnect();
-      }
-      if (audioContextRef.current) {
-        audioContextRef.current.close().catch(() => undefined);
-      }
-    };
-  }, [analyserRef]);
+  const togglePlay = () => {
+    if (isMuted) {
+      toggleAudio();
+    }
 
-  const togglePlay = async () => {
-    const audio = audioRef.current;
-    if (!audio) return;
+    const player = playerRef.current;
+    if (!player || !playerReadyRef.current) {
+      const nextPending = !pendingPlayRef.current;
+      pendingPlayRef.current = nextPending;
+      userPausedRef.current = !nextPending;
+      return;
+    }
 
-    try {
-      if (isMuted) {
-        toggleAudio();
-      }
-
-      await ensureAudioGraph();
-
-      if (audio.paused) {
-        await audio.play();
-      } else {
-        audio.pause();
-      }
-    } catch {
-      setIsPlaying(false);
-      setStreamError(
-        lang === 'fr'
-          ? 'Impossible de charger le stream SoundCloud. Ouvrez le lien direct.'
-          : 'Unable to load the SoundCloud stream. Open the direct link.'
-      );
+    if (isPlaying) {
+      userPausedRef.current = true;
+      pendingPlayRef.current = false;
+      player.pauseVideo();
+    } else {
+      userPausedRef.current = false;
+      pendingPlayRef.current = true;
+      player.unMute();
+      player.setVolume(100);
+      player.playVideo();
     }
   };
 
-  const handleSeek = (value: number) => {
-    const audio = audioRef.current;
-    if (!audio || !Number.isFinite(value)) return;
-
-    const capped = Math.max(0, Math.min(value, duration || 0));
-    audio.currentTime = capped;
-    setCurrentTime(capped);
-  };
-
-  const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
-
-  // Le lecteur s'affiche dans la barre de navigation (emplacement #nav-audio) grâce à un « portail » React :
-  // le composant reste monté ici (le son continue d'une page à l'autre) mais son bouton est dessiné là-bas.
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => setSlot(document.getElementById('nav-audio')), []);
+  const currentTrack = YOUTUBE_PLAYLIST[currentTrackIndex] ?? YOUTUBE_PLAYLIST[0];
 
   const control = (
     <div
-      onMouseEnter={() => onHoverItem?.(isPlaying ? 'ZEDEN — BERLIN' : 'PLAY')}
+      onMouseEnter={() => onHoverItem?.(isPlaying && currentTrack ? currentTrack.title : 'AUDIO')}
       onMouseLeave={onLeaveItem}
       className="inline-flex items-center"
     >
-      <audio ref={audioRef} crossOrigin="anonymous" preload="none" className="pointer-events-none absolute h-0 w-0 opacity-0" />
-      {/* « Son » + 4 barres d'égaliseur, vertes (la touche fluo) quand la musique joue */}
       <button
         type="button"
+        data-audio-toggle
         onClick={togglePlay}
-        aria-label={isPlaying ? (lang === 'fr' ? 'Couper la musique' : 'Pause music') : lang === 'fr' ? 'Lancer la musique' : 'Play music'}
+        aria-label={
+          isPlaying
+            ? lang === 'fr'
+              ? 'Couper la musique'
+              : 'Pause music'
+            : lang === 'fr'
+              ? 'Lancer la musique'
+              : 'Play music'
+        }
         aria-pressed={isPlaying}
-        className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.25em] transition-opacity hover:opacity-60 sm:text-xs sm:tracking-[0.3em]"
+        className="flex h-8 items-center justify-center px-1 transition-opacity hover:opacity-70"
       >
-        <span className="hidden sm:inline">{lang === 'fr' ? 'Son' : 'Sound'}</span>
-        <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
-          {bars.slice(0, 4).map((height, i) => (
-            <span
-              key={i}
-              className={`w-[2px] transition-all duration-100 ease-out ${isPlaying ? 'bg-emerald-500' : 'bg-current opacity-40'}`}
-              style={{ height: isPlaying ? `${Math.max(25, height)}%` : '30%' }}
-            />
-          ))}
-        </span>
+        <WavSpectrumIcon active={isPlaying} />
       </button>
     </div>
   );
 
-  return slot ? createPortal(control, slot) : null;
+  return (
+    <>
+      {/* Conteneur YouTube hors écran, persistant entre les pages pour ne jamais couper le son */}
+      <div
+        ref={playerHostRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0"
+      />
+      {slot ? createPortal(control, slot) : null}
+    </>
+  );
 };

@@ -8,7 +8,7 @@ import { SectionsHub } from '../components/SectionsHub';
 import { LabSection } from '../components/LabSection';
 import { CollageSpread } from '../components/CollageSpread';
 import { ContactPanel } from '../components/Contact';
-import { DA_CONTAINER, SectionHead } from '../components/da';
+import { BackButton, DA_CONTAINER, SectionHead } from '../components/da';
 
 type PageProps = {
   lang: Language;
@@ -34,6 +34,10 @@ const PageShell: React.FC<{ id: MenuSection['id']; lang: Language; projects: Pro
     <main className="min-h-screen overflow-x-clip bg-paper pb-16 pt-10 text-ink sm:pt-12">
       {/* Titre de la page pour les moteurs de recherche et les lecteurs d'écran (le titre visible est dans la section) */}
       <h1 className="sr-only">{sections[index].label} — Eliot Lab</h1>
+      {/* Retour à la page précédente ; la marge négative le loge dans l'espace au-dessus du titre de la section */}
+      <div className={`relative z-20 ${DA_CONTAINER} pt-12 -mb-14 sm:pt-14 sm:-mb-16`}>
+        <BackButton>{lang === 'fr' ? 'Retour' : 'Back'}</BackButton>
+      </div>
       {children}
       <NextLink
         to={next.to}

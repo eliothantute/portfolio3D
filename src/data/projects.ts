@@ -3,8 +3,8 @@ import pingParisImg from '../assets/images/regenerated_image_1782446553640.jpg';
 import pingParisHoverImg from '../assets/images/ping-paris-hover.jpg';
 import atelierBergerBlueImg from '../assets/images/image_069-1-1.jpg';
 import atelierBergerHoverImg from '../assets/images/atelierberger-map-card.jpg'; // capture du globe du site (version allégée)
-import eloraImg from '../assets/images/elora-header.jpg';
-import eloraHoverImg from '../assets/images/elora-silhouette.jpg'; // l'ancienne image ne faisait que 205 px de large
+import eloraImg from '../assets/images/elora-header-crop.jpg'; // sans la bande blanche du bas de l'original
+import eloraHoverImg from '../assets/images/elora-services.jpg'; // photo de la page Services du site Elora
 import mindheartImg from '../assets/images/mindheart-photo.jpg';
 import qwertyImg from '../assets/images/qwerty-card.jpg'; // la photo seule, sans le texte de la capture
 import qwertyHoverImg from '../assets/images/qwerty-project.jpg';
@@ -13,15 +13,15 @@ import nariOsProjectImg from '../assets/images/nari-os-project.jpg';
 import mindheartProjectImg from '../assets/images/mindheart-project.jpg';
 import aumParisImg from '../assets/images/aum-paris-product.jpg';
 import aumParisHoverImg from '../assets/images/aum-paris-hand.jpg';
-import disfocusImg from '../assets/disfocus.jpg';
+import disfocusImg from '../assets/images/disfocus/disfocus-portrait.jpg'; // portrait recadré en 16/10 (tête entière)
 import disfocusHoverImg from '../assets/images/hover/disfocus-detail.jpg';
-import chouquetteImg from '../assets/chouquette.jpg';
-import chouquetteHoverImg from '../assets/chouquette/pains.jpg'; // (l'ancienne image, une salade, montrait les flèches d'un carrousel)
+import chouquetteImg from '../assets/chouquette/pains.jpg'; // 2e photo de la mosaïque Food & Hôtellerie
+import chouquetteHoverImg from '../assets/chouquette.jpg';
 import roadmapImg from '../assets/images/roadmap-project.jpg';
 import roadmapHoverImg from '../assets/images/roadmap-hover.jpg';
 const motionStudyHoverImg = 'https://img.youtube.com/vi/p_tCq55WbfA/hqdefault.jpg';
-const septCinqImg = '/leseptcinq/images/project-card.jpg';
-const septCinqHoverImg = '/leseptcinq/images/project-card-hover.jpg';
+const septCinqImg = '/leseptcinq/images/hero_75_pierre_verre.jpg';
+const septCinqHoverImg = '/leseptcinq/images/hero_75_neon.jpg';
 
 export const projectsData: Record<'fr' | 'en', Project[]> = {
   fr: [

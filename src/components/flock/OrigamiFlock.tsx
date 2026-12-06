@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useGLTF, useTexture } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { FLIGHT, FLOCK_COLORS, HEAD, ROOM, STATUE } from './flockConfig';
+import { FLIGHT, FLOCK_COLORS, HEAD, INK, ROOM, STATUE } from './flockConfig';
 import { AudioSample } from './audioBands';
 
 interface OrigamiFlockProps {
@@ -11,6 +11,8 @@ interface OrigamiFlockProps {
   pointerWorldRef: React.MutableRefObject<THREE.Vector3>;
   pointerActiveRef: React.MutableRefObject<boolean>;
   pulseRef: React.MutableRefObject<{ origin: THREE.Vector3; strength: number }>;
+  /** Clarté de l'esprit, mise à jour ici selon la dispersion de la nuée (voir INK) */
+  clarityRef: React.MutableRefObject<number>;
   reducedMotion: boolean;
 }
 
@@ -55,6 +57,7 @@ export const OrigamiFlock: React.FC<OrigamiFlockProps> = ({
   count,
   audioSampleRef,
   pulseRef,
+  clarityRef,
   reducedMotion,
 }) => {
   const meshRef = useRef<THREE.InstancedMesh>(null);
@@ -136,19 +139,30 @@ export const OrigamiFlock: React.FC<OrigamiFlockProps> = ({
 
   const material = useMemo(() => {
     const mat = new THREE.MeshStandardMaterial({
-      color: '#ffffff',
+      color: FLOCK_COLORS.paper, // corbeaux noirs
       map: paperTex.map,
       normalMap: paperTex.normalMap,
       normalScale: new THREE.Vector2(1.3, 1.3), // plis du papier froissé bien marqués
       roughnessMap: paperTex.roughnessMap,
-      roughness: 0.85,
-      metalness: 0.02,
+      roughness: 0.5, // plumage de corbeau : satiné, il accroche la lumière
+      metalness: 0.1,
       side: THREE.DoubleSide,
     });
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = shaderUniforms.uTime;
       shader.uniforms.uFlapClock = shaderUniforms.uFlapClock;
       shader.uniforms.uFlapAmp = shaderUniforms.uFlapAmp;
+      shader.uniforms.uSheen = { value: new THREE.Color(FLOCK_COLORS.crowSheen) };
+      // Reflet de corbeau : sur les faces vues en biais (bords des ailes), un éclat bleu-violet froid,
+      // comme les plumes noires irisées ; le reste de l'oiseau reste d'un noir profond
+      shader.fragmentShader = 'uniform vec3 uSheen;\n' + shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+{
+  float grazing = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+  totalEmissiveRadiance += uSheen * pow(grazing, 3.0) * 0.55;
+}`
+      );
       // Texture papier (Paper003) : sa couleur varie très peu (223 ± 3 sur 255), on renforce ses nuances
       // pour que le grain et les marques du papier se lisent, autour d'un blanc cassé
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -176,7 +190,7 @@ uniform float uFlapAmp;`
           '#include <begin_vertex>',
           `#include <begin_vertex>
 {
-  // Battement réaliste d'un oiseau de mer :
+  // Battement de corbeau (vol lourd et menaçant, peu de vol plané) :
   // - « flap » : séries de battements (1) puis vol plané (0), chacun à son rythme (aPhase) ;
   // - les bouts d'ailes suivent avec un léger retard (lag) : l'aile ondule au lieu de pivoter d'un bloc ;
   // - descente rapide et puissante, remontée plus lente (onde « penchée » par le cos) ;
@@ -184,7 +198,7 @@ uniform float uFlapAmp;`
   // - en vol plané, ailes immobiles légèrement relevées en V ;
   // - le corps monte quand les ailes descendent.
   // Un oiseau effrayé (aFear) ne plane plus : il bat des ailes, plus amplement
-  float flap = max(smoothstep(-0.3, 0.5, sin(uTime * 0.45 + aPhase * 2.3)), aFear);
+  float flap = max(smoothstep(-0.6, 0.2, sin(uTime * 0.45 + aPhase * 2.3)), aFear);
   float phase = uFlapClock + aPhase;
   float lagged = phase - aWing * 0.9;
   float stroke = sin(lagged + 0.45 * cos(lagged));
@@ -202,7 +216,7 @@ uniform float uFlapAmp;`
 }`
         );
     };
-    mat.customProgramCacheKey = () => 'origami-flock-paper-v6';
+    mat.customProgramCacheKey = () => 'origami-flock-crow-v1';
     return mat;
   }, [shaderUniforms, paperTex]);
 
@@ -241,35 +255,50 @@ uniform float uFlapAmp;`
   const shape = useRef({ ...VORTEX_SHAPE });
   const flapClock = useRef(0);
   // Dernière position du curseur et « présence » : 1 quand il bouge, redescend doucement à 0 quand il s'arrête
-  const hover = useRef({ x: 0, y: 0, presence: 0 });
+  const hover = useRef({ x: 0, y: 0, presence: 0, lastMove: -10 }); // lastMove : instant du dernier mouvement
   // Orientation de chaque oiseau à l'image précédente (lissage des virages)
   const heading = useMemo(() => ({ quats: new Float32Array(count * 4), ready: false }), [count]);
   // Pendant un glisser (rotation de la caméra), la souris bouge mais ne doit pas effrayer la nuée
   const dragging = useRef(false);
+  const pointerInside = useRef(false);
   useEffect(() => {
+    const dom = gl.domElement;
     const down = () => (dragging.current = true);
     const up = () => (dragging.current = false);
+    const enter = () => (pointerInside.current = true);
+    const leave = () => (pointerInside.current = false);
+    const move = () => (pointerInside.current = true);
     window.addEventListener('pointerdown', down);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
+    dom.addEventListener('pointerenter', enter);
+    dom.addEventListener('pointerleave', leave);
+    dom.addEventListener('pointermove', move, { passive: true });
     return () => {
       window.removeEventListener('pointerdown', down);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
+      dom.removeEventListener('pointerenter', enter);
+      dom.removeEventListener('pointerleave', leave);
+      dom.removeEventListener('pointermove', move);
     };
-  }, []);
+  }, [gl]);
   const travel = useRef(0); // avancée commune le long de la spirale (accélère avec la musique)
 
   useEffect(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
+    // Le noir des corbeaux est porté par le matériau (color = paper) ; les couleurs par oiseau ne font
+    // qu'une légère variation (multipliée par ce noir). Elles sont créées après la première compilation
+    // du shader : `material.needsUpdate` le recompile pour qu'il les prenne en compte.
     for (let i = 0; i < count; i += 1) {
-      palette.work.copy(palette.paper).lerp(palette.accent, ((i % 7) / 6) * 0.16);
+      palette.work.setRGB(1, 1, 1).lerp(palette.accent, ((i % 7) / 6) * 0.3);
       mesh.setColorAt(i, palette.work);
     }
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    material.needsUpdate = true;
     gl.shadowMap.needsUpdate = true;
-  }, [count, gl, palette]);
+  }, [count, gl, palette, material]);
 
   useEffect(
     () => () => {
@@ -330,29 +359,32 @@ uniform float uFlapAmp;`
 
     // Battement : plus ample et plus rapide sur les aigus et les temps forts
     shaderUniforms.uTime.value = reducedMotion ? time * 0.25 : time;
-    // ≈ 2 battements par seconde, comme une mouette ; un peu plus vif et ample avec la musique
+    // Battements lents, amples et puissants, comme un corbeau ; un peu plus vifs avec la musique
     // La phase est accumulée (vitesse × durée de l'image) : si la vitesse change avec la musique,
     // les ailes accélèrent en douceur au lieu de sauter d'une position à une autre
-    const flapSpeed = reducedMotion ? 4.0 : 13.0 + audio.highs * 4.0 + audio.mids * 1.5;
+    const flapSpeed = reducedMotion ? 4.0 : 11.0 + audio.highs * 4.0 + audio.mids * 1.5; // corbeau : battements lourds et puissants
     flapClock.current += delta * flapSpeed;
     shaderUniforms.uFlapClock.value = flapClock.current;
-    shaderUniforms.uFlapAmp.value = reducedMotion ? 0.3 : 0.7 + audio.highs * 0.15 + audio.beatPulse * 0.1;
+    shaderUniforms.uFlapAmp.value = reducedMotion ? 0.3 : 0.85 + audio.highs * 0.15 + audio.beatPulse * 0.1;
     const wingTime = shaderUniforms.uTime.value;
 
     const speed = (reducedMotion ? 0.2 : 1 + audio.mids * 0.6 + audio.beatPulse * 0.3) * sh.speed;
     travel.current += (delta * speed) / FLIGHT.loopSeconds;
     const radiusBoost = 1 + audio.bass * 0.18 + audio.beatPulse * 0.1;
 
-    // Survol : les pensées proches du curseur sont curieuses et s'en approchent doucement.
-    // On mesure la distance de chaque oiseau au rayon qui part de la caméra et passe sous la souris :
-    // ça marche sous tous les angles (vue à 360°). Quand le curseur s'immobilise, l'intérêt retombe
-    // en ~2 s et les oiseaux reprennent leur route.
+    // Survol : les oiseaux proches du curseur s'en écartent (répulsion 360° le long du rayon caméra → curseur).
     const h = hover.current;
-    if (dragging.current) h.presence = 0;
-    else if (Math.abs(state.pointer.x - h.x) + Math.abs(state.pointer.y - h.y) > 0.002) h.presence = 1;
+    if (dragging.current || !pointerInside.current) {
+      h.presence = Math.max(0, h.presence - delta * 6);
+    } else if (Math.abs(state.pointer.x - h.x) + Math.abs(state.pointer.y - h.y) > 0.0015) {
+      h.presence = 1;
+      h.lastMove = time;
+    } else {
+      // Garde une présence modérée même curseur immobile pour dévier les oiseaux qui passent dessus
+      h.presence = Math.max(0.55, h.presence - delta * 0.6);
+    }
     h.x = state.pointer.x;
     h.y = state.pointer.y;
-    h.presence = Math.max(0, h.presence - delta * 0.5);
     if (h.presence > 0) state.raycaster.setFromCamera(state.pointer, state.camera);
     const ray = state.raycaster.ray;
 
@@ -382,36 +414,49 @@ uniform float uFlapAmp;`
         if (fear[n] < 0.3 && alarm[n] < 0) alarm[n] = 0.08 + Math.random() * 0.18;
       }
     };
+    let scatterSum = 0; // somme des écarts des oiseaux hors du ruban (mesure de la dispersion)
     for (let i = 0; i < count; i += 1) {
       const s = (offset[i] + travel.current * pace[i]) % 1;
       // Même rythme battement / plané que dans le shader : l'oiseau prend un peu d'altitude
       // quand il bat des ailes et en perd en plané, en levant légèrement le bec en montée
-      const flap = THREE.MathUtils.smoothstep(Math.sin(wingTime * 0.45 + phase[i] * 2.3), -0.3, 0.5);
+      const flap = THREE.MathUtils.smoothstep(Math.sin(wingTime * 0.45 + phase[i] * 2.3), -0.6, 0.2);
       const climb = (flap - 0.5) * 0.12;
       spiralPoint(math.pos, s, lane[i], lift[i], wobble[i], time, radiusBoost);
       // Un point un peu plus loin sur la trajectoire donne la direction de vol
       spiralPoint(math.ahead, Math.min(s + 0.004, 0.9999), lane[i], lift[i], wobble[i], time + 0.05, radiusBoost);
 
-      // --- Attirance au survol : la pensée dévie vers le curseur, puis le ressort la ramène dans le ruban
+      // --- Répulsion au survol : l'oiseau s'écarte du curseur puis revient dans le ruban par ressort
       const i3 = i * 3;
       const bx = math.pos.x + disp[i3];
       const by = math.pos.y + disp[i3 + 1];
       const bz = math.pos.z + disp[i3 + 2];
-      if (h.presence > 0 && fear[i] < 0.35 && s > FLIGHT.birthSpan * 0.5 && s < 0.96) {
+      if (h.presence > 0.02 && s > FLIGHT.birthSpan * 0.4 && s < 0.96) {
         math.pos.set(bx, by, bz); // (variable temporaire, remise en place juste après)
         const d = ray.distanceToPoint(math.pos);
         if (d < FLIGHT.pointerRadius) {
           ray.closestPointToPoint(math.pos, math.dir);
-          const ax = math.dir.x - bx;
-          const ay = math.dir.y - by;
-          const az = math.dir.z - bz;
-          const al = Math.hypot(ax, ay, az) || 1;
-          // Plus fort à mi-distance, nul tout contre le curseur (pas d'agglutinement) et au bord de la zone
-          const pull =
-            THREE.MathUtils.smoothstep(d, 0.25, 0.8) * (1 - d / FLIGHT.pointerRadius) * h.presence * 4.5 * delta;
-          dvel[i3] += (ax / al) * pull;
-          dvel[i3 + 1] += (ay / al) * pull;
-          dvel[i3 + 2] += (az / al) * pull;
+          let awayX = bx - math.dir.x;
+          let awayY = by - math.dir.y;
+          let awayZ = bz - math.dir.z;
+          let al = Math.hypot(awayX, awayY, awayZ);
+          if (al < 0.05) {
+            awayX = bx - STATUE.x;
+            awayY = 0.6;
+            awayZ = bz - STATUE.z;
+            al = Math.hypot(awayX, awayY, awayZ) || 1;
+          }
+          const nx = awayX / al;
+          const ny = awayY / al;
+          const nz = awayZ / al;
+          const falloff = 1 - d / FLIGHT.pointerRadius;
+          const push = falloff * falloff * h.presence * 24 * delta;
+          dvel[i3] += nx * push;
+          dvel[i3 + 1] += (ny + 0.35) * push;
+          dvel[i3 + 2] += nz * push;
+          fear[i] = Math.max(fear[i], falloff * 0.85 * h.presence);
+          if (d < 0.9 && h.presence > 0.78 && fear[i] < 0.55) {
+            scare(i, nx, ny, nz, 0.72 * falloff);
+          }
         }
         spiralPoint(math.pos, s, lane[i], lift[i], wobble[i], time, radiusBoost);
       }
@@ -439,6 +484,7 @@ uniform float uFlapAmp;`
       disp[i3 + 1] += dvel[i3 + 1] * delta;
       disp[i3 + 2] += dvel[i3 + 2] * delta;
       fear[i] = Math.max(0, fear[i] - delta * 0.5);
+      scatterSum += Math.hypot(disp[i3], disp[i3 + 1], disp[i3 + 2]);
 
       // Vitesse le long de la spirale (pour orienter l'oiseau dans sa vraie direction de vol)
       const pathScale = (speed * pace[i]) / (0.004 * FLIGHT.loopSeconds);
@@ -493,6 +539,18 @@ uniform float uFlapAmp;`
         mesh.setColorAt(i, palette.work);
       }
     }
+
+    // --- Influence sur la statue : écarter activement la nuée lave l'encre ; dès qu'on arrête,
+    // les pensées noires reprennent le dessus et la statue redevient noire en INK.returnRate⁻¹ secondes.
+    // « Activement » = le curseur bouge (ou vient de bouger) au-dessus de la scène, ou un clic récent.
+    // Sans ça, un curseur immobile (qui dévie encore les oiseaux qui passent) gardait la statue blanche.
+    const scattering =
+      (!dragging.current && pointerInside.current && time - h.lastMove < 0.35) || pulse.strength > 0.3;
+    const scattered = Math.min(1, scatterSum / count / INK.scatterDistance);
+    const change = scattering
+      ? scattered * INK.cleanRate - (1 - scattered) * INK.returnRate
+      : -INK.returnRate;
+    clarityRef.current = THREE.MathUtils.clamp(clarityRef.current + change * delta, 0, 1);
 
     heading.ready = true;
     mesh.instanceMatrix.needsUpdate = true;

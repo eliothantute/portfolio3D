@@ -7,6 +7,8 @@ interface ProjectArtworkProps {
   isAlternate?: boolean;
   alt?: string;
   className?: string;
+  /** Point de cadrage de l'image (CSS object-position), ex. '70% 20%'. */
+  position?: string;
 }
 
 const BACKGROUNDS: Record<string, string> = {
@@ -19,6 +21,7 @@ const ProjectArtwork: React.FC<ProjectArtworkProps> = ({
   isAlternate = false,
   alt = '',
   className = '',
+  position,
 }) => {
   const image = isAlternate ? project.hoverImage ?? project.image : project.image;
 
@@ -30,6 +33,7 @@ const ProjectArtwork: React.FC<ProjectArtworkProps> = ({
         loading="lazy"
         decoding="async"
         draggable={false}
+        style={position ? { objectPosition: position } : undefined}
         className={`h-full w-full object-cover ${className}`}
       />
     );

@@ -1,0 +1,262 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
+import { Link } from 'react-router';
+import { ArrowUpRight } from 'lucide-react';
+import { Project } from '../types';
+import { prefetchPath } from '../routes/pageLoaders';
+import ProjectArtwork from './ProjectArtwork';
+import { DA_EASE } from './da';
+import { useHoverTextColor } from './ColorRow';
+import { CHOUQUETTE_IMAGES } from '../content/chouquetteImages';
+import disfocusPortrait from '../assets/images/disfocus/disfocus-portrait.jpg';
+import disfocusLive1 from '../assets/images/disfocus/disfocus-live-1.jpg';
+import disfocusLive2 from '../assets/images/disfocus/disfocus-live-2.jpg';
+import disfocusMockup from '../assets/images/disfocus/disfocus-mockup.jpg';
+
+interface ProjectCardGridProps {
+  projects: Project[];
+  onHoverItem?: (text: string) => void;
+  onLeaveItem?: () => void;
+}
+
+/**
+ * Mouvement de chaque miniature (classes définies dans index.css, section « Miniatures de la page Projets ») :
+ * - `wrap` : animation du cadre qui contient l'image (déplacement, zoom, rotation…) ;
+ * - `img` : classes ajoutées à l'image elle-même (recadrage, ou animation de recadrage) ;
+ * - `origin` : point vers lequel on zoome (en % de la carte) ;
+ * - `slides` : à la place de l'image, une boucle de photos en fondu (voir ThumbSlideshow).
+ * Les mouvements sont des animations CSS, sans JavaScript : le navigateur les calcule sur la carte graphique.
+ */
+type ThumbMotion = { wrap: string; img?: string; origin?: string; slides?: string[] };
+
+// Photos de la mosaïque de l'offre Food & Hôtellerie, en commençant par la 2e (le pain)
+// Disfocus : portrait, deux photos de concert (logo de la salle retiré au recadrage), puis la carte de visite
+const DISFOCUS_SLIDES = [disfocusPortrait, disfocusLive1, disfocusLive2, disfocusMockup];
+const CHOUQUETTE_SLIDES = [...CHOUQUETTE_IMAGES.slice(1), CHOUQUETTE_IMAGES[0]].map((img) => img.src);
+
+const FRAME = 'absolute inset-0 block';
+const MOTIONS: Record<string, ThumbMotion> = {
+  'atelier-berger': { wrap: `${FRAME} thumb-travel` },
+  // Carré plus grand que la carte (124 % = couvre rotation + pulsation sans jamais montrer les coins)
+  'le-7-5-club': { wrap: 'absolute left-1/2 top-1/2 block aspect-square w-[124%] thumb-spin' },
+  // Cadré tout en haut de la photo (la tête entière tient dans la carte), puis travelling dynamique
+  elora: { wrap: `${FRAME} thumb-travel`, img: 'object-[50%_0%]', origin: '50% 15%' },
+  'ping-paris': { wrap: `${FRAME} thumb-float` },
+  mindheart: { wrap: `${FRAME} thumb-breathe`, img: 'thumb-tilt' },
+  'qwerty-studio': { wrap: `${FRAME} thumb-breathe` },
+  'aum-paris': { wrap: `${FRAME} thumb-reveal`, img: 'object-[50%_35%]', origin: '50% 45%' },
+  disfocus: { wrap: FRAME, slides: DISFOCUS_SLIDES },
+  chouquette: { wrap: FRAME, slides: CHOUQUETTE_SLIDES },
+  'nari-os': { wrap: `${FRAME} thumb-breathe` }, // GIF animé + respiration douce
+  roadmap: { wrap: `${FRAME} thumb-levitate` },
+};
+// Projets ajoutés plus tard : un mouvement choisi selon leur position
+const FALLBACK = ['thumb-travel', 'thumb-float', 'thumb-breathe', 'thumb-dolly'];
+const motionFor = (id: string, index: number): ThumbMotion =>
+  MOTIONS[id] ?? { wrap: `${FRAME} ${FALLBACK[index % FALLBACK.length]}` };
+
+const SLIDE_EVERY = 2100; // ms entre deux photos
+
+/**
+ * Boucle de photos : toutes les ~3 s, la photo suivante apparaît en fondu par-dessus la précédente,
+ * pendant que chaque photo avance doucement (même dérive que la mosaïque Food & Hôtellerie).
+ * La boucle ne tourne que si la carte est à l'écran ; image fixe si l'utilisateur réduit les animations.
+ */
+const ThumbSlideshow: React.FC<{ slides: string[]; className?: string }> = ({ slides, className = '' }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { amount: 0.2 });
+  const reduced = useReducedMotion();
+  const [current, setCurrent] = useState(0);
+
+  useEffect(() => {
+    if (!inView || reduced) return;
+    const timer = window.setInterval(() => setCurrent((c) => (c + 1) % slides.length), SLIDE_EVERY);
+    return () => window.clearInterval(timer);
+  }, [inView, reduced, slides.length]);
+
+  return (
+    <span ref={ref} className="absolute inset-0 block">
+      {slides.map((src, i) => {
+        // On ne charge que la photo affichée et la suivante (les autres arrivent au fil de la boucle)
+        const near = i === current || i === (current + 1) % slides.length || i === (current - 1 + slides.length) % slides.length;
+        if (!near) return null;
+        return (
+          <img
+            key={src}
+            src={src}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            className={`thumb-slide-drift absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out ${
+              i === current ? 'opacity-100' : 'opacity-0'
+            } ${className}`}
+          />
+        );
+      })}
+    </span>
+  );
+};
+
+/**
+ * Carte projet : même style que les cartes du Labo (image 16/10, ligne d'infos, titre gras, flèche au survol).
+ * Au survol, l'image alternative du projet (`hoverImage`) apparaît en fondu.
+ */
+const ProjectCard: React.FC<{
+  project: Project;
+  index: number;
+  onHoverItem?: (text: string) => void;
+  onLeaveItem?: () => void;
+}> = ({ project, index, onHoverItem, onLeaveItem }) => {
+  const [active, setActive] = useState(false);
+  const frameRef = useRef<HTMLSpanElement>(null);
+  const reduced = useReducedMotion();
+  const titleColor = useHoverTextColor(); // nom du projet aux couleurs de l'arbre au survol
+  const metadata = project.role.filter(Boolean).slice(0, 2).join(' · ') || project.category;
+  const motionStyle = motionFor(project.id, index);
+  // Une carte en boucle de photos n'a pas besoin d'image de survol
+  const swap = active && Boolean(project.hoverImage) && !motionStyle.slides;
+
+  const handleCardPointerMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (reduced || !frameRef.current) return;
+    const rect = frameRef.current.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    frameRef.current.style.setProperty('--rx', `${((0.5 - ny) * 9).toFixed(2)}deg`);
+    frameRef.current.style.setProperty('--ry', `${((nx - 0.5) * 11).toFixed(2)}deg`);
+    frameRef.current.style.setProperty('--mx', `${(nx * 100).toFixed(1)}%`);
+    frameRef.current.style.setProperty('--my', `${(ny * 100).toFixed(1)}%`);
+  };
+
+  const resetCardTilt = () => {
+    if (!frameRef.current) return;
+    frameRef.current.style.setProperty('--rx', '0deg');
+    frameRef.current.style.setProperty('--ry', '0deg');
+  };
+
+  return (
+    <motion.li
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.65, delay: (index % 3) * 0.08, ease: DA_EASE }}
+      className="min-w-0"
+    >
+      <Link
+        to={`/projets/${project.id}`}
+        onPointerEnter={() => prefetchPath(`/projets/${project.id}`)}
+        onMouseMove={handleCardPointerMove}
+        onMouseEnter={() => {
+          setActive(true);
+          titleColor.start();
+          onHoverItem?.(project.title.toUpperCase());
+        }}
+        onMouseLeave={() => {
+          setActive(false);
+          resetCardTilt();
+          titleColor.stop();
+          onLeaveItem?.();
+        }}
+        onFocus={() => {
+          setActive(true);
+          titleColor.start();
+        }}
+        onBlur={() => {
+          setActive(false);
+          resetCardTilt();
+          titleColor.stop();
+        }}
+        className="group flex min-w-0 flex-col outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 focus-visible:ring-offset-paper"
+      >
+        <span
+          ref={frameRef}
+          style={{
+            transform: active && !reduced
+              ? 'perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.015)'
+              : 'perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)',
+          }}
+          className="relative block aspect-[16/10] w-full overflow-hidden rounded-[4px] bg-ink/10 transition-transform duration-300 ease-out will-change-transform"
+        >
+          <motion.span
+            aria-hidden="true"
+            animate={{ opacity: swap ? 0 : 1 }}
+            transition={{ duration: 0.45, ease: DA_EASE }}
+            className="absolute inset-0 block"
+          >
+            <span
+              className={`thumb-motion ${motionStyle.wrap}`}
+              style={motionStyle.origin ? { transformOrigin: motionStyle.origin } : undefined}
+            >
+              {motionStyle.slides ? (
+                <ThumbSlideshow slides={motionStyle.slides} />
+              ) : (
+                <ProjectArtwork
+                  project={project}
+                  mode="card"
+                  className={`transition-transform duration-700 ease-out group-hover:scale-[1.06] ${motionStyle.img ?? ''}`}
+                />
+              )}
+            </span>
+          </motion.span>
+          {project.hoverImage && (
+            <motion.span
+              aria-hidden="true"
+              animate={{ opacity: swap ? 1 : 0 }}
+              transition={{ duration: 0.55, ease: DA_EASE }}
+              className="absolute inset-0 block"
+            >
+              <ProjectArtwork
+                project={project}
+                mode="card"
+                isAlternate
+                className="transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+              />
+            </motion.span>
+          )}
+          {/* Reflet speculaire qui suit le curseur au survol */}
+          <span
+            aria-hidden="true"
+            style={{
+              background:
+                'radial-gradient(circle 220px at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.22), transparent 68%)',
+            }}
+            className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+          />
+        </span>
+        <span className="mt-4 truncate font-mono text-[9px] uppercase leading-relaxed tracking-[0.2em] text-ink/50 sm:text-[10px]">
+          {String(index + 1).padStart(2, '0')} · {metadata}
+        </span>
+        <span
+          style={titleColor.style}
+          className="mt-2 flex items-center justify-between gap-3 font-space-mono text-xl font-bold uppercase leading-none tracking-[-0.02em] text-ink transition-colors duration-500 ease-out sm:text-2xl"
+        >
+          <span className="min-w-0 truncate">{project.title}</span>
+          <ArrowUpRight
+            className="h-5 w-5 shrink-0 transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1"
+            aria-hidden="true"
+          />
+        </span>
+      </Link>
+    </motion.li>
+  );
+};
+
+/** Grille de projets : les cartes du Labo (même style), 1 colonne sur mobile, 2 sur tablette, 3 sur desktop. */
+export const ProjectCardGrid: React.FC<ProjectCardGridProps> = ({ projects, onHoverItem, onLeaveItem }) => {
+  if (projects.length === 0) return null;
+
+  return (
+    <ul className="grid grid-cols-1 gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 sm:gap-y-14">
+      {projects.map((project, i) => (
+        <ProjectCard
+          key={project.id}
+          project={project}
+          index={i}
+          onHoverItem={onHoverItem}
+          onLeaveItem={onLeaveItem}
+        />
+      ))}
+    </ul>
+  );
+};
