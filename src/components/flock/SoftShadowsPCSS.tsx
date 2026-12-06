@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import * as THREE from 'three';
 
 /**
- * Ombres « réalistes » (PCSS : Percentage-Closer Soft Shadows) pour la Murmuration.
+ * Ombres « réalistes » (PCSS : Percentage-Closer Soft Shadows) pour Whispers.
  *
  * Dans la réalité, la lumière vient d'une surface (le puits de lumière), pas d'un point : une ombre est nette
  * là où l'objet touche la surface, puis de plus en plus floue et pâle quand l'objet s'en éloigne (la pénombre).

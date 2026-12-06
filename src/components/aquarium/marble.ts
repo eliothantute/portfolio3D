@@ -65,7 +65,7 @@ totalEmissiveRadiance += diffuseColor.rgb * ${FINISH.selfLight.toFixed(2)};`
 };
 
 /**
- * Le même marbre, hors de l'eau (statue de la Murmuration) : injectMarble a besoin de trois choses
+ * Le même marbre, hors de l'eau (statue de Whispers) : injectMarble a besoin de trois choses
  * que fournit d'habitude injectWater — la position du point (vWaterWorld), l'horloge (uWaterTime)
  * et le faisceau de lumière (haloAmount). On les déclare ici, sans eau : plein éclairage partout.
  */

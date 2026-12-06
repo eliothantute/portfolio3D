@@ -25,7 +25,7 @@ const LABELS = {
     back: 'Back to Lab',
     credits: ['“Thinker Rodin” by', '“Origami Seagull” by'],
     canvas:
-      'Interactive 3D experiment: a murmuration of origami birds flying around a marble statue, reacting to cursor.',
+      'Interactive 3D experiment: a flock of origami birds flying around a marble statue, reacting to cursor.',
   },
 } as const;
 

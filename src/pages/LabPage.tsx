@@ -38,7 +38,7 @@ export const LabPage: React.FC<{ lang: Language }> = ({ lang }) => {
           </Suspense>
         </ErrorBoundary>
       </ClientOnly>
-      {/* Retour discret au Labo (même bouton que sur la page Murmuration) */}
+      {/* Retour discret au Labo (même bouton que sur la page Whispers) */}
       <Link
         to="/labo"
         className="fixed left-5 top-20 z-30 inline-flex min-h-10 items-center gap-2 rounded-full bg-white/75 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-800 shadow-xs backdrop-blur transition-colors hover:bg-white sm:top-24"

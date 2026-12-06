@@ -5,7 +5,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { CAROUSEL_ITEM, CAROUSEL_TRACK, CarouselControls, useCarousel } from './Carousel';
 import { Language } from '../types';
 import { ALL_VIDEOS, filmPoster } from './VideoSections';
-import { KatanaText } from './KatanaText';
+import { InteractiveTitle } from './InteractiveTitle';
 import { DA_CONTAINER, DA_EASE, PageIntro } from './da';
 
 const TEXT = {
@@ -21,7 +21,7 @@ const TEXT = {
       meta: ['3D temps réel', 'React Three Fiber', 'GLSL', 'Simulation d’ondes GPU'],
     },
     flock: {
-      title: 'Murmuration',
+      title: 'Whispers',
       meta: ['InstancedMesh', 'Boids', 'GLSL', 'Audio-réactif'],
     },
     film: ['Film', 'Musique', 'Visuels 3D'],
@@ -39,7 +39,7 @@ const TEXT = {
       meta: ['Real-time 3D', 'React Three Fiber', 'GLSL', 'GPU wave simulation'],
     },
     flock: {
-      title: 'Murmuration',
+      title: 'Whispers',
       meta: ['InstancedMesh', 'Boids', 'GLSL', 'Audio-reactive'],
     },
     film: ['Film', 'Music', '3D visuals'],
@@ -114,7 +114,7 @@ export const LabSection: React.FC<{ lang: Language; num: string }> = ({ lang, nu
           num={num}
           label={t.label}
           aside={`${cards.length} ${lang === 'fr' ? 'expériences' : 'experiments'}`}
-          title={<KatanaText text={t.title} />}
+          title={<InteractiveTitle text={t.title} />}
           lead={t.lead}
         />
 

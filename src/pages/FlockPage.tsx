@@ -7,14 +7,14 @@ const FlockScene = lazy(() => import('../components/flock/FlockScene'));
 
 const TEXT = {
   fr: {
-    title: 'Murmuration — Nuée audio-réactive',
+    title: 'Whispers — Pensées noires',
     intro:
       'Scène 3D interactive : une nuée d’oiseaux en origami vole autour d’une statue en marbre et réagit au spectre audio et au curseur.',
   },
   en: {
-    title: 'Murmuration — Audio-reactive flock',
+    title: 'Whispers — Dark thoughts',
     intro:
-      'Interactive 3D scene: a murmuration of origami birds flying around a marble statue, reacting to audio frequencies and cursor.',
+      'Interactive 3D scene: a flock of origami birds flying around a marble statue, reacting to audio frequencies and cursor.',
   },
 } as const;
 

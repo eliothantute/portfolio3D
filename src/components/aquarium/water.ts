@@ -39,7 +39,7 @@ export const waterUniforms = {
   uHaloLength: { value: HALO.length },
 };
 
-/** Motif des caustiques (lignes lumineuses de l'eau), partagé avec la statue de la Murmuration. */
+/** Motif des caustiques (lignes lumineuses de l'eau), partagé avec la statue de Whispers. */
 export const CAUSTIC_GLSL = `
 // Une couche de lignes lumineuses : des ondes sinusoïdales déformées, dont on garde les zéros
 float causticLayer(vec2 p, float t) {

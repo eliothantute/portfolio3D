@@ -55,7 +55,7 @@ export const PAGES: PageMeta[] = [
   },
   {
     path: '/lab/flock',
-    title: 'Lab — Murmuration 3D audio-réactive — Eliot Hantute',
+    title: 'Lab — Whispers, 3D interactive — Eliot Hantute',
     description:
       'Expérimentation React Three Fiber : une nuée d’oiseaux en origami (InstancedMesh + GLSL + Boids) qui vole autour d’une statue et réagit à la musique.',
   },

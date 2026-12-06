@@ -1,4 +1,4 @@
-// Réglages partagés de la scène « Murmuration » (page /lab/flock).
+// Réglages partagés de la scène « Whispers » (page /lab/flock).
 // Toutes les distances sont en unités Three.js ; la statue est centrée sur l'origine.
 
 // Une seule teinte froide pour toute la scène : murs, sol, socle, statue et papier partent du même
