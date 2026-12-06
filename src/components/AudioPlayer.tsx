@@ -249,7 +249,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     }
   }, [isMuted]);
 
-  // Si le navigateur bloque l'autoplay sonore à l'arrivée, la lecture démarre dès la première interaction sur la page.
+  // La lecture est tentée dès l'arrivée (autoplay). Si le navigateur la bloque (règle des navigateurs :
+  // pas de son avant une interaction), elle démarre dès la première interaction sur la page.
   useEffect(() => {
     if (isPlaying || userPausedRef.current) return;
 
@@ -267,11 +268,15 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       }
     };
 
-    window.addEventListener('pointerdown', unlockPlayback, { capture: true, passive: true });
-    window.addEventListener('keydown', unlockPlayback, { capture: true });
+    // Seuls certains gestes autorisent le son aux yeux du navigateur (« activation utilisateur ») :
+    // - souris : pointerdown / click ; clavier : keydown ;
+    // - tactile : le geste n'est validé qu'au moment où le doigt se lève (pointerup / touchend),
+    //   pas au toucher (pointerdown) : sans ces deux-là, la musique ne démarrait jamais sur mobile.
+    // Le défilement (molette, swipe) n'en fait pas partie : aucun site ne peut lancer le son au scroll.
+    const events = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
+    events.forEach((name) => window.addEventListener(name, unlockPlayback, { capture: true, passive: true }));
     return () => {
-      window.removeEventListener('pointerdown', unlockPlayback, { capture: true });
-      window.removeEventListener('keydown', unlockPlayback, { capture: true });
+      events.forEach((name) => window.removeEventListener(name, unlockPlayback, { capture: true }));
     };
   }, [isPlaying]);
 
