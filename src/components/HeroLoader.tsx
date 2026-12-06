@@ -6,8 +6,10 @@ import { Language } from '../types';
  *
  * Déroulé :
  * 1. le cercle se remplit progressivement jusqu'à ce que la page soit chargée (au moins MIN_DURATION) ;
- * 2. le cercle s'efface tandis qu'une ligne d'horizon s'étire sur toute la largeur ;
- * 3. l'écran blanc s'ouvre en deux à partir de cette ligne et révèle le hero.
+ * 2. « Entrer » apparaît sous le cercle : le clic ouvre le site ET lance la musique. Les navigateurs
+ *    interdisent le son sans geste du visiteur ; ce clic est ce geste (AudioPlayer l'écoute sur toute la page) ;
+ * 3. le cercle s'efface tandis qu'une ligne d'horizon s'étire sur toute la largeur ;
+ * 4. l'écran blanc s'ouvre en deux à partir de cette ligne et révèle le hero.
  *
  * Il ne s'affiche qu'une fois par visite : en revenant à l'accueil depuis une autre page, le hero apparaît directement.
  * Sans JavaScript, une animation CSS le retire seule au bout de quelques secondes (voir .hero-loader dans index.css).
@@ -22,6 +24,8 @@ const MAX_WAIT = 6000; // ms : on n'attend jamais plus longtemps la fin du charg
 const STRETCH = 650; // ms : ouverture de la ligne d'horizon avant la séparation
 const OPEN = 1100; // ms : ouverture de l'écran
 
+const ENTER = { fr: 'Entrer', en: 'Enter' } as const;
+
 const STATES = {
   fr: ['calibrage', 'initialisation', 'respiration', 'mise au point'],
   en: ['calibrating', 'initializing', 'breathing', 'focusing'],
@@ -30,12 +34,12 @@ const STATES = {
 // Avance « organique » : rapide au début, puis de plus en plus lente (ne dépasse jamais 0,92 tant qu'on attend)
 const easeWait = (t: number) => 0.92 * (1 - Math.pow(1 - Math.min(1, t), 2.4));
 
-type Phase = 'loading' | 'stretch' | 'open';
+type Phase = 'loading' | 'ready' | 'stretch' | 'open';
 
 const fadeCircle = (phase: Phase): React.CSSProperties => ({
-  opacity: phase === 'loading' ? 1 : 0,
-  transform: phase === 'loading' ? 'scale(1)' : 'scale(1.06)',
-  filter: phase === 'loading' ? 'none' : 'blur(6px)',
+  opacity: phase === 'loading' || phase === 'ready' ? 1 : 0,
+  transform: phase === 'loading' || phase === 'ready' ? 'scale(1)' : 'scale(1.06)',
+  filter: phase === 'loading' || phase === 'ready' ? 'none' : 'blur(6px)',
   transition: 'opacity 450ms ease-out, transform 450ms ease-out, filter 450ms ease-out',
 });
 
@@ -50,6 +54,13 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
   const callbacks = useRef({ onReveal, onDone });
   callbacks.current = { onReveal, onDone };
   const states = STATES[lang === 'fr' ? 'fr' : 'en'];
+  // Une fois le JavaScript actif, on coupe la sécurité CSS qui masque l'écran au bout de 7 s
+  // (elle ne sert que sans JavaScript) : sinon elle cacherait le bouton « Entrer » avant le clic
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+  const enterRef = useRef<HTMLButtonElement>(null);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
   // Ligne d'état : un mot toutes les 0,9 s
   useEffect(() => {
@@ -67,7 +78,6 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
 
     let raf = 0;
     let finishing = 0; // moment où la page est prête et la durée minimale écoulée
-    const timers: number[] = [];
 
     const tick = (now: number) => {
       const elapsed = now - start;
@@ -86,24 +96,35 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
         return;
       }
       setProgress(1);
-      alreadyShown = true;
-      setPhase('stretch');
-      timers.push(
-        window.setTimeout(() => {
-          setPhase('open');
-          callbacks.current.onReveal(); // le texte du hero commence à apparaître pendant l'ouverture
-        }, reduced ? 0 : STRETCH),
-        window.setTimeout(() => callbacks.current.onDone(), reduced ? 0 : STRETCH + OPEN)
-      );
+      setPhase('ready'); // on attend le clic sur « Entrer »
     };
     raf = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(raf);
-      timers.forEach((t) => window.clearTimeout(t));
       window.removeEventListener('load', onLoad);
     };
   }, []);
+
+  // Le bouton reçoit le focus : la touche Entrée suffit aussi pour entrer
+  useEffect(() => {
+    if (phase === 'ready') enterRef.current?.focus({ preventScroll: true });
+  }, [phase]);
+
+  /** Clic sur « Entrer » : la musique démarre (geste capté par AudioPlayer) et l'écran s'ouvre. */
+  const enter = () => {
+    if (phase !== 'ready') return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    alreadyShown = true;
+    setPhase('stretch');
+    timers.current.push(
+      window.setTimeout(() => {
+        setPhase('open');
+        callbacks.current.onReveal(); // le texte du hero commence à apparaître pendant l'ouverture
+      }, reduced ? 0 : STRETCH),
+      window.setTimeout(() => callbacks.current.onDone(), reduced ? 0 : STRETCH + OPEN)
+    );
+  };
 
   const pct = Math.round(progress * 100);
   const opening = phase === 'open';
@@ -117,8 +138,9 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
   return (
     <div
       className="hero-loader fixed inset-0 z-[200] select-none"
-      role="progressbar"
-      aria-label={lang === 'fr' ? 'Chargement' : 'Loading'}
+      style={hydrated ? { animation: 'none' } : undefined}
+      role={phase === 'loading' ? 'progressbar' : undefined}
+      aria-label={phase === 'loading' ? (lang === 'fr' ? 'Chargement' : 'Loading') : undefined}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
@@ -145,10 +167,26 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
       >
         <FuturisticCircle progress={progress} pct={pct} />
         <p className="mt-5 h-4 pl-[0.3em] font-mono text-[9px] lowercase tracking-[0.3em] text-zinc-400 sm:text-[10px]">
-          <span key={stateIndex} className="hero-loader-word inline-block">
-            {states[stateIndex]}
-          </span>
+          {phase === 'loading' && (
+            <span key={stateIndex} className="hero-loader-word inline-block">
+              {states[stateIndex]}
+            </span>
+          )}
         </p>
+      </div>
+
+      {/* « Entrer » : apparaît sous le cercle une fois le chargement terminé */}
+      <div className="absolute inset-x-0 top-1/2 flex translate-y-[6.5rem] justify-center sm:translate-y-[7rem]">
+        {phase === 'ready' && (
+          <button
+            ref={enterRef}
+            type="button"
+            onClick={enter}
+            className="hero-loader-word min-h-11 px-6 py-3 pl-[calc(1.5rem+0.35em)] font-mono text-[10px] uppercase tracking-[0.35em] text-zinc-950 transition-opacity duration-300 hover:opacity-60 sm:text-[11px]"
+          >
+            {ENTER[lang === 'fr' ? 'fr' : 'en']}
+          </button>
+        )}
       </div>
     </div>
   );
