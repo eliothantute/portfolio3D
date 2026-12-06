@@ -23,7 +23,7 @@ for (const { path } of PAGES) {
 
 // Anciennes adresses renommées : une petite page statique qui redirige aussitôt (fonctionne sur
 // n'importe quel hébergeur, sans configuration serveur) et indique la nouvelle adresse aux moteurs.
-const REDIRECTS = { '/lab/flock': '/lab/whispers' };
+const REDIRECTS = { '/lab': '/lab/aquarium', '/lab/flock': '/lab/whispers' };
 for (const [from, to] of Object.entries(REDIRECTS)) {
   const file = join(dist, from.slice(1), 'index.html');
   mkdirSync(dirname(file), { recursive: true });

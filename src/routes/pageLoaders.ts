@@ -19,7 +19,7 @@ export const prefetchPath = (to: string) => {
       ? loadHome
       : SECTION_PATHS.includes(path)
         ? loadSections
-        : path === '/lab'
+        : path === '/lab/aquarium'
           ? loadLab
           : path === '/lab/whispers'
             ? loadFlock

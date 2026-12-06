@@ -48,7 +48,7 @@ export const PAGES: PageMeta[] = [
   },
   ...OFFRES.map((o) => ({ path: `/${o.slug}`, title: o.seoTitle, description: o.seoDescription })),
   {
-    path: '/lab',
+    path: '/lab/aquarium',
     title: 'Lab — Aquarium 3D interactif — Eliot Hantute',
     description:
       'Expérimentation React Three Fiber : un buste en marbre dans un aquarium, des poissons qui prennent la couleur des billes qu’ils attrapent.',

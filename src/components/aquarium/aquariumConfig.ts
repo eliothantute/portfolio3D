@@ -1,4 +1,4 @@
-// Réglages partagés de la scène « Aquarium » (page /lab).
+// Réglages partagés de la scène « Aquarium » (page /lab/aquarium).
 // Toutes les distances sont en unités Three.js ; l'aquarium est centré sur l'origine.
 
 export const TANK = {

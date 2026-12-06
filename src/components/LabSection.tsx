@@ -94,9 +94,9 @@ export const LabSection: React.FC<{ lang: Language; num: string }> = ({ lang, nu
   const carousel = useCarousel();
   const t = TEXT[lang === 'fr' ? 'fr' : 'en'];
 
-  // Une carte par expérimentation : l'aquarium (/lab), Whispers (/lab/whispers), puis chaque film (/lab/:id)
+  // Une carte par expérimentation : l'aquarium (/lab/aquarium), Whispers (/lab/whispers), puis chaque film (/lab/:id)
   const cards: Card[] = [
-    { href: '/lab', title: t.aquarium.title, image: '/images/lab/aquarium.webp', meta: t.aquarium.meta, live: true },
+    { href: '/lab/aquarium', title: t.aquarium.title, image: '/images/lab/aquarium.webp', meta: t.aquarium.meta, live: true },
     { href: '/lab/whispers', title: t.flock.title, image: '/images/lab/whispers.jpg', meta: t.flock.meta, live: true },
     ...ALL_VIDEOS.map((v) => ({
       href: `/lab/${v.id}`,

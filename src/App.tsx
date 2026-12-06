@@ -255,7 +255,9 @@ export default function App() {
             <Route path="/portrait" element={<PortraitPage {...sectionProps} />} />
             <Route path="/contact" element={<ContactPage {...sectionProps} />} />
             <Route path="/projets/:id" element={<ProjetRoute />} />
-            <Route path="/lab" element={<LabPage lang={lang} />} />
+            <Route path="/lab/aquarium" element={<LabPage lang={lang} />} />
+            {/* Ancienne adresse de l'aquarium : les liens déjà partagés restent valides */}
+            <Route path="/lab" element={<Navigate to="/lab/aquarium" replace />} />
             <Route path="/lab/whispers" element={<FlockPage lang={lang} analyserRef={analyserRef} />} />
             {/* Ancienne adresse (avant le renommage en Whispers) : les liens déjà partagés restent valides */}
             <Route path="/lab/flock" element={<Navigate to="/lab/whispers" replace />} />
