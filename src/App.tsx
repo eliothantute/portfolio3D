@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Route, Routes, useLocation } from 'react-router';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { MotionConfig, motion } from 'framer-motion';
 import { loadExperiment, loadFlock, loadHome, loadLab, loadSections } from './routes/pageLoaders';
 import { DA_EASE } from './components/da';
@@ -256,7 +256,9 @@ export default function App() {
             <Route path="/contact" element={<ContactPage {...sectionProps} />} />
             <Route path="/projets/:id" element={<ProjetRoute />} />
             <Route path="/lab" element={<LabPage lang={lang} />} />
-            <Route path="/lab/flock" element={<FlockPage lang={lang} analyserRef={analyserRef} />} />
+            <Route path="/lab/whispers" element={<FlockPage lang={lang} analyserRef={analyserRef} />} />
+            {/* Ancienne adresse (avant le renommage en Whispers) : les liens déjà partagés restent valides */}
+            <Route path="/lab/flock" element={<Navigate to="/lab/whispers" replace />} />
             <Route path="/lab/:id" element={<ExperimentRoute lang={lang} />} />
           </Routes>
         </Suspense>

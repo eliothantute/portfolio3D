@@ -21,6 +21,23 @@ for (const { path } of PAGES) {
   console.log(`prerendered ${path} (${(page.length / 1024).toFixed(0)} kB)`);
 }
 
+// Anciennes adresses renommées : une petite page statique qui redirige aussitôt (fonctionne sur
+// n'importe quel hébergeur, sans configuration serveur) et indique la nouvelle adresse aux moteurs.
+const REDIRECTS = { '/lab/flock': '/lab/whispers' };
+for (const [from, to] of Object.entries(REDIRECTS)) {
+  const file = join(dist, from.slice(1), 'index.html');
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(
+    file,
+    `<!doctype html><meta charset="utf-8"><title>Redirection</title>` +
+      `<link rel="canonical" href="${SITE_URL}${to}"><meta name="robots" content="noindex">` +
+      `<meta http-equiv="refresh" content="0; url=${to}">` +
+      `<script>location.replace(${JSON.stringify(to)} + location.search + location.hash)</script>` +
+      `<a href="${to}">${SITE_URL}${to}</a>\n`
+  );
+  console.log(`redirect ${from} -> ${to}`);
+}
+
 const today = new Date().toISOString().slice(0, 10);
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

@@ -21,7 +21,7 @@ export const prefetchPath = (to: string) => {
         ? loadSections
         : path === '/lab'
           ? loadLab
-          : path === '/lab/flock'
+          : path === '/lab/whispers'
             ? loadFlock
             : path.startsWith('/lab/')
               ? loadExperiment

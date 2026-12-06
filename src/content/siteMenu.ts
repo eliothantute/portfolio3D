@@ -47,7 +47,7 @@ export const buildMenu = (lang: Language, projects: Project[]): MenuSection[] =>
       label: l.labo,
       children: [
         { to: '/lab', label: l.aquarium },
-        { to: '/lab/flock', label: 'Whispers' },
+        { to: '/lab/whispers', label: 'Whispers' },
         ...ALL_VIDEOS.map((v) => ({ to: `/lab/${v.id}`, label: v.title })),
       ],
     },

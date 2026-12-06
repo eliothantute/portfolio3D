@@ -54,7 +54,7 @@ export const PAGES: PageMeta[] = [
       'Expérimentation React Three Fiber : un buste en marbre dans un aquarium, des poissons qui prennent la couleur des billes qu’ils attrapent.',
   },
   {
-    path: '/lab/flock',
+    path: '/lab/whispers',
     title: 'Lab — Whispers, 3D interactive — Eliot Hantute',
     description:
       'Expérimentation React Three Fiber : une nuée d’oiseaux en origami (InstancedMesh + GLSL + Boids) qui vole autour d’une statue et réagit à la musique.',
