@@ -4,11 +4,15 @@ import { useCallback, useEffect, useRef } from 'react';
  * Entailles au survol : le texte ne bouge pas, mais le curseur laisse de fines coupures à travers les lettres,
  * comme des coups de lame, qui se referment doucement.
  *
- * Technique : un MASQUE CSS (mask-image). C'est une image qui dit au navigateur quelles parties de l'élément
- * afficher (opaque = visible, transparent = caché). On dessine, en SVG, un rectangle plein percé de fines
- * fentes en forme de lentille (pointues aux deux bouts) : à travers ces fentes, on voit ce qu'il y a derrière
- * le texte (le fond, l'arbre). Le masque est redessiné à chaque image tant qu'une entaille est ouverte,
- * directement sur l'élément (sans re-rendu React).
+ * Technique : un DÉCOUPAGE CSS (clip-path: path(...)). C'est une forme qui dit au navigateur quelle partie
+ * de l'élément afficher. On trace un grand rectangle percé de fines fentes en forme de lentille (pointues aux
+ * deux bouts) ; la règle « evenodd » transforme chaque fente en trou : à travers, on voit ce qu'il y a
+ * derrière le texte (le fond, l'arbre). La forme est redessinée à chaque image tant qu'une entaille est
+ * ouverte, directement sur l'élément (sans re-rendu React).
+ *
+ * Pourquoi pas un masque (mask-image) ? Un masque est une IMAGE : à chaque nouvelle image, le navigateur
+ * doit la décoder, et pendant ce temps il considère le masque transparent… donc le texte disparaissait
+ * au survol. Un clip-path est une forme géométrique, appliquée immédiatement.
  */
 
 type Cut = { ax: number; ay: number; bx: number; by: number; born: number };
@@ -43,8 +47,7 @@ export const useLetterCuts = (targetRef: React.RefObject<HTMLElement | null>) =>
     const now = performance.now();
     cuts.current = cuts.current.filter((c) => now - c.born < LIFE);
     if (cuts.current.length === 0) {
-      el.style.removeProperty('mask-image');
-      el.style.removeProperty('-webkit-mask-image');
+      el.style.removeProperty('clip-path');
       return;
     }
     const w = el.offsetWidth;
@@ -56,18 +59,10 @@ export const useLetterCuts = (targetRef: React.RefObject<HTMLElement | null>) =>
       const open = t < OPEN ? ease(t / OPEN) : t > 1 - HEAL ? 1 - ease((t - (1 - HEAL)) / HEAL) : 1;
       if (open > 0.01) holes += lensPath(c, maxWidth * open);
     }
-    // Masque : blanc = texte visible, noir = fentes. (Un <mask> SVG gère proprement les fentes qui se croisent.)
-    const svg =
-      `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>` +
-      `<defs><mask id='m'><rect width='${w}' height='${h}' fill='white'/><path d='${holes}' fill='black'/></mask></defs>` +
-      `<rect width='${w}' height='${h}' fill='black' mask='url(#m)'/></svg>`;
-    const url = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
-    el.style.setProperty('-webkit-mask-image', url);
-    el.style.setProperty('mask-image', url);
-    el.style.setProperty('-webkit-mask-size', '100% 100%');
-    el.style.setProperty('mask-size', '100% 100%');
-    el.style.setProperty('-webkit-mask-repeat', 'no-repeat');
-    el.style.setProperty('mask-repeat', 'no-repeat');
+    // Grand rectangle (il déborde de l'élément pour ne jamais rogner les lettres) + fentes = trous (evenodd)
+    const pad = h;
+    const frameRect = `M${-pad} ${-pad} H${w + pad} V${h + pad} H${-pad} Z`;
+    el.style.setProperty('clip-path', `path(evenodd, '${frameRect} ${holes}')`);
     frame.current = requestAnimationFrame(render);
   }, [targetRef]);
 
