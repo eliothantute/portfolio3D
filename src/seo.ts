@@ -4,7 +4,8 @@ import { projectsData } from './data/projects';
 import { ALL_VIDEOS } from './components/VideoSections';
 
 export const SITE_URL = 'https://eliotlab.fr';
-export const DEFAULT_OG_IMAGE = '/og-image.jpg';
+// Nouveau nom à chaque changement d'image : les réseaux (WhatsApp, LinkedIn…) gardent l'ancienne en cache par adresse
+export const DEFAULT_OG_IMAGE = '/og-image-tree.jpg';
 
 export interface PageMeta {
   path: string;
