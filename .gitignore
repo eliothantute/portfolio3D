@@ -11,3 +11,6 @@ coverage/
 hero_perfect.png
 pub_generator.py
 dist-ssr/
+
+# Fichiers sources ZBrush (trop lourds pour GitHub, > 100 Mo)
+*.ZTL
