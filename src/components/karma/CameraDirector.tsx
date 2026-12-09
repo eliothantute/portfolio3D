@@ -134,8 +134,12 @@ export const CameraCycle: React.FC<{ enabled: boolean; baseDistance: number }> =
   }, [controls]);
 
   useFrame(() => {
-    if (!enabled) return;
     const now = performance.now() / 1000;
+    if (!enabled) {
+      // En pause (lecture d'une étoile…) : à la reprise, on laisse d'abord un plan entier
+      viewStart.current = now;
+      return;
+    }
     if (userActive.current || now - lastUser.current < IDLE_BEFORE_RESUME) {
       viewStart.current = now;
       return;
@@ -154,6 +158,56 @@ export const CameraCycle: React.FC<{ enabled: boolean; baseDistance: number }> =
     camera.position.setFromSpherical(s);
     camera.lookAt(0, 0, 0);
     (controls as unknown as ControlsLike | null)?.update?.();
+  });
+
+  return null;
+};
+
+/**
+ * Voyage vers une étoile : la caméra s'approche d'elle (en restant du côté extérieur, la structure
+ * derrière) et la regarde, l'étoile dans le haut de l'écran pour laisser la place à ses mots.
+ * Quand `focus` redevient null, elle revient à la vue principale, puis prévient (`onReturned`).
+ */
+export const FocusCamera: React.FC<{ focus: THREE.Vector3 | null; home: number; onReturned: () => void }> = ({
+  focus,
+  home,
+  onReturned,
+}) => {
+  const { camera, controls } = useThree();
+  const camGoal = useRef(new THREE.Vector3());
+  const targetGoal = useRef(new THREE.Vector3());
+  const mode = useRef<'idle' | 'going' | 'returning'>('idle');
+
+  React.useEffect(() => {
+    if (focus) {
+      const out = focus.clone().normalize();
+      const up = new THREE.Vector3(0, 1, 0);
+      const side = up.clone().cross(out).normalize();
+      // Un peu au-delà de l'étoile, légèrement de côté et au-dessus : on la voit avec la structure derrière
+      camGoal.current.copy(focus).addScaledVector(out, 4.2).addScaledVector(side, 0.5).addScaledVector(up, 1.1);
+      // On vise un peu sous l'étoile : elle apparaît dans le haut de l'écran
+      targetGoal.current.copy(focus).addScaledVector(up, -0.9);
+      mode.current = 'going';
+    } else if (mode.current !== 'idle') {
+      targetGoal.current.set(0, 0, 0);
+      camGoal.current.copy(camera.position).setLength(home);
+      mode.current = 'returning';
+    }
+  }, [focus, home, camera]);
+
+  useFrame((_, rawDelta) => {
+    if (mode.current === 'idle') return;
+    const c = controls as unknown as { target: THREE.Vector3 } | null;
+    if (!c) return;
+    const k = 1 - Math.exp(-Math.min(rawDelta, 1 / 20) * 1.8);
+    camera.position.lerp(camGoal.current, k);
+    c.target.lerp(targetGoal.current, k);
+    camera.lookAt(c.target);
+    if (mode.current === 'returning' && c.target.length() < 0.02 && camera.position.distanceTo(camGoal.current) < 0.05) {
+      c.target.set(0, 0, 0);
+      mode.current = 'idle';
+      onReturned();
+    }
   });
 
   return null;

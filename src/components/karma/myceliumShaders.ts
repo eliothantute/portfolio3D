@@ -108,14 +108,20 @@ void main() {
   float breathe = 0.75 + 0.25 * sin(uTime * 0.45 - root * 0.9);
   float stream = plasmaStream(root, age);
 
-  vec3 col = ownerColor(aOwner);
+  // Chaque ramification a sa propre intensité : certaines brillent, d'autres restent dans la pénombre
+  // (bruit lent dans l'espace : les segments voisins partagent la même lumière, qui dérive doucement)
+  float region = snoise(aFrom * 0.32 + vec3(aOwner * 3.7, 0.0, uTime * 0.015));
+  float tone = smoothstep(-0.55, 0.75, region);
+  float intensity = mix(0.22, 1.7, tone * tone);
+
+  vec3 col = ownerColor(aOwner) * mix(0.65, 1.3, tone);
   col = mix(col, uLight * 1.8, clamp(fresh * 1.2 + lit * 0.5, 0.0, 1.0));
   col = mix(col, uDim * 2.0, clamp(deep, 0.0, 1.0) * 0.5);
   col += uLight * (pulse * 1.6 + stream * 1.3);
   vColor = col;
 
   float w = mix(0.3, 1.0, aWidth);
-  vAlpha = born * lifeOf(aSerial) * (0.2 * w * breathe + fresh * 0.9 + pulse * 0.5 * w + stream * 0.5 * w + glow * 0.35);
+  vAlpha = born * lifeOf(aSerial) * (0.2 * w * breathe * intensity + fresh * 0.9 + (pulse * 0.5 * w + stream * 0.5 * w) * mix(0.5, 1.3, tone) + glow * 0.35);
 }
 `;
 

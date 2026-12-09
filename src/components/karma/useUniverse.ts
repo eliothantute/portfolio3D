@@ -44,7 +44,20 @@ const LINK = /(https?:\/\/|www\.|\.(com|fr|net|org|io)\b)/i;
 export const cleanName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, 24);
 export const isValidName = (name: string) => cleanName(name).length > 0 && !LINK.test(name);
 
-/** Un filament relie chaque nom au mycélium (le nœud fait partie du réseau) */
+/**
+ * Chaque trace écrite devient un astre : il est placé au-delà du mycélium, dans la même direction que
+ * le point enregistré mais plus loin du cœur (pour briller seul, sans se perdre dans la lumière du réseau).
+ */
+const STAR_PUSH = 1.7;
+const STAR_MIN = 7;
+export const starPosition = (w: { x: number; y: number; z: number }): [number, number, number] => {
+  const v = new THREE.Vector3(w.x, w.y, w.z);
+  if (v.lengthSq() < 1e-6) v.set(0, 0, 1);
+  v.setLength(Math.max(STAR_MIN, v.length() * STAR_PUSH));
+  return [v.x, v.y, v.z];
+};
+
+/** Un filament part du mycélium vers chaque astre (jusqu'aux limites du réseau) */
 const wordTrace = (w: StoredWord, mine: boolean): TraceInput => ({
   id: `word-${w.id}`,
   x: w.x,
@@ -86,7 +99,7 @@ export const useUniverse = (engine: KarmaEngine, network: MyceliumNetwork | null
       network?.grow(fresh.map((w) => wordTrace(w, w.visitor === visitor)));
       setWords((current) => [
         ...current,
-        ...fresh.map((w) => ({ id: w.id, name: w.name, position: [w.x, w.y, w.z] as [number, number, number], mine: w.visitor === visitor, born })),
+        ...fresh.map((w) => ({ id: w.id, name: w.name, position: starPosition(w), mine: w.visitor === visitor, born })),
       ]);
     },
     [network],
@@ -213,7 +226,7 @@ export const useUniverse = (engine: KarmaEngine, network: MyceliumNetwork | null
         recordWord({ id: word.id, name: word.name, message: message.trim().slice(0, 280) });
         window.setTimeout(() => {
           addWords([word], engine.time);
-          engine.addRipple(at.clone(), 0.9);
+          engine.addRipple(new THREE.Vector3(...starPosition(word)), 0.9);
           engine.pulse();
         }, revealDelay * 1000);
       }
@@ -223,5 +236,12 @@ export const useUniverse = (engine: KarmaEngine, network: MyceliumNetwork | null
     [engine, addWords],
   );
 
-  return { view, words, leaveWord };
+  /** Les mots d'une étoile : les vôtres (gardés dans ce navigateur) ou ceux, publics, d'un autre visiteur */
+  const readMessage = useCallback(async (word: WordNode): Promise<string | null> => {
+    const memory = readMemory().word;
+    if (word.mine && memory?.id === word.id && memory.message) return memory.message;
+    return (await storeRef.current?.readMessage(word.id)) ?? null;
+  }, []);
+
+  return { view, words, leaveWord, readMessage };
 };

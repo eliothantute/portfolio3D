@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { KarmaEngine } from './KarmaEngine';
 import type { WordNode } from './useUniverse';
 
 /**
- * Les noms laissés dans l'univers : un point lumineux cerclé (on le distingue des spores du mycélium),
- * qui flotte doucement. À sa naissance, un éclat ; au survol, il grandit et son nom s'affiche.
- * Le vôtre est plus lumineux.
+ * Chaque trace écrite devient une étoile à part entière : un cœur éclatant, un halo, des rayons de
+ * diffraction (quatre grands, quatre plus fins) qui tournent lentement, et un scintillement propre.
+ * Elle garde à peu près la même taille quelle que soit la vue, et son nom l'accompagne, comme sur une
+ * carte du ciel. À sa naissance, un éclat ; au survol, elle grandit. La vôtre est cerclée.
  */
 const vertex = /* glsl */ `
 uniform float uTime;
@@ -20,8 +22,12 @@ uniform vec3 uLunar;
 attribute float aMine;
 attribute float aBorn;
 attribute float aIndex;
+attribute vec3 aTint;
 varying vec3 vColor;
 varying float vAlpha;
+varying float vAngle;
+varying float vSpike;
+varying float vMine;
 
 void main() {
   vec3 p = position + vec3(0.0, sin(uTime * 0.6 + position.x * 2.0) * 0.04, 0.0);
@@ -29,32 +35,72 @@ void main() {
   gl_Position = projectionMatrix * mv;
 
   float age = uTime - aBorn;
-  float born = smoothstep(0.0, 1.2, age);
-  float flash = step(0.0, age) * exp(-max(age, 0.0) * 0.7);
+  float born = smoothstep(0.0, 1.6, age);
+  float flash = step(0.0, age) * exp(-max(age, 0.0) * 0.6);
   float hover = 1.0 - step(0.5, abs(aIndex - uHover));
-  float beat = 0.75 + 0.25 * sin(uTime * 1.3 + position.y * 3.0);
+  // Scintillement : chaque étoile a son propre rythme
+  float twinkle = 0.86 + 0.1 * sin(uTime * 1.7 + aIndex * 2.3) + 0.06 * sin(uTime * 5.3 + aIndex * 7.1);
 
-  vColor = mix(uLunar * 1.3, uLight * 2.0, aMine) + uLight * (flash * 3.0 + hover * 1.2);
-  vAlpha = born * (0.8 * beat + flash + hover * 0.4);
-  float size = (8.0 + aMine * 3.0 + hover * 7.0 + flash * 16.0) * uPixelRatio * (uCamDist / -mv.z);
-  gl_PointSize = clamp(size, 4.0 * uPixelRatio, 48.0 * uPixelRatio);
+  // Chaque étoile a sa propre teinte de bleu (tirée de son identifiant) ; la vôtre est plus éclatante
+  vColor = aTint * (2.4 + aMine * 0.8) + uLight * (flash * 4.0 + hover * 1.2);
+  vAlpha = born * twinkle;
+  vAngle = aIndex * 0.9 + uTime * 0.04;
+  vSpike = (0.8 + 0.2 * sin(uTime * 0.9 + aIndex)) * (1.0 + hover * 0.4 + flash);
+  vMine = aMine;
+  // Taille presque constante à l'écran (un peu plus grande de près), pour rester visible dans chaque plan
+  float scale = clamp(uCamDist / -mv.z, 0.75, 1.5);
+  float size = (78.0 + aMine * 18.0 + hover * 26.0 + flash * 50.0) * twinkle * scale * uPixelRatio;
+  gl_PointSize = min(size, 150.0 * uPixelRatio);
 }
 `;
 
 const fragment = /* glsl */ `
 varying vec3 vColor;
 varying float vAlpha;
+varying float vAngle;
+varying float vSpike;
+varying float vMine;
+
+float ray(vec2 r, float thin, float len) {
+  return exp(-abs(r.y) * thin) * pow(max(0.0, 1.0 - abs(r.x) * len), 3.0);
+}
 
 void main() {
-  float d = length(gl_PointCoord * 2.0 - 1.0);
+  vec2 uv = gl_PointCoord * 2.0 - 1.0;
+  float d = length(uv);
   if (d > 1.0) discard;
-  float core = exp(-d * d * 18.0);
-  float ring = exp(-pow((d - 0.62) / 0.07, 2.0)) * 0.55;
-  float halo = exp(-d * d * 3.0) * 0.2;
-  gl_FragColor = vec4(vColor, (core + ring + halo) * vAlpha);
+  float c = cos(vAngle);
+  float s = sin(vAngle);
+  vec2 r = vec2(c * uv.x - s * uv.y, s * uv.x + c * uv.y);
+  vec2 q = vec2(r.x + r.y, r.x - r.y) * 0.7071;
+
+  float core = exp(-d * d * 120.0) * 1.8;
+  float glow = exp(-d * d * 16.0) * 0.4 + exp(-d * 4.0) * 0.12;
+  float spikes = (ray(r, 55.0, 1.0) + ray(r.yx, 55.0, 1.0)) * 0.9 * vSpike;
+  float fine = (ray(q, 95.0, 1.6) + ray(q.yx, 95.0, 1.6)) * 0.35 * vSpike;
+  float ring = vMine * exp(-pow((d - 0.34) / 0.018, 2.0)) * 0.3;
+  float light = (core + glow + spikes + fine + ring) * smoothstep(1.0, 0.8, d);
+  gl_FragColor = vec4(vColor, light * vAlpha);
   #include <colorspace_fragment>
 }
 `;
+
+/**
+ * Teinte de bleu propre à chaque étoile, stable (tirée de son identifiant) : du bleu glacier presque
+ * blanc au bleu azur profond, en passant par le cyan et la pervenche.
+ */
+const hashId = (id: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return (h >>> 0) / 4294967296;
+};
+export const starTint = (id: string) => {
+  const a = hashId(id);
+  const b = hashId(`${id}:s`);
+  // Teinte 190° (cyan) à 235° (pervenche) ; saturation et clarté variées
+  return new THREE.Color().setHSL((190 + a * 45) / 360, 0.55 + b * 0.4, 0.62 + (1 - b) * 0.2);
+};
+export const starTintCss = (id: string) => `#${starTint(id).getHexString()}`;
 
 export const WordNodes: React.FC<{
   engine: KarmaEngine;
@@ -63,7 +109,9 @@ export const WordNodes: React.FC<{
   onHover: (hover: { index: number; x: number; y: number } | null) => void;
   /** Clic sur un point (sur le sien : relire ses mots) */
   onSelect: (index: number) => void;
-}> = ({ engine, words, hovered, onHover, onSelect }) => {
+  /** Noms affichés à côté des étoiles (après l'atterrissage) */
+  showLabels: boolean;
+}> = ({ engine, words, hovered, onHover, onSelect, showLabels }) => {
   const { raycaster, camera } = useThree();
 
   const geometry = useMemo(() => {
@@ -72,7 +120,8 @@ export const WordNodes: React.FC<{
     g.setAttribute('aMine', new THREE.Float32BufferAttribute(words.map((w) => (w.mine ? 1 : 0)), 1));
     g.setAttribute('aBorn', new THREE.Float32BufferAttribute(words.map((w) => w.born), 1));
     g.setAttribute('aIndex', new THREE.Float32BufferAttribute(words.map((_, i) => i), 1));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 20);
+    g.setAttribute('aTint', new THREE.Float32BufferAttribute(words.flatMap((w) => starTint(w.id).toArray()), 3));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 30);
     return g;
   }, [words]);
 
@@ -100,7 +149,7 @@ export const WordNodes: React.FC<{
     material.uniforms.uHover.value = hovered;
     // Zone de survol proportionnelle à la distance de la caméra : le point reste facile à viser
     const params = raycaster.params as { Points: { threshold: number } };
-    params.Points.threshold = camera.position.length() * 0.012;
+    params.Points.threshold = camera.position.length() * 0.02;
   });
 
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -115,6 +164,20 @@ export const WordNodes: React.FC<{
   };
 
   return (
+    <>
+    {showLabels &&
+      words.map((w, i) =>
+        i === hovered ? null : (
+          <Html key={w.id} position={w.position} zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>
+            <span
+              className="block -translate-y-1/2 translate-x-5 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.3em]"
+              style={{ color: starTintCss(w.id), opacity: w.mine ? 1 : 0.85, textShadow: '0 0 6px rgba(3,4,10,1), 0 0 14px rgba(3,4,10,0.9)' }}
+            >
+              {w.name}
+            </span>
+          </Html>
+        ),
+      )}
     <points
       geometry={geometry}
       material={material}
@@ -130,5 +193,6 @@ export const WordNodes: React.FC<{
         onSelect(e.index);
       }}
     />
+    </>
   );
 };

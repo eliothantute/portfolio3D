@@ -31,6 +31,8 @@ export interface UniverseStore {
   loadWords(): Promise<StoredWord[]>;
   /** Laisser sa trace écrite (une seule par navigateur) */
   leaveWord(word: StoredWord, message: string): Promise<LeaveResult>;
+  /** Les mots d'une étoile, s'ils sont publics (null sinon) */
+  readMessage(id: string): Promise<string | null>;
 }
 
 const KEYS = { visitor: 'karma.visitor', mine: 'karma.mine', since: 'karma.since', local: 'karma.local', word: 'karma.word', localWords: 'karma.local.words' };
@@ -130,6 +132,8 @@ const localStore = (): UniverseStore => {
       write(KEYS.localWords, JSON.stringify([...words, word]));
       return 'ok';
     },
+    // Univers local : seules vos propres mots existent, gardés avec votre trace écrite
+    readMessage: async () => null,
   };
 };
 
@@ -191,6 +195,12 @@ const sharedStore = (client: SupabaseClient): UniverseStore => ({
     });
     if (error) return 'error';
     return data === 'exists' ? 'exists' : 'ok';
+  },
+  readMessage: async (id) => {
+    const { data, error } = await client.rpc('karma_word_message', { p_id: id });
+    // Fonction absente (karma_words_public.sql pas encore exécuté) ou mots privés : rien à lire
+    if (error || typeof data !== 'string') return null;
+    return data;
   },
 });
 

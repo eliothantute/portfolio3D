@@ -12,14 +12,14 @@ import { coreVertex, dustVertex, filamentVertex, lineFragment, nebulaFragment, n
 import { hyphaVertex, sporeVertex } from './myceliumShaders';
 import { MyceliumNetwork } from './MyceliumNetwork';
 import { cleanName, useUniverse } from './useUniverse';
-import { WordNodes } from './WordNodes';
+import { WordNodes, starTintCss } from './WordNodes';
 import { WordPrompt } from './WordPrompt';
 import { SMOKE_DURATION, SmokeText } from './SmokeText';
 import { KarmaOverlay } from './KarmaOverlay';
 import { PoeticText } from './PoeticText';
 import { readMemory } from './universeStore';
 import { CoreHalo, Galaxy, GALAXY_RADIUS, Starfield } from './Galaxy';
-import { CameraCycle, CameraDirector, introStartPosition } from './CameraDirector';
+import { CameraCycle, CameraDirector, FocusCamera, introStartPosition } from './CameraDirector';
 import { KarmaAudio, musicUrl } from './KarmaAudio';
 
 /** Citation d'ouverture (laissée dans sa langue d'origine) */
@@ -244,28 +244,42 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
     setNetwork(n);
     return () => n.dispose();
   }, [quality, engine]);
-  const { view: universe, words, leaveWord } = useUniverse(engine, network);
+  const { view: universe, words, leaveWord, readMessage } = useUniverse(engine, network);
   // Nom survolé (index dans `words`, position de la souris) et mots en train de partir en fumée
   const [hovered, setHovered] = useState<{ index: number; x: number; y: number } | null>(null);
   const [smoke, setSmoke] = useState<{ name: string; message: string } | null>(null);
   const hoveredWord = hovered ? words[hovered.index] : undefined;
-  // Relecture de ses propres mots (clic sur son point)
-  const [reading, setReading] = useState<{ name: string; message: string | null } | null>(null);
+  // Lecture d'une étoile : la caméra s'en approche, puis ses mots apparaissent
+  const [reading, setReading] = useState<{ name: string; message: string | null; mine: boolean; tint: string } | null>(null);
+  const [focus, setFocus] = useState<THREE.Vector3 | null>(null);
+  // Vrai tant que la caméra est partie vers une étoile (aller, lecture, retour)
+  const [flying, setFlying] = useState(false);
 
-  // Sur un nom, un clic sert à le lire : il ne laisse pas de trace dans le mycélium
+  // Sur une étoile, un clic sert à la lire : il ne laisse pas de trace dans le mycélium
   useEffect(() => {
-    engine.interaction.blockClicks = hovered !== null;
-  }, [engine, hovered]);
+    engine.interaction.blockClicks = hovered !== null || flying;
+  }, [engine, hovered, flying]);
 
-  const selectWord = (index: number) => {
+  const selectWord = async (index: number) => {
     const word = words[index];
-    if (!word?.mine || reading) return;
-    const memory = readMemory().word;
-    setReading({ name: word.name, message: memory?.id === word.id ? (memory.message ?? null) : null });
-    // L'univers répond : une onde part du point
-    engine.addRipple(new THREE.Vector3(...word.position), 0.8);
+    if (!word || flying) return;
+    const at = new THREE.Vector3(...word.position);
+    setFlying(true);
+    setFocus(at);
+    setHovered(null);
+    // L'univers répond : une onde part de l'étoile
+    engine.addRipple(at.clone(), 0.8);
     engine.pulse();
+    // Les mots s'affichent une fois la caméra presque arrivée
+    const [message] = await Promise.all([readMessage(word), new Promise((r) => window.setTimeout(r, 1500))]);
+    setReading({ name: word.name, message, mine: word.mine, tint: starTintCss(word.id) });
   };
+
+  // En développement : window.__karmaSelect(i) ouvre l'étoile i (tests automatiques)
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    (window as unknown as { __karmaSelect?: (i: number) => void }).__karmaSelect = (i) => void selectWord(i);
+  });
   const [state, setState] = useState<KarmaState>('equilibrium');
   const [touched, setTouched] = useState(false);
   // Musique (facultative : seulement si un fichier .mp3 est présent dans src/assets)
@@ -385,20 +399,23 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
               dampingFactor={0.05}
               rotateSpeed={0.55}
               zoomSpeed={0.7}
-              minDistance={closest}
+              // Un peu plus près que la vue principale ; sans limite pendant le voyage vers une étoile
+              minDistance={flying ? 0.5 : closest * 0.8}
               maxDistance={GALAXY_RADIUS * 8}
-              autoRotate={!reducedMotion}
+              enabled={!flying}
+              autoRotate={!reducedMotion && !flying}
               autoRotateSpeed={0.35}
             />
           )}
           {/* Trois angles de vue qui alternent toutes les 7 s (principale, intermédiaire, éloignée), en pause dès que le visiteur prend la main */}
-          {landed && <CameraCycle enabled={!reducedMotion} baseDistance={closest} />}
+          {landed && <CameraCycle enabled={!reducedMotion && !flying} baseDistance={closest} />}
+          {landed && <FocusCamera focus={focus} home={closest} onReturned={() => setFlying(false)} />}
           <CoreHalo engine={engine} />
           {/* Fond d'étoiles lointaines (comme le fond de scène du modèle sur Sketchfab) */}
           <Starfield engine={engine} />
           <CoreEntity engine={engine} quality={quality} />
           {network && <Mycelium engine={engine} network={network} reducedMotion={reducedMotion} />}
-          <WordNodes engine={engine} words={words} hovered={hovered?.index ?? -1} onHover={setHovered} onSelect={selectWord} />
+          <WordNodes engine={engine} words={words} hovered={hovered?.index ?? -1} onHover={setHovered} onSelect={selectWord} showLabels={landed} />
           {/* Halo lumineux : seules les zones plus claires que le seuil « débordent » en lumière douce */}
           <EffectComposer multisampling={0}>
             {/* Bloom sélectif par la luminosité : seul ce qui dépasse le blanc (impulsions, nœuds qui
@@ -432,18 +449,20 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
             {hoveredWord.name}
             {hoveredWord.mine && <span className="text-[#DCE6FF]/50">{lang === 'fr' ? ' · vous' : ' · you'}</span>}
           </span>
-          {hoveredWord.mine && !reading && (
+          {!flying && (
             <span className="mt-2 block pl-3 text-[8px] tracking-[0.3em] text-[#DCE6FF]/50">
-              {lang === 'fr' ? 'Cliquez pour relire vos mots' : 'Click to read your words again'}
+              {hoveredWord.mine
+                ? lang === 'fr' ? 'Cliquez pour relire vos mots' : 'Click to read your words again'
+                : lang === 'fr' ? 'Cliquez pour lire ses mots' : 'Click to read their words'}
             </span>
           )}
         </div>
       )}
 
-      {/* Trace écrite : une par visiteur, proposée après le premier geste */}
+      {/* Trace écrite : une par visiteur, proposée peu après l'atterrissage */}
       <WordPrompt
         lang={lang}
-        visible={landed && touched && universe.mode !== 'loading' && !universe.wordLeft && !smoke && !reading}
+        visible={landed && universe.mode !== 'loading' && !universe.wordLeft && !smoke && !reading && !focus}
         shared={universe.mode === 'shared'}
         onSubmit={(name, message) => leaveWord(name, message, SMOKE_DURATION)}
         onSent={(name, message) => setSmoke({ name: cleanName(name), message: message.trim() })}
@@ -467,7 +486,19 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
           onDone={() => setQuote(false)}
         />
       )}
-      {reading && <PoeticText lang={lang} name={reading.name} message={reading.message} onClose={() => setReading(null)} />}
+      {reading && (
+        <PoeticText
+          lang={lang}
+          name={reading.name}
+          message={reading.message}
+          mine={reading.mine}
+          tint={reading.tint}
+          onClose={() => {
+            setReading(null);
+            setFocus(null);
+          }}
+        />
+      )}
       {smoke && <SmokeText name={smoke.name} message={smoke.message} onDone={() => setSmoke(null)} />}
     </div>
   );

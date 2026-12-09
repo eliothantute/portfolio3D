@@ -13,8 +13,8 @@ const TEXT = {
     submit: 'Confier à l’univers',
     sending: 'Envoi…',
     close: 'Fermer',
-    noteShared: 'Une seule trace par visiteur. Vos mots partiront en fumée : seul votre nom restera, visible au survol de son point. Vos mots ne seront lus que par l’artiste.',
-    noteLocal: 'Une seule trace. Vos mots partiront en fumée : seul votre nom restera, visible au survol de son point. Rien n’est enregistré ailleurs que dans ce navigateur.',
+    noteShared: 'Une seule trace par visiteur. Vos mots partiront en fumée et deviendront une étoile à votre nom. En cliquant sur elle, chaque visiteur pourra les lire.',
+    noteLocal: 'Une seule trace. Vos mots partiront en fumée et deviendront une étoile à votre nom. Rien n’est enregistré ailleurs que dans ce navigateur.',
     badName: 'Un nom (sans lien), 24 caractères au plus.',
     exists: 'Vous avez déjà laissé votre trace écrite.',
     error: 'L’univers n’a pas pu recevoir votre trace. Réessayez dans un instant.',
@@ -26,8 +26,8 @@ const TEXT = {
     submit: 'Give it to the universe',
     sending: 'Sending…',
     close: 'Close',
-    noteShared: 'One trace per visitor. Your words will vanish into smoke: only your name will remain, shown when hovering its point. Only the artist will read your words.',
-    noteLocal: 'One trace only. Your words will vanish into smoke: only your name will remain, shown when hovering its point. Nothing is stored outside this browser.',
+    noteShared: 'One trace per visitor. Your words will vanish into smoke and become a star bearing your name. Any visitor who clicks it will be able to read them.',
+    noteLocal: 'One trace only. Your words will vanish into smoke and become a star bearing your name. Nothing is stored outside this browser.',
     badName: 'A name (no links), 24 characters at most.',
     exists: 'You have already left your written trace.',
     error: 'The universe could not receive your trace. Please try again shortly.',
@@ -56,10 +56,10 @@ export const WordPrompt: React.FC<{
   const [status, setStatus] = useState<'idle' | 'sending' | 'error' | 'exists' | 'badName'>('idle');
   const nameRef = useRef<HTMLInputElement>(null);
 
-  // L'invitation n'arrive qu'après quelques secondes : on laisse d'abord le visiteur découvrir
+  // L'invitation arrive quelques secondes après l'atterrissage : on laisse d'abord le visiteur découvrir
   useEffect(() => {
     if (!visible) return;
-    const id = window.setTimeout(() => setReady(true), 2500);
+    const id = window.setTimeout(() => setReady(true), 4000);
     return () => window.clearTimeout(id);
   }, [visible]);
 
@@ -91,15 +91,26 @@ export const WordPrompt: React.FC<{
         <motion.button
           key="invite"
           type="button"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 1.2 }}
+          initial={{ opacity: 0, y: 12, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 6 }}
+          transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
           onClick={() => setOpen(true)}
-          className={`fixed left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-2 ${MONO} bottom-24 text-[9px] text-[#DCE6FF]/55 transition-colors hover:text-[#FFFFFF] max-sm:bottom-auto max-sm:top-[62%] sm:text-[10px]`}
+          className="group fixed bottom-24 left-1/2 z-30 -translate-x-1/2 max-sm:bottom-auto max-sm:top-[60%]"
         >
-          <PenLine className="h-3 w-3" aria-hidden="true" />
-          {t.invite}
+          {/* Halo qui respire derrière l'invitation */}
+          <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-3 rounded-full bg-[#9FC2FF]/25 blur-xl"
+            animate={{ opacity: [0.35, 0.9, 0.35], scale: [0.94, 1.06, 0.94] }}
+            transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <span
+            className={`relative inline-flex items-center gap-2.5 rounded-full border border-[#DCE6FF]/45 bg-[#03040A]/55 px-5 py-2.5 ${MONO} text-[10px] text-[#FFFFFF] shadow-[0_0_24px_rgba(159,194,255,0.35)] backdrop-blur-md transition-colors group-hover:border-[#FFFFFF]/80 group-hover:bg-[#DCE6FF]/10 sm:text-[11px]`}
+          >
+            <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
+            {t.invite}
+          </span>
         </motion.button>
       )}
 
