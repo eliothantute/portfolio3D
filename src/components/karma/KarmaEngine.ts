@@ -237,7 +237,10 @@ export class KarmaEngine {
         this.dwell.lerp(io.flat, 1 - Math.exp(-delta * 1.2));
         if (io.flat.distanceTo(this.dwell) < 0.9) grab.value = Math.min(1, grab.value + delta * 0.28);
         // Le geste est amplifié : un petit mouvement de souris tire les filaments très loin
-        this.dragTarget.copy(io.flat).sub(anchor).multiplyScalar(9);
+        // Ne pousse pas, ne tire pas : un geste lent tire les fils avec lui, un geste vif les lâche
+        // (et les repousse, voir hoverField) ; immobile, tout revient à l'équilibre
+        const slow = 1 - THREE.MathUtils.smoothstep(io.speed, 1.0, 2.4);
+        this.dragTarget.copy(io.flat).sub(anchor).multiplyScalar(9 * slow);
         const MAX_STRETCH = 40;
         if (this.dragTarget.length() > MAX_STRETCH) this.dragTarget.setLength(MAX_STRETCH);
       } else this.dragTarget.set(0, 0, 0);

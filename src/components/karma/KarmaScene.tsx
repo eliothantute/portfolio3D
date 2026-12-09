@@ -17,6 +17,7 @@ import { WordPrompt } from './WordPrompt';
 import { SMOKE_DURATION, SmokeText } from './SmokeText';
 import { KarmaOverlay } from './KarmaOverlay';
 import { PoeticText } from './PoeticText';
+import { SharePrompt } from './SharePrompt';
 import { readMemory } from './universeStore';
 import { CoreHalo, Galaxy, GALAXY_RADIUS, Starfield } from './Galaxy';
 import { CameraCycle, CameraDirector, FocusCamera, introStartPosition } from './CameraDirector';
@@ -313,6 +314,21 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
     engine.acceptGestures = landed;
   }, [engine, landed]);
 
+  // Lien partagé (?star=…) : à l'arrivée, on vole jusqu'à l'étoile de la personne qui l'a envoyé
+  const [sharedStar] = useState(() => new URLSearchParams(window.location.search).get('star'));
+  const sharedOpened = useRef(false);
+  useEffect(() => {
+    if (!landed || !sharedStar || sharedOpened.current) return;
+    const index = words.findIndex((w) => w.id === sharedStar);
+    if (index < 0) return;
+    sharedOpened.current = true;
+    const id = window.setTimeout(() => void selectWord(index), 1800);
+    return () => window.clearTimeout(id);
+    // selectWord change à chaque rendu ; on ne réagit qu'à l'arrivée et au chargement des étoiles
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [landed, words, sharedStar]);
+
+
   // Pendant la citation : l'univers est caché, sauf quelques astres ; il apparaît quand le voyage commence
   useEffect(() => {
     const u = engine.uniforms.uReveal;
@@ -480,10 +496,10 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
         </div>
       )}
 
-      {/* Trace écrite : une par visiteur, proposée peu après l'atterrissage */}
+      {/* Trace écrite : une par visiteur, proposée après un premier geste (quand ses ramifications poussent) */}
       <WordPrompt
         lang={lang}
-        visible={landed && universe.mode !== 'loading' && !universe.wordLeft && !smoke && !reading && !focus}
+        visible={landed && touched && universe.mode !== 'loading' && !universe.wordLeft && !smoke && !reading && !focus}
         shared={universe.mode === 'shared'}
         onSubmit={(name, message) => leaveWord(name, message, SMOKE_DURATION)}
         onSent={(name, message) => setSmoke({ name: cleanName(name), message: message.trim() })}
@@ -520,6 +536,12 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
           }}
         />
       )}
+      {/* Une fois sa trace laissée : la partager avec quelqu'un qu'on porte dans son cœur */}
+      <SharePrompt
+        lang={lang}
+        visible={landed && universe.wordLeft && !smoke && !reading && !flying}
+        starId={universe.wordLeft ? (readMemory().word?.id ?? null) : null}
+      />
       {smoke && <SmokeText name={smoke.name} message={smoke.message} onDone={() => setSmoke(null)} />}
     </div>
   );

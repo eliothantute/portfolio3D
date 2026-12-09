@@ -109,13 +109,14 @@ vec3 hoverField(vec3 world, float root, out float hover) {
   if (presence < 0.01) return vec3(0.0);
   vec3 fromP = world - uPointer;
   float d2 = dot(fromP, fromP);
-  float field = exp(-d2 * 0.32) * presence;
+  // Geste vif : le champ s'élargit et repousse fort (souffle) ; geste lent : il effleure
+  float field = exp(-d2 * (0.32 - 0.16 * uRepel)) * presence;
   if (field < 0.005) return vec3(0.0);
   vec3 away = fromP / max(sqrt(d2), 1e-3);
   vec3 swirl = normalize(cross(away, normalize(uPointer + vec3(1e-3, 2e-3, 1e-3))) + vec3(1e-4));
   float wave = sin(uTime * 2.4 + root * 3.0);
   hover = field * (0.9 + uRepel * 0.8);
-  return (away * (0.32 + uRepel * 0.7) + swirl * (0.35 + 0.2 * wave)) * field;
+  return (away * (0.25 + uRepel * 2.6) + swirl * (0.35 + 0.2 * wave)) * field;
 }
 
 /**
@@ -174,7 +175,15 @@ float organicLight(vec3 p, float owner, float serial) {
   float seed = fract(sin(g * 78.233) * 43758.5453);
   float spark = step(0.86, seed) * pow(max(0.0, sin(t * (0.7 + seed * 2.0) + seed * 60.0)), 40.0);
   float light = lit * lit * mix(0.25, 1.0, breath) * mix(0.6, 1.25, swell) * 2.2;
-  return 0.16 + light + spark * 2.0;
+  // Embrasements : de temps en temps une région s'enflamme jusqu'à éblouir, puis retombe dans le calme.
+  // La phase varie dans l'espace (bruit lent) : la flambée se propage comme une vague à travers
+  // l'organisme, et chaque région a son moment.
+  float cyc = t * 0.055 + snoise(p * 0.08 + vec3(3.0, owner * 1.3, 0.0)) * 1.6;
+  float surge = pow(0.5 + 0.5 * sin(cyc * 6.2831), 14.0);
+  // Battement à l'intérieur de la flambée : elle palpite au lieu de s'allumer d'un bloc
+  surge *= 0.75 + 0.25 * pow(0.5 + 0.5 * sin(t * 2.6 + phase), 6.0);
+  surge *= smoothstep(-0.2, 0.6, snoise(p * 0.13 - vec3(t * 0.012, 0.0, 7.0)));
+  return 0.16 + light + surge * 2.0 + spark * 2.0;
 }
 
 /** Flux de plasma : des traits de lumière qui courent le long des filaments, plus vifs dans la tempête */

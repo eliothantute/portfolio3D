@@ -196,7 +196,7 @@ export const FocusCamera: React.FC<{ focus: THREE.Vector3 | null; home: number; 
       // Un peu au-delà de l'étoile, légèrement de côté et au-dessus : on la voit avec la structure derrière
       camGoal.current.copy(focus).addScaledVector(out, 4.2).addScaledVector(side, 0.5).addScaledVector(up, 1.1);
       // On vise un peu sous l'étoile : elle apparaît dans le haut de l'écran
-      targetGoal.current.copy(focus).addScaledVector(up, -0.9);
+      targetGoal.current.copy(focus).addScaledVector(up, -0.55);
       mode.current = 'going';
     } else if (mode.current !== 'idle') {
       targetGoal.current.set(0, 0, 0);

@@ -12,7 +12,7 @@ const TEXT = {
     back: 'Retour au Labo',
     eyebrow: 'Labo · Œuvre générative',
     subtitle: 'Infinite Universe',
-    hintMouse: 'Glissez pour tourner · Molette pour zoomer · Cliquez pour laisser une trace',
+    hintMouse: 'Survol lent : tirer les fils · Survol vif : les repousser · Clic : laisser une trace',
     hintTouch: 'Glissez pour tourner · Pincez pour zoomer · Touchez pour laisser une trace',
     starMouse: 'Cliquez sur une étoile pour voir sa trace',
     starTouch: 'Touchez une étoile pour voir sa trace',
@@ -40,7 +40,7 @@ const TEXT = {
     back: 'Back to Lab',
     eyebrow: 'Lab · Generative artwork',
     subtitle: 'Infinite Universe',
-    hintMouse: 'Drag to orbit · Scroll to zoom · Click to leave a trace',
+    hintMouse: 'Slow hover: pull the threads · Quick hover: push them · Click: leave a trace',
     hintTouch: 'Drag to orbit · Pinch to zoom · Tap to leave a trace',
     starMouse: 'Click a star to see its trace',
     starTouch: 'Tap a star to see its trace',
@@ -235,7 +235,7 @@ export const KarmaOverlay: React.FC<{
 
       {/* Indication d'usage : s'efface après le premier geste */}
       <p
-        className={`pointer-events-none absolute bottom-6 right-5 z-20 max-w-[calc(100vw-2.5rem)] max-sm:bottom-36 max-sm:left-5 max-sm:right-auto sm:max-w-none ${MONO} text-[9px] text-[#DCE6FF]/45 transition-opacity duration-[1500ms] sm:bottom-8 sm:right-8 sm:text-[10px] ${
+        className={`pointer-events-none absolute bottom-6 right-5 z-20 max-w-[calc(100vw-2.5rem)] max-sm:bottom-36 max-sm:left-5 max-sm:right-auto sm:max-w-[62vw] sm:text-right ${MONO} text-[9px] text-[#DCE6FF]/45 transition-opacity duration-[1500ms] sm:bottom-8 sm:right-8 sm:text-[10px] ${
           touched ? 'opacity-0' : 'opacity-100'
         }`}
       >
