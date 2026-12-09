@@ -51,6 +51,8 @@ export class KarmaEngine {
   private nextHoverFlare = 0;
   private dragActive = false;
   private dragStill = 0;
+  /** Secondes pendant lesquelles un clic récent a la priorité sur l'étirement au survol */
+  private traceCalm = 0;
   private readonly dragVel = new THREE.Vector3();
   private readonly dragTarget = new THREE.Vector3();
   private readonly dwell = new THREE.Vector3();
@@ -207,6 +209,9 @@ export class KarmaEngine {
     for (const gesture of io.update(delta, camera)) {
       if (!this.acceptGestures) continue;
       this.addRipple(gesture.position, gesture.strength);
+      // La trace avant tout : le clic lâche les fils tenus et suspend un moment l'étirement
+      this.dragActive = false;
+      this.traceCalm = 3;
       this.onGesture?.(gesture.position, gesture.strength);
       this.pulse();
     }
@@ -217,7 +222,8 @@ export class KarmaEngine {
     {
       const drag = u.uDrag.value;
       const anchor = u.uDragAnchor.value;
-      const hovering = this.acceptGestures && io.isActive && !io.blockClicks && io.flat.length() < this.networkRadius + 3;
+      this.traceCalm = Math.max(0, this.traceCalm - delta);
+      const hovering = this.acceptGestures && io.isActive && !io.blockClicks && this.traceCalm === 0 && io.flat.length() < this.networkRadius + 3;
       const grab = u.uGrab;
       if (hovering && io.speed > 0.02) {
         this.dragStill = 0;
@@ -254,7 +260,7 @@ export class KarmaEngine {
 
     // Au survol, la souris fait jaillir des éruptions là où elle passe : chacune d'une violence et
     // d'une direction différentes (en partie le sens du geste, en partie le hasard)
-    if (this.acceptGestures && io.isActive && !io.blockClicks && this.time > this.nextHoverFlare && io.speed > 0.06) {
+    if (this.acceptGestures && io.isActive && !io.blockClicks && this.traceCalm === 0 && this.time > this.nextHoverFlare && io.speed > 0.06) {
       const p = io.world;
       if (p.length() < this.networkRadius + 2) {
         const motion = this.tmp.copy(p).sub(this.lastHover);

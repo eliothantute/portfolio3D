@@ -229,8 +229,8 @@ export class Mycelium {
   }
 
   private growOne(out: ChunkBuilder, trace: TraceInput, pace: Pace, auto: boolean, budget = MAX_PER_TRACE) {
-    // Plus l'univers a reçu de traces, plus il s'étend : les gestes portent de plus en plus loin
-    const expand = auto ? 1 : this.reach();
+    // La trace pousse vers le point touché ; seule la limite du réseau s'élargit avec le nombre de traces
+    const expand = 1;
     const maxRadius = MAX_NETWORK_RADIUS * this.reach();
     const lineage = hashString(trace.id);
     this.lineage = lineage;

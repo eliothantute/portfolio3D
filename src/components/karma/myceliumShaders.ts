@@ -233,10 +233,15 @@ void main() {
   vec4 world = modelMatrix * vec4(stormWarp(base, root, age) + burst, 1.0);
   float glow, lit, deep;
   karmaForces(world.xyz, 0.5, glow, lit, deep);
+  // Les traces avant le survol : une ramification qui vient de naître pousse librement, la souris
+  // ne la déforme pas ; elle ne devient sensible au survol qu'une fois installée
+  float settled = smoothstep(2.0, 9.0, age);
   float hover;
-  world.xyz += hoverField(world.xyz, root, hover);
+  world.xyz += hoverField(world.xyz, root, hover) * settled;
   float tension;
-  world.xyz += hairPull(world.xyz, aSerial, tension);
+  world.xyz += hairPull(world.xyz, aSerial, tension) * settled;
+  hover *= settled;
+  tension *= settled;
   gl_Position = projectionMatrix * viewMatrix * world;
 
   float born = step(0.0, age);
@@ -292,10 +297,13 @@ void main() {
   vec4 world = modelMatrix * vec4(stormWarp(position, aRoot, age) + burst, 1.0);
   float glow, lit, deep;
   karmaForces(world.xyz, 0.5, glow, lit, deep);
+  float settled = smoothstep(2.0, 9.0, age);
   float hover;
-  world.xyz += hoverField(world.xyz, aRoot, hover);
+  world.xyz += hoverField(world.xyz, aRoot, hover) * settled;
   float tension;
-  world.xyz += hairPull(world.xyz, aSerial, tension);
+  world.xyz += hairPull(world.xyz, aSerial, tension) * settled;
+  hover *= settled;
+  tension *= settled;
   vec4 mv = viewMatrix * world;
   gl_Position = projectionMatrix * mv;
 
