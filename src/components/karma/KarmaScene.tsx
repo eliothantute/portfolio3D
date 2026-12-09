@@ -434,6 +434,7 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
         coarse={coarse}
         landed={landed}
         quote={!voyage}
+        stars={words.length}
         sound={audio ? sound : null}
         onToggleSound={() => audio?.toggleMute()}
       />

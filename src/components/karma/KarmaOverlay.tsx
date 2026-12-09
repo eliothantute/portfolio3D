@@ -14,6 +14,8 @@ const TEXT = {
     subtitle: 'Infinite Universe',
     hintMouse: 'Glissez pour tourner · Molette pour zoomer · Cliquez pour laisser une trace',
     hintTouch: 'Glissez pour tourner · Pincez pour zoomer · Touchez pour laisser une trace',
+    starMouse: 'Cliquez sur une étoile pour voir sa trace',
+    starTouch: 'Touchez une étoile pour voir sa trace',
     hurry: 'Voyage vers le centre · Touchez pour accélérer',
     soundOn: 'Son',
     soundOff: 'Son coupé',
@@ -40,6 +42,8 @@ const TEXT = {
     subtitle: 'Infinite Universe',
     hintMouse: 'Drag to orbit · Scroll to zoom · Click to leave a trace',
     hintTouch: 'Drag to orbit · Pinch to zoom · Tap to leave a trace',
+    starMouse: 'Click a star to see its trace',
+    starTouch: 'Tap a star to see its trace',
     hurry: 'Journey to the centre · Tap to speed up',
     soundOn: 'Sound',
     soundOff: 'Muted',
@@ -62,6 +66,8 @@ const TEXT = {
   },
 } as const;
 
+/** Texte de présentation : la même Garamond que la citation d'ouverture */
+const SERIF = { fontFamily: "'Cormorant Garamond', Georgia, serif" } as const;
 const MONO = 'font-mono uppercase tracking-[0.3em]';
 
 export const KarmaOverlay: React.FC<{
@@ -74,10 +80,12 @@ export const KarmaOverlay: React.FC<{
   landed: boolean;
   /** La citation d'ouverture est à l'écran : rien d'autre ne s'affiche */
   quote?: boolean;
+  /** Nombre d'étoiles (traces écrites) dans l'univers */
+  stars?: number;
   /** État de la musique (null : pas de musique) */
   sound: { playing: boolean; muted: boolean; blocked: boolean } | null;
   onToggleSound: () => void;
-}> = ({ lang, state, universe, touched, coarse, landed, quote = false, sound, onToggleSound }) => {
+}> = ({ lang, state, universe, touched, coarse, landed, quote = false, stars = 0, sound, onToggleSound }) => {
   const t = TEXT[lang === 'fr' ? 'fr' : 'en'];
 
   // Message éphémère quand la trace d'un autre visiteur arrive
@@ -147,14 +155,14 @@ export const KarmaOverlay: React.FC<{
                   </span>
                 )}
               </p>
-              <p className="mt-2 max-w-[34ch] text-[11px] leading-relaxed text-[#DCE6FF]/55 sm:text-xs">
+              <p className="mt-2 max-w-[34ch] text-[15px] italic leading-snug text-[#DCE6FF]/75 sm:text-base" style={SERIF}>
                 {shared ? t.sharedBody : t.localBody}
               </p>
               <p className={`${MONO} mt-3 text-[9px] text-[#DCE6FF]/45 sm:text-[10px]`}>
                 {t.traces(universe.traces)}
                 {shared && universe.visitors > 0 && ` · ${t.visitors(universe.visitors)}`}
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-[#FFFFFF]/70 sm:text-xs">
+              <p className="mt-1.5 text-[15px] italic leading-snug text-[#FFFFFF]/85 sm:text-base" style={SERIF}>
                 {universe.mine > 0 ? t.mine(universe.mine, universe.since) : t.first}
               </p>
               <AnimatePresence>
@@ -214,6 +222,16 @@ export const KarmaOverlay: React.FC<{
           )}
         </div>
       </div>
+
+      {/* Invitation permanente à visiter les étoiles (dès qu'il y en a) */}
+      {stars > 0 && (
+        <p
+          className={`pointer-events-none absolute bottom-12 right-5 z-20 inline-flex items-center gap-2 max-sm:bottom-44 max-sm:left-5 max-sm:right-auto ${MONO} text-[9px] text-[#B8D0FF]/80 sm:bottom-14 sm:right-8 sm:text-[10px]`}
+        >
+          <span aria-hidden="true" className="text-[11px] text-[#DCE6FF]">✦</span>
+          {coarse ? t.starTouch : t.starMouse}
+        </p>
+      )}
 
       {/* Indication d'usage : s'efface après le premier geste */}
       <p
