@@ -40,11 +40,14 @@ export class KarmaAudio {
   private bassAverage = 0;
   private lastBeat = 0;
   private disposed = false;
-  private readonly unlockEvents = ['pointerdown', 'keydown', 'touchstart'] as const;
+  // Tous les gestes que les navigateurs acceptent comme « activation » (sur mobile : quand le doigt se lève)
+  private readonly unlockEvents = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchend'] as const;
 
   constructor(url: string) {
     this.element = new Audio(url);
-    this.element.preload = 'metadata';
+    // Chargé tout de suite : la musique part à la première image si le navigateur l'autorise
+    this.element.preload = 'auto';
+    this.element.autoplay = true;
     // À la fin du morceau, on reprend : la musique ne s'arrête jamais
     this.element.addEventListener('ended', () => {
       this.element.currentTime = START_AT;

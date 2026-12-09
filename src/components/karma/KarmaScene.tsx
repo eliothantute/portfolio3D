@@ -428,7 +428,7 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
             />
           )}
           {/* Trois angles de vue qui alternent toutes les 7 s (principale, intermédiaire, éloignée), en pause dès que le visiteur prend la main */}
-          {landed && <CameraCycle enabled={!reducedMotion && !flying} baseDistance={closest} />}
+          {landed && <CameraCycle enabled={!reducedMotion && !flying} baseDistance={closest} lastPointer={() => engine.interaction.lastGesture} />}
           {landed && <FocusCamera focus={focus} home={closest} onReturned={() => setFlying(false)} />}
           <CoreHalo engine={engine} />
           {/* Fond d'étoiles lointaines (comme le fond de scène du modèle sur Sketchfab) */}

@@ -103,7 +103,12 @@ type ControlsLike = THREE.EventDispatcher<{ start: object; end: object }> & { up
  * (l'orientation tourne d'un grand angle à chaque coupe, l'inclinaison varie un peu).
  * Entre deux coupes, la rotation lente continue. Dès que le visiteur prend la main, on s'efface.
  */
-export const CameraCycle: React.FC<{ enabled: boolean; baseDistance: number }> = ({ enabled, baseDistance }) => {
+export const CameraCycle: React.FC<{
+  enabled: boolean;
+  baseDistance: number;
+  /** Dernier mouvement du pointeur (s, horloge performance) : pas de coupe pendant qu'on joue avec la structure */
+  lastPointer?: () => number;
+}> = ({ enabled, baseDistance, lastPointer }) => {
   const { camera, controls } = useThree();
   const spherical = useRef(new THREE.Spherical());
   // En développement, `?view=1` ouvre sur le plan intermédiaire et y reste, pour le régler
@@ -137,6 +142,11 @@ export const CameraCycle: React.FC<{ enabled: boolean; baseDistance: number }> =
     const now = performance.now() / 1000;
     if (!enabled) {
       // En pause (lecture d'une étoile…) : à la reprise, on laisse d'abord un plan entier
+      viewStart.current = now;
+      return;
+    }
+    // Le visiteur survole ou tire les filaments : on ne coupe pas sous ses yeux
+    if (lastPointer && now - lastPointer() < 5) {
       viewStart.current = now;
       return;
     }

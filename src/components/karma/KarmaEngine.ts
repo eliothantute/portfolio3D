@@ -235,15 +235,15 @@ export class KarmaEngine {
       if (this.dragActive) {
         // Plus la souris s'attarde dans la même zone, plus elle attire de fils
         this.dwell.lerp(io.flat, 1 - Math.exp(-delta * 1.2));
-        if (io.flat.distanceTo(this.dwell) < 0.9) grab.value = Math.min(1, grab.value + delta * 0.32);
+        if (io.flat.distanceTo(this.dwell) < 0.9) grab.value = Math.min(1, grab.value + delta * 0.28);
         // Le geste est amplifié : un petit mouvement de souris tire les filaments très loin
-        this.dragTarget.copy(io.flat).sub(anchor).multiplyScalar(5.5);
-        const MAX_STRETCH = 18;
+        this.dragTarget.copy(io.flat).sub(anchor).multiplyScalar(9);
+        const MAX_STRETCH = 40;
         if (this.dragTarget.length() > MAX_STRETCH) this.dragTarget.setLength(MAX_STRETCH);
       } else this.dragTarget.set(0, 0, 0);
       // Ressort vif quand on tire, rebond élastique quand on lâche
-      const stiffness = this.dragActive ? 70 : 26;
-      const damping = this.dragActive ? 11 : 4;
+      const stiffness = this.dragActive ? 40 : 18;
+      const damping = this.dragActive ? 9 : 3.5;
       this.dragVel.addScaledVector(this.tmp.copy(this.dragTarget).sub(drag), stiffness * delta);
       this.dragVel.multiplyScalar(Math.exp(-damping * delta));
       drag.addScaledVector(this.dragVel, delta);
@@ -262,9 +262,9 @@ export class KarmaEngine {
             .addScaledVector(motion.normalize(), 0.5 + Math.random() * 0.8)
             .addScaledVector(p.clone().normalize(), Math.random() * 0.7)
             .normalize();
-          const violence = (0.5 + Math.pow(Math.random(), 1.5) * 2.0) * (0.8 + Math.min(io.speed, 3) * 0.3);
+          const violence = (0.35 + Math.pow(Math.random(), 1.8) * 1.4) * (0.8 + Math.min(io.speed, 3) * 0.2);
           this.flare(p, violence, dir.clone());
-          this.nextHoverFlare = this.time + 0.15 + Math.random() * 0.45;
+          this.nextHoverFlare = this.time + 0.5 + Math.random() * 0.9;
         }
       }
     }

@@ -131,7 +131,7 @@ vec3 hairPull(vec3 p, float serial, out float tension) {
   float pull = length(uDrag);
   tension = 0.0;
   if (pull < 0.01) return vec3(0.0);
-  float radius = 2.1 + pull * 0.12;
+  float radius = 2.1 + min(pull, 20.0) * 0.08;
   vec3 rel = p - uDragAnchor;
   float w = exp(-dot(rel, rel) / (radius * radius));
   if (w < 0.004) return vec3(0.0);
@@ -141,13 +141,40 @@ vec3 hairPull(vec3 p, float serial, out float tension) {
   float hb = strandHash(floor(g) + 1.0);
   float blend = smoothstep(0.0, 1.0, fract(g));
   // Seules les mèches « choisies » (hash sous uGrab) suivent : quelques-unes, puis de plus en plus
-  float pickA = 1.0 - smoothstep(uGrab - 0.06, uGrab, ha);
-  float pickB = 1.0 - smoothstep(uGrab - 0.06, uGrab, hb);
+  // Bande large : une mèche rejoint le faisceau progressivement, sans à-coup
+  float pickA = 1.0 - smoothstep(uGrab - 0.3, uGrab, ha);
+  float pickB = 1.0 - smoothstep(uGrab - 0.3, uGrab, hb);
   float pick = mix(pickA, pickB, blend);
   float strand = mix(strandHash(floor(g) + 7.0), strandHash(floor(g) + 8.0), blend);
   float k = w * pick * (0.55 + 0.45 * strand);
-  tension = k * min(pull, 4.0) * 0.25;
+  tension = k * min(pull, 6.0) * 0.2;
   return uDrag * k;
+}
+
+/**
+ * Lumière d'organisme : éparse et inégale. Quelques foyers seulement sont allumés (bruit à seuil haut),
+ * chacun respire à son propre rythme (vitesse et phase tirées du lieu), les foyers dérivent lentement,
+ * et de rares éclats crépitent au hasard. Le reste du réseau reste dans la pénombre.
+ * Renvoie un facteur de lumière (environ 0.05 à 2.5).
+ */
+float organicLight(vec3 p, float owner, float serial) {
+  float t = uTime;
+  // Foyers : un bruit lent qui dérive ; seules ses crêtes s'allument
+  float field = snoise(p * 0.28 + vec3(owner * 3.7, t * 0.02, -t * 0.015));
+  float lit = smoothstep(-0.05, 0.8, field);
+  // Respiration : chaque région a son tempo (2 à 9 s) et sa phase
+  float tempo = 0.7 + 2.4 * (0.5 + 0.5 * snoise(p * 0.15 + 11.0));
+  float phase = 6.2831 * (0.5 + 0.5 * snoise(p * 0.21 - 5.0));
+  float breath = 0.5 + 0.5 * sin(t * tempo * 0.5 + phase);
+  breath = breath * breath * (3.0 - 2.0 * breath);
+  // Deuxième souffle plus large et plus lent : des vagues de lumière traversent l'organisme
+  float swell = 0.5 + 0.5 * sin(t * 0.21 + dot(p, vec3(0.35, 0.2, -0.3)));
+  // Éclats rares : une mèche sur quelques-unes crépite brièvement
+  float g = floor(serial / 30.0);
+  float seed = fract(sin(g * 78.233) * 43758.5453);
+  float spark = step(0.86, seed) * pow(max(0.0, sin(t * (0.7 + seed * 2.0) + seed * 60.0)), 40.0);
+  float light = lit * lit * mix(0.25, 1.0, breath) * mix(0.6, 1.25, swell) * 2.2;
+  return 0.16 + light + spark * 2.0;
 }
 
 /** Flux de plasma : des traits de lumière qui courent le long des filaments, plus vifs dans la tempête */
@@ -211,9 +238,8 @@ void main() {
 
   // Chaque ramification a sa propre intensité : certaines brillent, d'autres restent dans la pénombre
   // (bruit lent dans l'espace : les segments voisins partagent la même lumière, qui dérive doucement)
-  float region = snoise(aFrom * 0.32 + vec3(aOwner * 3.7, 0.0, uTime * 0.015));
-  float tone = smoothstep(-0.55, 0.75, region);
-  float intensity = mix(0.22, 1.7, tone * tone);
+  float intensity = organicLight(aFrom, aOwner, aSerial);
+  float tone = clamp(intensity / 2.2, 0.0, 1.0);
 
   vec3 col = ownerColor(aOwner) * mix(0.65, 1.3, tone);
   col = mix(col, uLight * 1.8, clamp(fresh * 1.2 + lit * 0.5, 0.0, 1.0));
@@ -222,7 +248,7 @@ void main() {
   vColor = col;
 
   float w = mix(0.3, 1.0, aWidth);
-  vAlpha = born * lifeOf(aSerial) * (0.2 * w * breathe * intensity + fresh * 0.9 + (pulse * 0.5 * w + stream * 0.5 * w) * mix(0.5, 1.3, tone) + glow * 0.35 + flareGlow * 0.3 * w + hover * 0.45 * w + tension * 0.5);
+  vAlpha = born * lifeOf(aSerial) * (0.24 * w * intensity + fresh * 0.9 + (pulse * 0.5 * w + stream * 0.5 * w) * mix(0.25, 1.4, tone) + glow * 0.35 + flareGlow * 0.3 * w + hover * 0.45 * w + tension * 0.5);
 }
 `;
 
@@ -270,6 +296,7 @@ void main() {
   float twinkle = 0.55 + 0.45 * sin(uTime * (0.6 + seed * 1.4) + seed * 50.0);
   float pulse = pulseGlow(aRoot);
   float blink = blinkOf(aKind, seed);
+  float organic = organicLight(position, aOwner, aSerial);
 
   vec3 col = ownerColor(aOwner);
   col = mix(col, uLight * 2.0, clamp(fresh + lit * 0.5, 0.0, 1.0));
@@ -278,7 +305,7 @@ void main() {
   col += uLight * (blink * 2.4 + flareGlow * 1.4 + hover * 1.2 + tension * 1.4);
   vColor = col;
 
-  vAlpha = born * lifeOf(aSerial) * (0.45 * twinkle + fresh + pulse * 0.8 + glow * 0.5 + blink * 1.4 + flareGlow * 0.6 + hover * 0.6 + uAudio.z * 0.3 * twinkle);
+  vAlpha = born * lifeOf(aSerial) * (0.45 * twinkle * min(organic, 1.6) + fresh + pulse * 0.8 + glow * 0.5 + blink * 1.4 + flareGlow * 0.6 + hover * 0.6 + uAudio.z * 0.3 * twinkle);
   float size = uSize * aSize * uPixelRatio * (uCamDist / -mv.z) * (1.0 + fresh * 1.5 + pulse * 0.7 + blink * 2.2);
   gl_PointSize = clamp(size, 1.0, 28.0 * uPixelRatio);
 }
