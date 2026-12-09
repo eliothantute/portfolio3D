@@ -202,6 +202,8 @@ export const WordNodes: React.FC<{
       onClick={(e) => {
         if (e.index === undefined) return;
         e.stopPropagation();
+        // Le clic sert à lire l'étoile (l'évènement « click » arrive avant l'image suivante, qui aurait créé la trace)
+        engine.interaction.cancelPending();
         onHover({ index: e.index, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY });
         onSelect(e.index);
       }}

@@ -108,6 +108,11 @@ export class InteractionEngine {
     };
   }
 
+  /** Le clic vient d'ouvrir une étoile : il ne laisse pas de trace dans le mycélium */
+  cancelPending() {
+    this.pending.length = 0;
+  }
+
   /** Perturbation déclenchée sans pointeur (clavier) */
   pulseAt(ndc: THREE.Vector2, strength: number) {
     this.pending.push({ ndc: ndc.clone(), strength });

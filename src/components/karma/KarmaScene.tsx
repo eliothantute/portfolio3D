@@ -258,10 +258,13 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
   // Vrai tant que la caméra est partie vers une étoile (aller, lecture, retour)
   const [flying, setFlying] = useState(false);
 
-  // Sur une étoile, un clic sert à la lire : il ne laisse pas de trace dans le mycélium
+  // Pendant le vol vers une étoile et la lecture, les clics ne laissent pas de trace. Dès que les mots
+  // se referment, on peut de nouveau en laisser, même pendant le retour de la caméra.
+  // (Un clic sur une étoile annule lui-même sa trace : on ne dépend pas de l'état de survol, qui peut
+  // rester figé quand la caméra tourne sous une souris immobile.)
   useEffect(() => {
-    engine.interaction.blockClicks = hovered !== null || flying;
-  }, [engine, hovered, flying]);
+    engine.interaction.blockClicks = focus !== null;
+  }, [engine, focus]);
 
   const selectWord = async (index: number) => {
     const word = words[index];
@@ -274,7 +277,10 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
     engine.addRipple(at.clone(), 0.8);
     engine.pulse();
     // Les mots s'affichent une fois la caméra presque arrivée
-    const [message] = await Promise.all([readMessage(word), new Promise((r) => window.setTimeout(r, 1500))]);
+    const [message] = await Promise.all([
+      readMessage(word).catch(() => null),
+      new Promise((r) => window.setTimeout(r, 1500)),
+    ]);
     setReading({ name: word.name, message, mine: word.mine, tint: starTintCss(word.id) });
   };
 
