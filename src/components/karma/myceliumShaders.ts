@@ -56,6 +56,92 @@ vec3 stormWarp(vec3 p, float root, float age) {
   return p + (swell * 0.22 + plasma * (0.12 + storm * 0.5 + uAudio.y * 0.14)) * reach;
 }
 
+/**
+ * Éruptions : ponctuellement, une région du réseau s'emballe. Les filaments proches du foyer sont
+ * projetés vers l'extérieur en fouettant (une onde court le long d'eux), se tordent au hasard et
+ * s'illuminent, puis retombent. Montée rapide, retombée lente, scintillement pendant le sursaut.
+ * \`glow\` reçoit l'éclat (pour la couleur et l'opacité).
+ */
+#define MAX_FLARES 8
+uniform vec4 uFlares[MAX_FLARES];
+uniform float uFlareAmp[MAX_FLARES];
+uniform float uFlareDur[MAX_FLARES];
+uniform vec3 uFlareDir[MAX_FLARES];
+vec3 eruption(vec3 p, float root, out float glow) {
+  vec3 offset = vec3(0.0);
+  glow = 0.0;
+  for (int i = 0; i < MAX_FLARES; i++) {
+    vec4 f = uFlares[i];
+    float a = uTime - f.w;
+    float dur = uFlareDur[i];
+    if (a < 0.0 || a > dur) continue;
+    float amp = uFlareAmp[i];
+    float radius = 0.9 + amp * 0.8;
+    vec3 rel = p - f.xyz;
+    float fall = exp(-dot(rel, rel) / (radius * radius));
+    if (fall < 0.01) continue;
+    float x = a / dur;
+    // Montée brève (20 %), retombée lente
+    float env = smoothstep(0.0, 0.2, x) * (1.0 - smoothstep(0.2, 1.0, x));
+    float flicker = 0.75 + 0.25 * sin(a * 23.0 + f.x * 7.0) * sin(a * 11.0);
+    vec3 outward = uFlareDir[i];
+    vec3 side = normalize(cross(outward, vec3(0.31, 0.95, 0.17)) + vec3(1e-4));
+    float whip = sin(root * 4.5 - a * 6.5);
+    vec3 n = vec3(
+      snoise(p * 1.4 + vec3(a * 1.2, 0.0, f.w)),
+      snoise(p * 1.4 + vec3(5.2, a * 1.2, f.w)),
+      snoise(p * 1.4 + vec3(f.w, 8.1, a * 1.2))
+    );
+    offset += (outward * (0.7 + 0.5 * whip) + side * whip * 0.55 + n * 0.7) * env * fall * amp;
+    glow += env * fall * flicker * min(amp, 1.6);
+  }
+  return offset;
+}
+
+/**
+ * Survol : autour de la souris, un large champ (environ deux unités) écarte les filaments en
+ * tourbillon et les illumine ; plus le geste est rapide, plus ils sont chassés loin.
+ * \`hover\` reçoit l'intensité locale (pour la couleur et l'opacité).
+ */
+vec3 hoverField(vec3 world, float root, out float hover) {
+  float presence = clamp(uAttract + uRepel, 0.0, 1.0);
+  hover = 0.0;
+  if (presence < 0.01) return vec3(0.0);
+  vec3 fromP = world - uPointer;
+  float d2 = dot(fromP, fromP);
+  float field = exp(-d2 * 0.32) * presence;
+  if (field < 0.005) return vec3(0.0);
+  vec3 away = fromP / max(sqrt(d2), 1e-3);
+  vec3 swirl = normalize(cross(away, normalize(uPointer + vec3(1e-3, 2e-3, 1e-3))) + vec3(1e-4));
+  float wave = sin(uTime * 2.4 + root * 3.0);
+  hover = field * (0.9 + uRepel * 0.8);
+  return (away * (0.32 + uRepel * 0.7) + swirl * (0.35 + 0.2 * wave)) * field;
+}
+
+/**
+ * Cheveux tirés : les filaments proches du point attrapé par la souris sont déplacés de uDrag.
+ * Chaque mèche (groupe de segments consécutifs) suit plus ou moins : on voit des brins séparés
+ * s'étirer, comme des cheveux. \`tension\` : l'étirement local (pour la lumière).
+ */
+uniform vec3 uDragAnchor;
+uniform vec3 uDrag;
+float strandHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+vec3 hairPull(vec3 p, float serial, out float tension) {
+  float pull = length(uDrag);
+  tension = 0.0;
+  if (pull < 0.01) return vec3(0.0);
+  float radius = 1.5 + pull * 0.1;
+  vec3 rel = p - uDragAnchor;
+  float w = exp(-dot(rel, rel) / (radius * radius));
+  if (w < 0.004) return vec3(0.0);
+  // Mèches : un facteur qui varie en douceur le long d'un même filament
+  float g = serial / 22.0;
+  float strand = mix(strandHash(floor(g)), strandHash(floor(g) + 1.0), smoothstep(0.0, 1.0, fract(g)));
+  float k = w * (0.25 + 0.75 * strand * strand);
+  tension = k * min(pull, 4.0) * 0.25;
+  return uDrag * k;
+}
+
 /** Flux de plasma : des traits de lumière qui courent le long des filaments, plus vifs dans la tempête */
 float plasmaStream(float root, float age) {
   float storm = exp(-max(age, 0.0) / 20.0);
@@ -97,9 +183,16 @@ void main() {
   float reveal = clamp(age / uGrowDur, 0.0, 1.0);
   // Pendant qu'un segment se déroule, son extrémité est à mi-chemin : sa distance au cœur aussi
   float root = aRoot - (1.0 - reveal) * length(position - aFrom);
-  vec4 world = modelMatrix * vec4(stormWarp(mix(aFrom, position, reveal), root, age), 1.0);
+  vec3 base = mix(aFrom, position, reveal);
+  float flareGlow;
+  vec3 burst = eruption(base, root, flareGlow);
+  vec4 world = modelMatrix * vec4(stormWarp(base, root, age) + burst, 1.0);
   float glow, lit, deep;
   karmaForces(world.xyz, 0.5, glow, lit, deep);
+  float hover;
+  world.xyz += hoverField(world.xyz, root, hover);
+  float tension;
+  world.xyz += hairPull(world.xyz, aSerial, tension);
   gl_Position = projectionMatrix * viewMatrix * world;
 
   float born = step(0.0, age);
@@ -117,11 +210,11 @@ void main() {
   vec3 col = ownerColor(aOwner) * mix(0.65, 1.3, tone);
   col = mix(col, uLight * 1.8, clamp(fresh * 1.2 + lit * 0.5, 0.0, 1.0));
   col = mix(col, uDim * 2.0, clamp(deep, 0.0, 1.0) * 0.5);
-  col += uLight * (pulse * 1.6 + stream * 1.3);
+  col += uLight * (pulse * 1.6 + stream * 1.3 + flareGlow * 1.1 + hover * 1.3 + tension * 1.6);
   vColor = col;
 
   float w = mix(0.3, 1.0, aWidth);
-  vAlpha = born * lifeOf(aSerial) * (0.2 * w * breathe * intensity + fresh * 0.9 + (pulse * 0.5 * w + stream * 0.5 * w) * mix(0.5, 1.3, tone) + glow * 0.35);
+  vAlpha = born * lifeOf(aSerial) * (0.2 * w * breathe * intensity + fresh * 0.9 + (pulse * 0.5 * w + stream * 0.5 * w) * mix(0.5, 1.3, tone) + glow * 0.35 + flareGlow * 0.3 * w + hover * 0.45 * w + tension * 0.5);
 }
 `;
 
@@ -151,9 +244,15 @@ float blinkOf(float kind, float seed) {
 
 void main() {
   float age = uTime - aBirth;
-  vec4 world = modelMatrix * vec4(stormWarp(position, aRoot, age), 1.0);
+  float flareGlow;
+  vec3 burst = eruption(position, aRoot, flareGlow);
+  vec4 world = modelMatrix * vec4(stormWarp(position, aRoot, age) + burst, 1.0);
   float glow, lit, deep;
   karmaForces(world.xyz, 0.5, glow, lit, deep);
+  float hover;
+  world.xyz += hoverField(world.xyz, aRoot, hover);
+  float tension;
+  world.xyz += hairPull(world.xyz, aSerial, tension);
   vec4 mv = viewMatrix * world;
   gl_Position = projectionMatrix * mv;
 
@@ -168,10 +267,10 @@ void main() {
   col = mix(col, uLight * 2.0, clamp(fresh + lit * 0.5, 0.0, 1.0));
   col += uLight * pulse * 1.5;
   // Éclat blanc au-delà de 1 (HDR) : le bloom en fait un petit halo
-  col += uLight * blink * 2.4;
+  col += uLight * (blink * 2.4 + flareGlow * 1.4 + hover * 1.2 + tension * 1.4);
   vColor = col;
 
-  vAlpha = born * lifeOf(aSerial) * (0.45 * twinkle + fresh + pulse * 0.8 + glow * 0.5 + blink * 1.4 + uAudio.z * 0.3 * twinkle);
+  vAlpha = born * lifeOf(aSerial) * (0.45 * twinkle + fresh + pulse * 0.8 + glow * 0.5 + blink * 1.4 + flareGlow * 0.6 + hover * 0.6 + uAudio.z * 0.3 * twinkle);
   float size = uSize * aSize * uPixelRatio * (uCamDist / -mv.z) * (1.0 + fresh * 1.5 + pulse * 0.7 + blink * 2.2);
   gl_PointSize = clamp(size, 1.0, 28.0 * uPixelRatio);
 }

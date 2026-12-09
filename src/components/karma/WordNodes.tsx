@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
+import { StarCores } from './StarCores';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { KarmaEngine } from './KarmaEngine';
@@ -74,8 +75,11 @@ void main() {
   vec2 r = vec2(c * uv.x - s * uv.y, s * uv.x + c * uv.y);
   vec2 q = vec2(r.x + r.y, r.x - r.y) * 0.7071;
 
-  float core = exp(-d * d * 120.0) * 1.8;
-  float glow = exp(-d * d * 16.0) * 0.4 + exp(-d * 4.0) * 0.12;
+  // Cœur adouci (la roche de l'astéroïde reste visible dessous), halo large et puissant autour
+  // Au centre (là où se trouve la roche), le halo s'éclaircit : on devine l'astéroïde dans sa lumière
+  float hollow = mix(0.3, 1.0, smoothstep(0.04, 0.32, d));
+  float core = exp(-d * d * 60.0) * 0.25;
+  float glow = (exp(-d * d * 9.0) * 0.6 + exp(-d * 3.2) * 0.22) * hollow;
   float spikes = (ray(r, 55.0, 1.0) + ray(r.yx, 55.0, 1.0)) * 0.9 * vSpike;
   float fine = (ray(q, 95.0, 1.6) + ray(q.yx, 95.0, 1.6)) * 0.35 * vSpike;
   float ring = vMine * exp(-pow((d - 0.34) / 0.018, 2.0)) * 0.3;
@@ -140,6 +144,8 @@ export const WordNodes: React.FC<{
         fragmentShader: fragment,
         transparent: true,
         depthWrite: false,
+        // Le halo enveloppe le noyau rocheux au lieu d'être caché par lui
+        depthTest: false,
         blending: THREE.AdditiveBlending,
       }),
     [engine],
@@ -165,6 +171,10 @@ export const WordNodes: React.FC<{
 
   return (
     <>
+    {/* Noyaux rocheux (chargés à part : le reste de l'univers n'attend pas le modèle) */}
+    <React.Suspense fallback={null}>
+      <StarCores engine={engine} words={words} />
+    </React.Suspense>
     {showLabels &&
       words.map((w, i) =>
         i === hovered ? null : (

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { InteractionEngine } from './InteractionEngine';
 import { ParticleMemory } from './ParticleMemory';
-import { CORE_RADIUS, MAX_PULSES, MAX_RIPPLES, colorUniforms } from './karmaConfig';
+import { CORE_RADIUS, MAX_FLARES, MAX_PULSES, MAX_RIPPLES, colorUniforms } from './karmaConfig';
 import type { AudioLevels } from './KarmaAudio';
 
 /** Les quatre états du handover. Ils se succèdent d'eux-mêmes ; aucun n'est une « fin ». */
@@ -47,6 +47,13 @@ export class KarmaEngine {
   private nextAutonomous = 7;
   private brushTimer = 0;
   private nextPulse = 0;
+  private nextFlareAt = 4;
+  private nextHoverFlare = 0;
+  private dragActive = false;
+  private dragStill = 0;
+  private readonly dragVel = new THREE.Vector3();
+  private readonly dragTarget = new THREE.Vector3();
+  private readonly lastHover = new THREE.Vector3();
   private nextHeartbeat = 2.5;
   /** Nombre de traces dans le mycélium : le cœur s'efface à mesure */
   networkTraces = 0;
@@ -72,6 +79,15 @@ export class KarmaEngine {
     uAudio: { value: new THREE.Vector4() },
     /** Instants de départ des impulsions qui parcourent le mycélium depuis le cœur */
     uPulses: { value: new Array<number>(MAX_PULSES).fill(-1e4) },
+    /** Éruptions : xyz = foyer, w = instant de départ ; uFlareAmp = violence ; uFlareDur = durée (s) */
+    uFlares: { value: Array.from({ length: MAX_FLARES }, () => new THREE.Vector4(0, 0, 0, -1e4)) },
+    uFlareAmp: { value: new Array<number>(MAX_FLARES).fill(0) },
+    uFlareDur: { value: new Array<number>(MAX_FLARES).fill(1) },
+    /** Direction dans laquelle chaque éruption projette les filaments */
+    uFlareDir: { value: Array.from({ length: MAX_FLARES }, () => new THREE.Vector3(0, 1, 0)) },
+    /** Cheveux tirés : point où la souris a « attrapé » les filaments, et étirement actuel */
+    uDragAnchor: { value: new THREE.Vector3(0, 0, 1e4) },
+    uDrag: { value: new THREE.Vector3() },
     uPointer: { value: this.interaction.world },
     uAttract: { value: 0 },
     uRepel: { value: 0 },
@@ -120,6 +136,36 @@ export class KarmaEngine {
   }
 
   /** Une impulsion part du cœur et parcourt tout le réseau */
+  /**
+   * Déclenche une éruption dans une région du mycélium (au hasard si aucun foyer n'est donné).
+   * `dir` : direction de projection (par défaut vers l'extérieur, inclinée au hasard).
+   */
+  flare(at?: THREE.Vector3, violence?: number, dir?: THREE.Vector3) {
+    // On prend l'emplacement le plus avancé dans son éruption (ou libre) : pas de filament qui « saute »
+    const u = this.uniforms;
+    let i = 0;
+    let best = -Infinity;
+    for (let k = 0; k < u.uFlares.value.length; k++) {
+      const progress = (this.time - u.uFlares.value[k].w) / u.uFlareDur.value[k];
+      if (progress > best) {
+        best = progress;
+        i = k;
+      }
+    }
+    const p = at?.clone() ?? new THREE.Vector3(Math.random() - 0.5, (Math.random() - 0.5) * 0.8, Math.random() - 0.5).normalize();
+    if (!at) p.multiplyScalar(CORE_RADIUS * 1.4 + Math.random() * Math.max(1, this.networkRadius * 0.85 - CORE_RADIUS * 1.4));
+    this.uniforms.uFlares.value[i].set(p.x, p.y, p.z, this.time);
+    // Violence très inégale : la plupart modérées, quelques-unes spectaculaires
+    this.uniforms.uFlareAmp.value[i] = violence ?? 0.5 + Math.pow(Math.random(), 2.5) * 1.8;
+    // Les éruptions du survol sont plus brèves (elles s'enchaînent sous la souris)
+    this.uniforms.uFlareDur.value[i] = dir ? 1.1 + Math.random() * 1.2 : 2.2 + Math.random() * 2.6;
+    const d = this.uniforms.uFlareDir.value[i];
+    if (dir) d.copy(dir);
+    else d.copy(p).normalize().add(this.tmp2.randomDirection().multiplyScalar(0.6));
+    if (d.lengthSq() < 1e-6) d.set(0, 1, 0);
+    d.normalize();
+  }
+
   pulse() {
     this.uniforms.uPulses.value[this.nextPulse] = this.time;
     this.nextPulse = (this.nextPulse + 1) % MAX_PULSES;
@@ -158,6 +204,62 @@ export class KarmaEngine {
       this.addRipple(gesture.position, gesture.strength);
       this.onGesture?.(gesture.position, gesture.strength);
       this.pulse();
+    }
+
+    // Au survol, la souris attrape les ramifications qu'elle touche et les étire loin dans le sens du
+    // geste, comme des cheveux qu'on tire. Quand elle s'arrête ou s'en va, elles reviennent comme un
+    // élastique (ressort amorti : elles dépassent un peu, oscillent, puis se calment).
+    {
+      const drag = u.uDrag.value;
+      const anchor = u.uDragAnchor.value;
+      const hovering = this.acceptGestures && io.isActive && !io.blockClicks && io.world.length() < this.networkRadius + 2;
+      if (hovering && io.speed > 0.05) {
+        this.dragStill = 0;
+        // On n'attrape de nouveaux filaments que lorsque les précédents sont presque revenus
+        if (!this.dragActive && drag.length() < 0.35) {
+          anchor.copy(io.world);
+          this.dragActive = true;
+        }
+      } else this.dragStill += delta;
+      if (!hovering || this.dragStill > 0.6) this.dragActive = false;
+
+      if (this.dragActive) {
+        this.dragTarget.copy(io.world).sub(anchor).multiplyScalar(3.2);
+        const MAX_STRETCH = 9;
+        if (this.dragTarget.length() > MAX_STRETCH) this.dragTarget.setLength(MAX_STRETCH);
+      } else this.dragTarget.set(0, 0, 0);
+      const stiffness = this.dragActive ? 22 : 14;
+      const damping = this.dragActive ? 7 : 3.2;
+      this.dragVel.addScaledVector(this.tmp.copy(this.dragTarget).sub(drag), stiffness * delta);
+      this.dragVel.multiplyScalar(Math.exp(-damping * delta));
+      drag.addScaledVector(this.dragVel, delta);
+    }
+
+    // Au survol, la souris fait jaillir des éruptions là où elle passe : chacune d'une violence et
+    // d'une direction différentes (en partie le sens du geste, en partie le hasard)
+    if (this.acceptGestures && io.isActive && !io.blockClicks && this.time > this.nextHoverFlare && io.speed > 0.06) {
+      const p = io.world;
+      if (p.length() < this.networkRadius + 2) {
+        const motion = this.tmp.copy(p).sub(this.lastHover);
+        this.lastHover.copy(p);
+        if (motion.lengthSq() > 0.002) {
+          const dir = this.tmp2
+            .randomDirection()
+            .addScaledVector(motion.normalize(), 0.5 + Math.random() * 0.8)
+            .addScaledVector(p.clone().normalize(), Math.random() * 0.7)
+            .normalize();
+          const violence = (0.5 + Math.pow(Math.random(), 1.5) * 2.0) * (0.8 + Math.min(io.speed, 3) * 0.3);
+          this.flare(p, violence, dir.clone());
+          this.nextHoverFlare = this.time + 0.15 + Math.random() * 0.45;
+        }
+      }
+    }
+
+    // Éruptions : de temps en temps, au hasard, une région du réseau s'emballe comme une éruption solaire
+    if (this.time > this.nextFlareAt) {
+      this.flare();
+      // Parfois deux éruptions rapprochées, parfois un long calme
+      this.nextFlareAt = this.time + (Math.random() < 0.25 ? 0.6 + Math.random() * 1.2 : 3 + Math.random() * 7);
     }
 
     // Battement de cœur : une impulsion lumineuse parcourt le mycélium à intervalles irréguliers

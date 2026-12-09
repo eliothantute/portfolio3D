@@ -23,6 +23,8 @@ export const MAX_RIPPLES = 8;
 export const MAX_TRACES = 24;
 /** Impulsions simultanées qui parcourent le mycélium */
 export const MAX_PULSES = 6;
+/** Éruptions simultanées au plus (sursauts ponctuels de certaines ramifications) */
+export const MAX_FLARES = 8;
 
 export type KarmaQuality = {
   /** Particules de l'entité centrale */
