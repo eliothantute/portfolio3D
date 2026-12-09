@@ -399,8 +399,8 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
               dampingFactor={0.05}
               rotateSpeed={0.55}
               zoomSpeed={0.7}
-              // Un peu plus près que la vue principale ; sans limite pendant le voyage vers une étoile
-              minDistance={flying ? 0.5 : closest * 0.8}
+              // Nettement plus près que la vue principale (60 % de sa distance) ; sans limite pendant le voyage vers une étoile
+              minDistance={flying ? 0.5 : closest * 0.6}
               maxDistance={GALAXY_RADIUS * 8}
               enabled={!flying}
               autoRotate={!reducedMotion && !flying}

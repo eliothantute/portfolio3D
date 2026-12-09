@@ -10,7 +10,10 @@ import { CORE_RADIUS, GrowthChunk, MAX_NETWORK_RADIUS, NODE_KIND, OWNER, Pace, T
  *    et tourne un peu autour de l'axe du cœur (spirale) ;
  *  - peut se ramifier (un nouvel hyphe part de côté) ;
  *  - peut fusionner avec un filament voisin (anastomose, comme un vrai mycélium) : c'est ce qui
- *    transforme des branches isolées en RÉSEAU.
+ *    transforme des branches isolées en RÉSEAU ;
+ *  - quand il CROISE un filament né d'un autre geste (souvent d'un autre visiteur), le croisement
+ *    s'illumine et donne naissance, tout seul, à de nouvelles ramifications : l'œuvre se génère
+ *    d'elle-même à partir de ce que les visiteurs ont fait ensemble.
  *
  * Tout dépend d'un générateur pseudo-aléatoire initialisé par l'identifiant de la trace : avec la même
  * liste de traces, tous les visiteurs obtiennent exactement le même univers.
@@ -37,6 +40,10 @@ const hashString = (s: string) => {
 };
 
 const CELL = 0.3;
+/** Croisements qui peuvent donner naissance à des ramifications, au plus, pour une trace */
+const MAX_CROSSINGS = 5;
+/** Pas minimum entre deux croisements féconds d'un même hyphe */
+const CROSS_COOLDOWN = 14;
 /** Segments au plus pour une seule trace */
 const MAX_PER_TRACE = 1400;
 const cellOf = (v: number) => Math.floor(v / CELL);
@@ -49,6 +56,8 @@ type Tip = {
   /** Cible propre à l'hyphe (d'abord le point touché, puis un « pied » sur le cœur s'il forme une boucle) */
   gx: number; gy: number; gz: number;
   returning: boolean;
+  /** Pas restants avant de pouvoir de nouveau être fécondé par un croisement */
+  cooldown: number;
   /** Axe et vitesse d'enroulement : l'hyphe tourne autour de cet axe à chaque pas (hélice) */
   ax: number; ay: number; az: number; coil: number;
 };
@@ -120,6 +129,9 @@ export class Mycelium {
   private readonly ny: Float32Array;
   private readonly nz: Float32Array;
   private readonly nroot: Float32Array;
+  /** Lignée (geste d'origine) de chaque nœud : un croisement ne compte qu'entre lignées différentes */
+  private readonly nline: Float64Array;
+  private lineage = 0;
   private readonly grid = new Map<number, number[]>();
   private traceCount = 0;
   radius = CORE_RADIUS;
@@ -131,6 +143,7 @@ export class Mycelium {
     this.ny = new Float32Array(capacity);
     this.nz = new Float32Array(capacity);
     this.nroot = new Float32Array(capacity);
+    this.nline = new Float64Array(capacity);
   }
 
   /** Nœud du réseau le plus proche d'un point (recherche par anneaux de cases de grille). */
@@ -188,6 +201,7 @@ export class Mycelium {
     this.ny[slot] = by;
     this.nz[slot] = bz;
     this.nroot[slot] = root;
+    this.nline[slot] = this.lineage;
     this.serial++;
 
     out.from.push(ax, ay, az);
@@ -210,7 +224,10 @@ export class Mycelium {
   }
 
   private growOne(out: ChunkBuilder, trace: TraceInput, pace: Pace, auto: boolean, budget = MAX_PER_TRACE) {
-    const rng = mulberry32(hashString(trace.id));
+    const lineage = hashString(trace.id);
+    this.lineage = lineage;
+    const rng = mulberry32(lineage);
+    let crossings = auto ? MAX_CROSSINGS - 1 : 0;
     const wild = auto ? 0.2 : Math.min(1, this.traceCount / 150);
     if (!auto) this.traceCount++;
 
@@ -270,6 +287,7 @@ export class Mycelium {
         // Chaque hyphe vise un point légèrement différent : le faisceau s'ouvre en gerbe
         gx: tx + (rng() - 0.5) * 0.9, gy: ty + (rng() - 0.5) * 0.9, gz: tz + (rng() - 0.5) * 0.9,
         returning: false,
+        cooldown: 0,
         ax, ay, az, coil: coil * (rng() < 0.5 ? -1 : 1),
       });
     }
@@ -354,6 +372,43 @@ export class Mycelium {
           }
         }
 
+        // Croisement avec un filament né d'un autre geste : il s'illumine et fait naître de nouvelles ramifications
+        if (tip.cooldown > 0) tip.cooldown--;
+        else if (crossings < MAX_CROSSINGS && tip.gen > 6 && segments % 2 === 0) {
+          const other = this.nearest(nx, ny, nz, stepLen * 2.2, (s) => this.nline[s] === lineage || this.nline[s] === 0);
+          if (other >= 0) {
+            crossings++;
+            tip.cooldown = CROSS_COOLDOWN;
+            this.spore(out, nx, ny, nz, birth, 1.5, owner, root, NODE_KIND.fusion);
+            const ox = this.nx[other];
+            const oy = this.ny[other];
+            const oz = this.nz[other];
+            const ol = Math.hypot(ox, oy, oz) || 1;
+            const children = 1 + (rng() < 0.55 ? 1 : 0);
+            for (let k = 0; k < children; k++) {
+              // Direction : de biais par rapport aux deux filaments, plutôt vers l'extérieur
+              const [qx, qy, qz] = randomAxis(rng);
+              let bx = (ox / ol) * 0.9 + qx * 0.9 + (dy * qz - dz * qy) * 0.6;
+              let by = (oy / ol) * 0.9 + qy * 0.9 + (dz * qx - dx * qz) * 0.6;
+              let bz = (oz / ol) * 0.9 + qz * 0.9 + (dx * qy - dy * qx) * 0.6;
+              const bl = Math.hypot(bx, by, bz) || 1;
+              bx /= bl;
+              by /= bl;
+              bz /= bl;
+              const reach = Math.min(MAX_NETWORK_RADIUS, ol + 1.2 + rng() * 2.2);
+              const e = tip.energy0 * (0.28 + rng() * 0.25);
+              const [cax, cay, caz] = randomAxis(rng);
+              next.push({
+                x: nx, y: ny, z: nz, dx: bx, dy: by, dz: bz, energy: e, energy0: e, root, gen: 0,
+                gx: (ox / ol) * reach + bx * 1.5, gy: (oy / ol) * reach + by * 1.5, gz: (oz / ol) * reach + bz * 1.5,
+                returning: false,
+                cooldown: CROSS_COOLDOWN * 2,
+                ax: cax, ay: cay, az: caz, coil: (rng() < 0.5 ? -1 : 1) * Math.abs(tip.coil) * (0.8 + rng() * 0.6),
+              });
+            }
+          }
+        }
+
         tip.x = nx;
         tip.y = ny;
         tip.z = nz;
@@ -397,6 +452,7 @@ export class Mycelium {
             x: nx, y: ny, z: nz, dx: bx, dy: by, dz: bz, energy: e, energy0: tip.energy0, root, gen: tip.gen,
             gx: tip.gx + (rng() - 0.5) * 1.2, gy: tip.gy + (rng() - 0.5) * 1.2, gz: tip.gz + (rng() - 0.5) * 1.2,
             returning: tip.returning,
+            cooldown: tip.cooldown,
             ax: cax, ay: cay, az: caz, coil: -tip.coil * (0.6 + rng() * 0.8),
           });
           this.spore(out, nx, ny, nz, birth, 0.45, owner, root, NODE_KIND.branch);
