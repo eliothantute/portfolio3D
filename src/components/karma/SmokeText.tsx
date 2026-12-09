@@ -19,6 +19,9 @@ const DISSOLVE_TIME = 3.2;
 export const SMOKE_DURATION = READ_TIME + DISSOLVE_TIME;
 /** Décalage d'apparition entre deux lignes (style serif) */
 const LINE_STAGGER = 0.55;
+/** Durée du balayage de gauche à droite, et désordre ajouté à chaque particule (s) */
+const SWEEP = 1.2;
+const JITTER = 0.35;
 
 export const SmokeText: React.FC<{
   message: string;
@@ -117,6 +120,8 @@ export const SmokeText: React.FC<{
       off.height = h;
       const octx = off.getContext('2d');
       const particles: Particle[] = [];
+      let span = 1;
+      let sweepStart = 0;
       if (octx) {
         draw(octx, () => 1);
         const data = octx.getImageData(0, 0, w, h).data;
@@ -128,14 +133,31 @@ export const SmokeText: React.FC<{
             if (data[(y * w + x) * 4 + 3] > 100) {
               minX = Math.min(minX, x);
               maxX = Math.max(maxX, x);
-              particles.push({ x, y, vx: 0, vy: 0, delay: 0, seed: Math.random(), size: 1 + Math.random() * 0.8 });
+              // Chaque particule part avec un petit élan (vers le haut, de biais) : elle quitte la forme de la lettre dès sa naissance
+              particles.push({ x, y, vx: (Math.random() - 0.5) * 34, vy: -12 - Math.random() * 26, delay: 0, seed: Math.random(), size: 1 + Math.random() * 0.8 });
             }
           }
         }
         // Balayage de gauche à droite (avec un peu de désordre)
-        const span = Math.max(1, maxX - minX);
-        for (const p of particles) p.delay = ((p.x - minX) / span) * 1.2 + Math.random() * 0.35;
+        span = Math.max(1, maxX - minX);
+        sweepStart = minX;
+        for (const p of particles) p.delay = ((p.x - minX) / span) * SWEEP + Math.random() * JITTER;
       }
+
+      // Le texte net, à la résolution de l'écran : il reste affiché pendant la fumée et s'efface
+      // derrière le front du balayage (aucune étape « pixelisée »)
+      const crisp = document.createElement('canvas');
+      crisp.width = w * dpr;
+      crisp.height = h * dpr;
+      const cctx = crisp.getContext('2d');
+      if (cctx) {
+        cctx.scale(dpr, dpr);
+        draw(cctx, () => 1);
+      }
+      const wipe = document.createElement('canvas');
+      wipe.width = crisp.width;
+      wipe.height = crisp.height;
+      const wctx = wipe.getContext('2d');
 
       // Apparition : ligne après ligne (serif), ou tout le texte d'un coup
       const appear = (t: number, i: number) => {
@@ -156,7 +178,7 @@ export const SmokeText: React.FC<{
         // Pressé : on avance l'horloge jusqu'au début de la fumée
         if (rushRef.current && (now - start) / 1000 < readTime) start = now - readTime * 1000;
         const t = (now - start) / 1000;
-        const dt = Math.min(0.05, (now - last) / 1000);
+        const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
         ctx.clearRect(0, 0, w, h);
 
@@ -168,16 +190,26 @@ export const SmokeText: React.FC<{
             released = true;
             onRelease?.();
           }
+          // Le texte net, effacé en fondu à gauche du front (qui avance au rythme où la fumée se libère)
+          if (wctx && d < SWEEP + JITTER + 0.2) {
+            const front = sweepStart + (d / SWEEP) * span;
+            const soft = Math.max(40, (span * JITTER) / SWEEP) * dpr;
+            const fx = front * dpr;
+            wctx.globalCompositeOperation = 'source-over';
+            wctx.clearRect(0, 0, wipe.width, wipe.height);
+            wctx.drawImage(crisp, 0, 0);
+            wctx.globalCompositeOperation = 'destination-out';
+            const g = wctx.createLinearGradient(fx - soft, 0, fx, 0);
+            g.addColorStop(0, 'rgba(0,0,0,1)');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            wctx.fillStyle = g;
+            wctx.fillRect(0, 0, wipe.width, wipe.height);
+            ctx.drawImage(wipe, 0, 0, w, h);
+          }
           ctx.globalCompositeOperation = 'lighter';
           for (const p of particles) {
             const life = d - p.delay;
-            if (life < 0) {
-              // Pas encore libérée : la particule tient encore la forme du texte
-              ctx.globalAlpha = 0.85;
-              ctx.fillStyle = '#E6EEFF';
-              ctx.fillRect(p.x, p.y, 1.4, 1.4);
-              continue;
-            }
+            if (life < 0) continue;
             // Fumée : poussée vers le haut + courants tourbillonnants
             p.vy -= (18 + p.seed * 22) * dt;
             p.vx += Math.sin(p.y * 0.018 + d * 2.1 + p.seed * 6.28) * 26 * dt;
@@ -189,8 +221,10 @@ export const SmokeText: React.FC<{
             const fade = Math.max(0, 1 - life / 1.9);
             if (fade <= 0) continue;
             const r = p.size + life * 2.2;
-            ctx.globalAlpha = fade * fade * (serif ? 0.4 : 0.5);
-            ctx.fillStyle = life < 0.25 ? '#FFFFFF' : '#B9C6E4';
+            // La fumée naît en douceur pendant que le texte net s'efface : on ne voit jamais les lettres en « points »
+            const birth = Math.min(1, life / 0.6);
+            ctx.globalAlpha = fade * fade * birth * birth * (serif ? 0.4 : 0.5);
+            ctx.fillStyle = '#C9D4EE';
             ctx.beginPath();
             ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
             ctx.fill();
