@@ -223,6 +223,7 @@ void main() {
 `;
 
 export const pointFragment = /* glsl */ `
+uniform float uReveal;
 varying vec3 vColor;
 varying float vAlpha;
 
@@ -232,7 +233,7 @@ void main() {
   if (d2 > 1.0) discard;
   // Un cœur net + un halo doux : c'est ce qui donne l'impression de lumière sans post-traitement
   float light = exp(-d2 * 22.0) + exp(-d2 * 4.5) * 0.5;
-  gl_FragColor = vec4(vColor, light * vAlpha);
+  gl_FragColor = vec4(vColor, light * vAlpha * uReveal);
   #include <colorspace_fragment>
 }
 `;
@@ -257,11 +258,12 @@ void main() {
 `;
 
 export const lineFragment = /* glsl */ `
+uniform float uReveal;
 varying vec3 vColor;
 varying float vAlpha;
 
 void main() {
-  gl_FragColor = vec4(vColor, vAlpha);
+  gl_FragColor = vec4(vColor, vAlpha * uReveal);
   #include <colorspace_fragment>
 }
 `;
@@ -322,6 +324,7 @@ uniform vec3 uVoid;
 uniform vec3 uDim;
 uniform vec3 uLight;
 uniform vec3 uLunar;
+uniform float uReveal;
 varying vec2 vUv;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -356,7 +359,7 @@ void main() {
   col += uLunar * pow(n, 7.0) * 0.004;
   // Lueur derrière l'entité : elle respire avec elle et s'intensifie avec l'énergie
   // (valeurs linéaires : 0.007 devient déjà une lueur visible une fois converti pour l'écran)
-  float halo = exp(-r * r * 6.0) * (0.007 + uEnergy * 0.008) * uBreath;
+  float halo = exp(-r * r * 6.0) * (0.007 + uEnergy * 0.008) * uBreath * uReveal;
   col += mix(uDim, uLight, 0.4) * halo;
   col *= 1.0 - smoothstep(0.55, 1.3, edge) * 0.55;
 

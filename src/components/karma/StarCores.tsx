@@ -135,7 +135,8 @@ export const StarCores: React.FC<{ engine: KarmaEngine; words: WordNode[] }> = (
       dummy.position.set(x, y + Math.sin(t * 0.6 + x * 2) * 0.04, z);
       dummy.rotation.set(seed * 6.3 + t * (0.05 + seed * 0.06), seed * 3.1 + t * (0.08 + seed * 0.05), seed * 1.7);
       const grow = THREE.MathUtils.smoothstep(t - w.born, 0, 1.6);
-      dummy.scale.setScalar(CORE_SIZE * (w.mine ? 1.15 : 1) * (0.85 + seed * 0.3) * grow);
+      const reveal = engine.uniforms.uReveal.value;
+      dummy.scale.setScalar(CORE_SIZE * (w.mine ? 1.15 : 1) * (0.85 + seed * 0.3) * grow * reveal);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     });

@@ -26,6 +26,7 @@ export const GALAXY_RADIUS = 1.9 * GALAXY_SCALE;
 const galaxyVertex = /* glsl */ `
 uniform float uPixelRatio;
 uniform float uClear;
+uniform float uReveal;
 attribute vec4 aColor;
 attribute float aSeed;
 varying vec3 vColor;
@@ -47,6 +48,8 @@ void main() {
   vAlpha = keep * mix(0.12, 0.55, away) * smoothstep(0.3, 2.0, depth);
   // Vue de loin, les points s'empilent : on les adoucit pour garder la spirale lisible (pas une boule blanche)
   vAlpha *= mix(1.0, 0.4, smoothstep(50.0, 220.0, depth));
+  // Pendant la citation d'ouverture, la galaxie n'est pas encore là ; elle apparaît avec le voyage
+  vAlpha *= uReveal;
   gl_PointSize = size;
 }
 `;
@@ -103,7 +106,7 @@ export const Galaxy: React.FC<{ engine: KarmaEngine }> = ({ engine }) => {
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        uniforms: { uPixelRatio: engine.uniforms.uPixelRatio, uClear: { value: 3 } },
+        uniforms: { uPixelRatio: engine.uniforms.uPixelRatio, uClear: { value: 3 }, uReveal: engine.uniforms.uReveal },
         vertexShader: galaxyVertex,
         fragmentShader: softFragment,
         transparent: true,
@@ -150,6 +153,7 @@ const BAND_NORMAL = new THREE.Vector3(0.8, 0.25, -0.55).normalize();
 const starVertex = /* glsl */ `
 uniform float uPixelRatio;
 uniform float uTime;
+uniform float uReveal;
 attribute vec3 aColor;
 attribute float aSize;
 attribute float aSeed;
@@ -163,7 +167,9 @@ void main() {
   float size = aSize * clamp(160.0 / depth, 1.0, 2.8);
   float twinkle = 0.7 + 0.3 * sin(uTime * (0.5 + aSeed * 2.2) + aSeed * 40.0);
   vColor = pow(aColor, vec3(2.2));
-  vAlpha = twinkle * smoothstep(6.0, 30.0, depth);
+  // Avant l'apparition de l'univers, seuls quelques astres (les plus éclatants) brillent déjà
+  float few = step(4.8, aSize) * step(aSeed, 0.4);
+  vAlpha = twinkle * smoothstep(6.0, 30.0, depth) * mix(few * 1.4, 1.0, uReveal);
   gl_PointSize = max(size, 1.0) * uPixelRatio;
 }
 `;
@@ -188,6 +194,7 @@ void main() {
 `;
 const skyFragment = /* glsl */ `
 uniform vec3 uBandNormal;
+uniform float uReveal;
 uniform vec3 uLunar;
 uniform vec3 uDim;
 uniform float uTime;
@@ -225,7 +232,7 @@ void main() {
   // Lignes de poussière sombre au milieu de la bande
   float lanes = smoothstep(0.5, 0.68, fbm3(dir * 6.0 + 9.0)) * core;
   light *= 1.0 - lanes * 0.75;
-  vec3 col = mix(uDim, uLunar, detail) * light * 0.0065;
+  vec3 col = mix(uDim, uLunar, detail) * light * 0.0065 * uReveal;
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
   // Léger grain : pas de bandes visibles dans un dégradé si sombre
@@ -294,12 +301,13 @@ export const Starfield: React.FC<{ engine: KarmaEngine; count?: number; near?: n
 }) => {
   const { camera } = useThree();
   const sky = useRef<THREE.Mesh>(null);
+  const spin = useRef<THREE.Group>(null);
   const geometry = useMemo(() => buildStars(count, near), [count, near]);
 
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        uniforms: { uPixelRatio: engine.uniforms.uPixelRatio, uTime: engine.uniforms.uTime },
+        uniforms: { uPixelRatio: engine.uniforms.uPixelRatio, uTime: engine.uniforms.uTime, uReveal: engine.uniforms.uReveal },
         vertexShader: starVertex,
         fragmentShader: starFragment,
         transparent: true,
@@ -317,6 +325,7 @@ export const Starfield: React.FC<{ engine: KarmaEngine; count?: number; near?: n
           uLunar: engine.uniforms.uLunar,
           uDim: engine.uniforms.uDim,
           uTime: engine.uniforms.uTime,
+          uReveal: engine.uniforms.uReveal,
         },
         vertexShader: skyVertex,
         fragmentShader: skyFragment,
@@ -330,8 +339,11 @@ export const Starfield: React.FC<{ engine: KarmaEngine; count?: number; near?: n
   );
 
   // La voûte suit la caméra : elle est à l'infini
-  useFrame(() => {
+  useFrame((_, delta) => {
     sky.current?.position.copy(camera.position);
+    // Le ciel tourne lentement sur lui-même : l'espace est vivant dès la première image
+    // (plus vite pendant la citation, où ces quelques astres sont seuls à l'écran)
+    if (spin.current) spin.current.rotation.y += delta * (0.012 + (1 - engine.uniforms.uReveal.value) * 0.05);
   });
 
   useEffect(
@@ -348,7 +360,9 @@ export const Starfield: React.FC<{ engine: KarmaEngine; count?: number; near?: n
       <mesh ref={sky} material={skyMaterial} frustumCulled={false} renderOrder={-0.5}>
         <sphereGeometry args={[3000, 48, 24]} />
       </mesh>
-      <points geometry={geometry} material={material} frustumCulled={false} />
+      <group ref={spin}>
+        <points geometry={geometry} material={material} frustumCulled={false} />
+      </group>
     </>
   );
 };
@@ -403,7 +417,7 @@ export const CoreHalo: React.FC<{ engine: KarmaEngine }> = ({ engine }) => {
     m.quaternion.copy(camera.quaternion);
     m.scale.setScalar(Math.max(8, engine.networkRadius * 3.4));
     material.uniforms.uIntensity.value =
-      (0.09 + engine.energy * 0.14 + engine.uniforms.uAudio.value.w * 0.06) * engine.uniforms.uBreath.value;
+      (0.09 + engine.energy * 0.14 + engine.uniforms.uAudio.value.w * 0.06) * engine.uniforms.uBreath.value * engine.uniforms.uReveal.value;
   });
 
   useEffect(() => () => material.dispose(), [material]);

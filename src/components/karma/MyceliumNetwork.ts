@@ -92,6 +92,11 @@ export class MyceliumNetwork {
   }
 
   /** Croissance autonome (l'univers continue d'évoluer seul) : lente, discrète, bleu profond */
+  /** Part de la mémoire déjà utilisée (au-delà de 1, les plus anciens segments seraient remplacés) */
+  get fill() {
+    return this.uniforms.uHead.value / this.capacity;
+  }
+
   auto() {
     this.post({ type: 'auto', counter: this.autoCounter++, pace: { start: 0, step: 0.12 } });
   }

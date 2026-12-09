@@ -143,9 +143,21 @@ const COLUMNS = 'id,x,y,z,strength,visitor,created_at';
 const sharedStore = (client: SupabaseClient): UniverseStore => ({
   mode: 'shared',
   load: async (limit) => {
-    const { data, error } = await client.from(TABLE).select(COLUMNS).order('created_at', { ascending: false }).limit(limit);
-    if (error) throw error;
-    return ((data ?? []) as StoredTrace[]).reverse();
+    // Supabase renvoie au plus 1000 lignes par requête : on lit l'histoire par pages
+    const PAGE = 1000;
+    const rows: StoredTrace[] = [];
+    for (let from = 0; from < limit; from += PAGE) {
+      const { data, error } = await client
+        .from(TABLE)
+        .select(COLUMNS)
+        .order('created_at', { ascending: false })
+        .range(from, Math.min(limit, from + PAGE) - 1);
+      if (error) throw error;
+      const page = (data ?? []) as StoredTrace[];
+      rows.push(...page);
+      if (page.length < PAGE) break;
+    }
+    return rows.reverse();
   },
   add: async (trace) => {
     const { error } = await client.from(TABLE).insert({

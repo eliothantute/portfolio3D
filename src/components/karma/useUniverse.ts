@@ -33,8 +33,8 @@ export type UniverseView = {
 /** Un nom posé dans l'univers (nœud lumineux, affiché au survol) */
 export type WordNode = { id: string; name: string; position: [number, number, number]; mine: boolean; born: number };
 
-/** Traces chargées au démarrage (les plus récentes). Les plus anciennes se sont déjà dissoutes. */
-const HISTORY = 500;
+/** Traces chargées au démarrage : toute l'histoire (jusqu'à cette limite), rien n'est oublié */
+const HISTORY = 5000;
 /** Au plus une trace enregistrée toutes les 1,2 s par navigateur (le reste reste local) */
 const STORE_INTERVAL = 1200;
 

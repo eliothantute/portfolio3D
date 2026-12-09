@@ -3,7 +3,8 @@ import React, { useEffect, useRef } from 'react';
 /**
  * Les mots partent en fumée.
  *
- * 1. Le texte apparaît au centre de l'écran (ligne après ligne en style `serif`), en sortant du flou.
+ * 1. Le texte apparaît au centre de l'écran en sortant du flou (style `serif` : mot après mot, chacun à
+ *    son rythme, qui monte à sa place et flotte doucement, comme une pensée qui se forme).
  * 2. On relève tous les pixels allumés du texte : chacun devient une particule.
  * 3. Un balayage de gauche à droite libère les particules : elles s'élèvent, tourbillonnent
  *    (champ de « courants » fait de sinusoïdes), grossissent et s'effacent, comme de la fumée.
@@ -87,6 +88,59 @@ export const SmokeText: React.FC<{
       const signY = top + lines.length * lineHeight + fontSize * (serif ? 0.5 : 0.4);
       const sign = `— ${name.toUpperCase()}`;
 
+      // Style serif : chaque mot a sa place (alignement à gauche dans une ligne centrée), son délai, son souffle
+      ctx.font = mainFont;
+      type Word = { text: string; x: number; y: number; delay: number; seed: number };
+      const placed: Word[] = [];
+      lines.forEach((line, li) => {
+        const width = ctx.measureText(line).width;
+        const start = w / 2 - width / 2;
+        let prefix = '';
+        for (const word of line.split(' ')) {
+          const x = start + ctx.measureText(prefix).width;
+          const seed = Math.random();
+          placed.push({ text: word, x, y: top + li * lineHeight, delay: 0.5 + placed.length * 0.17 + seed * 0.35, seed });
+          prefix += `${word} `;
+        }
+      });
+      const signDelay = (placed.length ? placed[placed.length - 1].delay : 0) + 0.7;
+      const WORD_FADE = 1.9;
+      const wordAppear = (t: number, delay: number) => {
+        const a = Math.min(1, Math.max(0, (t - delay) / WORD_FADE));
+        return a * a * (3 - 2 * a);
+      };
+      /** Mots qui sortent de la brume, montent à leur place et flottent ; t = Infinity : texte immobile */
+      const drawWords = (target: CanvasRenderingContext2D, t: number) => {
+        // Le souffle s'éteint juste avant la fumée : le texte relevé correspond exactement à l'image
+        const breath = Number.isFinite(t) ? 1 - Math.min(1, Math.max(0, (t - (readTime - 1.4)) / 1.1)) : 0;
+        target.save();
+        target.fillStyle = '#E6EEFF';
+        target.textAlign = 'left';
+        target.textBaseline = 'middle';
+        target.font = mainFont;
+        placed.forEach((wd, i) => {
+          const a = Number.isFinite(t) ? wordAppear(t, wd.delay) : 1;
+          if (a <= 0) return;
+          const dx = (1 - a) * (wd.seed - 0.5) * 18 + Math.sin(t * 0.7 + i * 1.3) * 1.2 * breath;
+          const dy = (1 - a) * 16 + Math.sin(t * 0.9 + i * 0.8) * 2.4 * breath;
+          const blur = (1 - a) * 11;
+          target.filter = blur > 0.3 ? `blur(${blur.toFixed(1)}px)` : 'none';
+          target.globalAlpha = a;
+          target.fillText(wd.text, wd.x + (Number.isFinite(dx) ? dx : 0), wd.y + (Number.isFinite(dy) ? dy : 0));
+        });
+        const a = Number.isFinite(t) ? wordAppear(t, signDelay) : 1;
+        if (a > 0) {
+          target.textAlign = 'center';
+          target.font = signFont;
+          if ('letterSpacing' in target) (target as unknown as { letterSpacing: string }).letterSpacing = '0.3em';
+          const blur = (1 - a) * 8;
+          target.filter = blur > 0.3 ? `blur(${blur.toFixed(1)}px)` : 'none';
+          target.globalAlpha = a * 0.6;
+          target.fillText(sign, w / 2, signY + (1 - a) * 8);
+        }
+        target.restore();
+      };
+
       /** `alphaOf(i)` : opacité de la ligne i (la signature est la dernière) ; `blurOf(i)` : son flou */
       const draw = (target: CanvasRenderingContext2D, alphaOf: (i: number) => number, blurOf?: (i: number) => number) => {
         target.save();
@@ -123,7 +177,8 @@ export const SmokeText: React.FC<{
       let span = 1;
       let sweepStart = 0;
       if (octx) {
-        draw(octx, () => 1);
+        if (serif) drawWords(octx, Infinity);
+        else draw(octx, () => 1);
         const data = octx.getImageData(0, 0, w, h).data;
         const step = w < 700 || serif ? 2 : 3;
         let minX = w;
@@ -152,7 +207,8 @@ export const SmokeText: React.FC<{
       const cctx = crisp.getContext('2d');
       if (cctx) {
         cctx.scale(dpr, dpr);
-        draw(cctx, () => 1);
+        if (serif) drawWords(cctx, Infinity);
+        else draw(cctx, () => 1);
       }
       const wipe = document.createElement('canvas');
       wipe.width = crisp.width;
@@ -183,7 +239,8 @@ export const SmokeText: React.FC<{
         ctx.clearRect(0, 0, w, h);
 
         if (t < readTime) {
-          draw(ctx, (i) => appear(t, i), (i) => (1 - appear(t, i)) * 12);
+          if (serif) drawWords(ctx, t);
+          else draw(ctx, (i) => appear(t, i), (i) => (1 - appear(t, i)) * 12);
         } else {
           const d = t - readTime;
           if (!released && d > releaseAfter) {

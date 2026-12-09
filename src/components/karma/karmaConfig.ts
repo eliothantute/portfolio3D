@@ -44,9 +44,9 @@ export type KarmaQuality = {
 export const pickQuality = (): KarmaQuality => {
   const mobile = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
   const cores = navigator.hardwareConcurrency || 4;
-  if (mobile) return { core: 9000, nodes: 650, dust: 2200, segments: 26000 };
-  if (cores <= 4) return { core: 14000, nodes: 1000, dust: 3500, segments: 50000 };
-  return { core: 22000, nodes: 1500, dust: 5000, segments: 80000 };
+  if (mobile) return { core: 9000, nodes: 650, dust: 2200, segments: 70000 };
+  if (cores <= 4) return { core: 14000, nodes: 1000, dust: 3500, segments: 140000 };
+  return { core: 22000, nodes: 1500, dust: 5000, segments: 240000 };
 };
 
 /** Couleurs converties une fois pour toutes (Three.js travaille en espace linéaire). */

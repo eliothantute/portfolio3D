@@ -102,6 +102,7 @@ const Nebula: React.FC<{ engine: KarmaEngine }> = ({ engine }) => {
           uDim: engine.uniforms.uDim,
           uLight: engine.uniforms.uLight,
           uLunar: engine.uniforms.uLunar,
+          uReveal: engine.uniforms.uReveal,
           uVoid: { value: new THREE.Color(KARMA_COLORS.void) },
           uAspect: { value: 1 },
           uCenter: { value: new THREE.Vector2(0.5, 0.5) },
@@ -178,7 +179,8 @@ const Mycelium: React.FC<{ engine: KarmaEngine; network: MyceliumNetwork; reduce
 
   useFrame(() => {
     engine.targetRadius = network.radius;
-    if (engine.time > nextAuto.current) {
+    // La croissance autonome s'arrête avant de remplir la mémoire : elle n'efface jamais les traces des visiteurs
+    if (engine.time > nextAuto.current && network.fill < 0.8) {
       network.auto();
       nextAuto.current = engine.time + (reducedMotion ? 4 : 1.6) + Math.random() * 1.6;
     }
@@ -311,6 +313,24 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
     engine.acceptGestures = landed;
   }, [engine, landed]);
 
+  // Pendant la citation : l'univers est caché, sauf quelques astres ; il apparaît quand le voyage commence
+  useEffect(() => {
+    const u = engine.uniforms.uReveal;
+    if (!voyage) {
+      u.value = 0;
+      return;
+    }
+    let raf = 0;
+    const from = performance.now();
+    const step = () => {
+      const t = Math.min(1, (performance.now() - from) / 3200);
+      u.value = t * t * (3 - 2 * t);
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [engine, voyage]);
+
   const maxDpr = Math.min(window.devicePixelRatio || 1, 2);
   const minDpr = Math.min(maxDpr, 1);
   const [dpr, setDpr] = useState(maxDpr);
@@ -415,7 +435,7 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
           <Starfield engine={engine} />
           <CoreEntity engine={engine} quality={quality} />
           {network && <Mycelium engine={engine} network={network} reducedMotion={reducedMotion} />}
-          <WordNodes engine={engine} words={words} hovered={hovered?.index ?? -1} onHover={setHovered} onSelect={selectWord} showLabels={landed} />
+          <WordNodes engine={engine} words={words} hovered={hovered?.index ?? -1} onHover={setHovered} onSelect={selectWord} showLabels={false} />
           {/* Halo lumineux : seules les zones plus claires que le seuil « débordent » en lumière douce */}
           <EffectComposer multisampling={0}>
             {/* Bloom sélectif par la luminosité : seul ce qui dépasse le blanc (impulsions, nœuds qui

@@ -62,6 +62,8 @@ varying float vAngle;
 varying float vSpike;
 varying float vMine;
 
+uniform float uReveal;
+
 float ray(vec2 r, float thin, float len) {
   return exp(-abs(r.y) * thin) * pow(max(0.0, 1.0 - abs(r.x) * len), 3.0);
 }
@@ -84,7 +86,7 @@ void main() {
   float fine = (ray(q, 95.0, 1.6) + ray(q.yx, 95.0, 1.6)) * 0.35 * vSpike;
   float ring = vMine * exp(-pow((d - 0.34) / 0.018, 2.0)) * 0.3;
   float light = (core + glow + spikes + fine + ring) * smoothstep(1.0, 0.8, d);
-  gl_FragColor = vec4(vColor, light * vAlpha);
+  gl_FragColor = vec4(vColor, light * vAlpha * uReveal);
   #include <colorspace_fragment>
 }
 `;
@@ -139,6 +141,7 @@ export const WordNodes: React.FC<{
           uLight: engine.uniforms.uLight,
           uLunar: engine.uniforms.uLunar,
           uHover: { value: -1 },
+          uReveal: engine.uniforms.uReveal,
         },
         vertexShader: vertex,
         fragmentShader: fragment,

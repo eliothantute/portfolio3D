@@ -24,6 +24,9 @@ export type Pulse = { position: THREE.Vector3; strength: number };
 export class InteractionEngine {
   /** Sorties, lues par KarmaEngine puis copiées dans les uniforms */
   readonly world = new THREE.Vector3(0, 0, 50);
+  /** Pointeur projeté sur le plan qui passe par le cœur, face à la caméra : suit fidèlement la souris
+   *  sur tout l'écran (sert à étirer les filaments) */
+  readonly flat = new THREE.Vector3(0, 0, 50);
   attract = 0;
   repel = 0;
   /** Vrai quand le pointeur est sur un nom : un clic sert à le lire, il ne laisse pas de trace */
@@ -138,6 +141,10 @@ export class InteractionEngine {
     this.presence += ((this.inside ? 1 : 0) - this.presence) * k(this.inside ? 6 : 2.5);
 
     this.project(this.ndc, camera, this.target);
+    this.raycaster.setFromCamera(this.ndc, camera);
+    camera.getWorldDirection(this.camDir);
+    this.plane.setFromNormalAndCoplanarPoint(this.camDir, this.sphere.center);
+    if (!this.raycaster.ray.intersectPlane(this.plane, this.flat)) this.flat.set(0, 0, 50);
     // Le point suit le pointeur avec un léger retard (mouvement organique) ; il apparaît sans glisser
     if (!wasPresent) this.world.copy(this.target);
     else this.world.lerp(this.target, k(10));

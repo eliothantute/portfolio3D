@@ -125,19 +125,27 @@ vec3 hoverField(vec3 world, float root, out float hover) {
  */
 uniform vec3 uDragAnchor;
 uniform vec3 uDrag;
+uniform float uGrab;
 float strandHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 vec3 hairPull(vec3 p, float serial, out float tension) {
   float pull = length(uDrag);
   tension = 0.0;
   if (pull < 0.01) return vec3(0.0);
-  float radius = 1.5 + pull * 0.1;
+  float radius = 2.1 + pull * 0.12;
   vec3 rel = p - uDragAnchor;
   float w = exp(-dot(rel, rel) / (radius * radius));
   if (w < 0.004) return vec3(0.0);
   // Mèches : un facteur qui varie en douceur le long d'un même filament
   float g = serial / 22.0;
-  float strand = mix(strandHash(floor(g)), strandHash(floor(g) + 1.0), smoothstep(0.0, 1.0, fract(g)));
-  float k = w * (0.25 + 0.75 * strand * strand);
+  float ha = strandHash(floor(g));
+  float hb = strandHash(floor(g) + 1.0);
+  float blend = smoothstep(0.0, 1.0, fract(g));
+  // Seules les mèches « choisies » (hash sous uGrab) suivent : quelques-unes, puis de plus en plus
+  float pickA = 1.0 - smoothstep(uGrab - 0.06, uGrab, ha);
+  float pickB = 1.0 - smoothstep(uGrab - 0.06, uGrab, hb);
+  float pick = mix(pickA, pickB, blend);
+  float strand = mix(strandHash(floor(g) + 7.0), strandHash(floor(g) + 8.0), blend);
+  float k = w * pick * (0.55 + 0.45 * strand);
   tension = k * min(pull, 4.0) * 0.25;
   return uDrag * k;
 }

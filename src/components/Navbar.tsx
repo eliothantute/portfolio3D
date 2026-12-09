@@ -64,11 +64,12 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
   return (
     <>
       {/* Barre de progression de lecture, liée au scroll global */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2px] bg-transparent">
+      <div data-site-nav className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2px] bg-transparent">
         <motion.div className="h-full bg-emerald-500" style={{ width: `${scrollProgress * 100}%` }} />
       </div>
 
       <header
+        data-site-nav
         className={`fixed inset-x-0 top-0 z-50 text-ink transition-colors duration-500 ${
           solid ? 'border-b border-ink/10 bg-paper/85 backdrop-blur-md' : 'border-b border-transparent bg-transparent'
         }`}

@@ -223,7 +223,15 @@ export class Mycelium {
     out.spKind.push(kind);
   }
 
+  /** Facteur d'extension : 1 au début, jusqu'à 2,4 quand l'univers a reçu des centaines de traces */
+  private reach() {
+    return Math.min(2.4, 1 + Math.sqrt(this.traceCount) * 0.075);
+  }
+
   private growOne(out: ChunkBuilder, trace: TraceInput, pace: Pace, auto: boolean, budget = MAX_PER_TRACE) {
+    // Plus l'univers a reçu de traces, plus il s'étend : les gestes portent de plus en plus loin
+    const expand = auto ? 1 : this.reach();
+    const maxRadius = MAX_NETWORK_RADIUS * this.reach();
     const lineage = hashString(trace.id);
     this.lineage = lineage;
     const rng = mulberry32(lineage);
@@ -232,7 +240,7 @@ export class Mycelium {
     if (!auto) this.traceCount++;
 
     // Mutation tirée au hasard pour cette trace
-    const stepLen = 0.05 + rng() * 0.03;
+    let stepLen = 0.05 + rng() * 0.03;
     const branchProb = 0.025 + rng() * (0.05 + wild * 0.07);
     // Champ d'errance à basse fréquence : de longues courbes plutôt que des zigzags
     const wander = 0.5 + rng() * (0.6 + wild * 0.9);
@@ -248,15 +256,17 @@ export class Mycelium {
     const tipCount = auto ? 1 : 2 + Math.floor(strength * 2.5 + rng() * 2);
     // Quand beaucoup de traces se partagent la mémoire, chacune devient une touffe plus petite
     const scale = Math.max(0.2, Math.sqrt(budget / MAX_PER_TRACE));
+    // Moins de mémoire par trace : des segments plus longs, pour que chaque trace porte toujours aussi loin
+    if (!auto) stepLen *= Math.min(3, 1 / scale);
     const energy = (auto ? 25 + rng() * 30 : 60 + strength * 110 + wild * 60) * (auto ? 1 : scale);
     const maxSegments = auto ? 90 : budget;
     const owner = trace.owner;
     const hashed = !auto;
 
     // Point de départ : le nœud le plus proche de la cible, ou la surface du cœur dans sa direction
-    const tx = trace.x;
-    const ty = trace.y;
-    const tz = trace.z;
+    const tx = trace.x * expand;
+    const ty = trace.y * expand;
+    const tz = trace.z * expand;
     const tl = Math.hypot(tx, ty, tz) || 1;
     let sx = (tx / tl) * CORE_RADIUS * 1.02;
     let sy = (ty / tl) * CORE_RADIUS * 1.02;
@@ -340,7 +350,7 @@ export class Mycelium {
           dy += ry * 0.8;
           dz += rz * 0.8;
         }
-        if (pl > MAX_NETWORK_RADIUS) {
+        if (pl > maxRadius) {
           dx -= rx * 0.6;
           dy -= ry * 0.6;
           dz -= rz * 0.6;
@@ -395,7 +405,7 @@ export class Mycelium {
               bx /= bl;
               by /= bl;
               bz /= bl;
-              const reach = Math.min(MAX_NETWORK_RADIUS, ol + 1.2 + rng() * 2.2);
+              const reach = Math.min(maxRadius, ol + 1.2 + rng() * 2.2);
               const e = tip.energy0 * (0.28 + rng() * 0.25);
               const [cax, cay, caz] = randomAxis(rng);
               next.push({
@@ -471,7 +481,8 @@ export class Mycelium {
   grow(traces: TraceInput[], pace: Pace, span = 0): GrowthChunk {
     const out = new ChunkBuilder(this.serial);
     // Rejeu d'une histoire : la mémoire (capacity) est partagée entre toutes les traces
-    const budget = span > 0 ? Math.max(50, Math.min(MAX_PER_TRACE, Math.floor((this.capacity * 0.8) / Math.max(1, traces.length)))) : MAX_PER_TRACE;
+    // Rejeu : 60 % de la mémoire pour toute l'histoire, le reste pour ce qui poussera pendant la visite
+    const budget = span > 0 ? Math.max(40, Math.min(MAX_PER_TRACE, Math.floor((this.capacity * 0.6) / Math.max(1, traces.length)))) : MAX_PER_TRACE;
     traces.forEach((trace, i) => {
       const start = pace.start + (span > 0 ? (i / Math.max(1, traces.length)) * span : 0);
       this.growOne(out, trace, { start, step: pace.step }, false, budget);

@@ -114,7 +114,7 @@ export const KarmaOverlay: React.FC<{
       {/* Voiles sombres en haut et en bas : les textes restent lisibles sur le champ d'étoiles */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-72 bg-gradient-to-b from-[#03040A]/85 via-[#03040A]/40 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-56 bg-gradient-to-b from-[#03040A]/85 via-[#03040A]/40 to-transparent"
       />
       <div
         aria-hidden="true"
@@ -122,7 +122,7 @@ export const KarmaOverlay: React.FC<{
       />
       <Link
         to="/labo"
-        className="fixed left-5 top-20 z-30 inline-flex min-h-10 items-center gap-2 rounded-full border border-[#DCE6FF]/15 bg-[#DCE6FF]/[0.06] px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#DCE6FF]/80 backdrop-blur transition-colors hover:bg-[#DCE6FF]/15 hover:text-[#DCE6FF] sm:top-24"
+        className="fixed left-5 top-5 z-30 inline-flex min-h-10 items-center gap-2 rounded-full border border-[#DCE6FF]/15 bg-[#DCE6FF]/[0.06] px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#DCE6FF]/80 backdrop-blur transition-colors hover:bg-[#DCE6FF]/15 hover:text-[#DCE6FF] sm:left-8 sm:top-8"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         {t.back}
@@ -131,7 +131,7 @@ export const KarmaOverlay: React.FC<{
       {/* Mémoire de l'univers : présentée explicitement (partagé ou local, ce que ce navigateur a laissé) */}
       <section
         aria-live="polite"
-        className="pointer-events-none absolute left-5 right-5 top-36 z-20 sm:left-auto sm:right-8 sm:top-24 sm:w-[300px]"
+        className="pointer-events-none absolute left-5 right-5 top-20 z-20 sm:left-auto sm:right-8 sm:top-8 sm:w-[300px]"
       >
         <AnimatePresence mode="wait">
           {universe.mode === 'loading' ? (

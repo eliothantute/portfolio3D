@@ -53,6 +53,7 @@ export class KarmaEngine {
   private dragStill = 0;
   private readonly dragVel = new THREE.Vector3();
   private readonly dragTarget = new THREE.Vector3();
+  private readonly dwell = new THREE.Vector3();
   private readonly lastHover = new THREE.Vector3();
   private nextHeartbeat = 2.5;
   /** Nombre de traces dans le mycélium : le cœur s'efface à mesure */
@@ -75,6 +76,8 @@ export class KarmaEngine {
     uMotion: { value: 1 },
     /** 1 = cœur bien visible ; il s'efface à mesure que le mycélium grandit */
     uCoreFade: { value: 1 },
+    /** 0 pendant la citation d'ouverture (seuls quelques astres brillent), 1 ensuite : l'univers apparaît */
+    uReveal: { value: 1 },
     /** Musique : x = basses, y = médiums, z = aigus, w = niveau global (0..1, lissés) */
     uAudio: { value: new THREE.Vector4() },
     /** Instants de départ des impulsions qui parcourent le mycélium depuis le cœur */
@@ -88,6 +91,8 @@ export class KarmaEngine {
     /** Cheveux tirés : point où la souris a « attrapé » les filaments, et étirement actuel */
     uDragAnchor: { value: new THREE.Vector3(0, 0, 1e4) },
     uDrag: { value: new THREE.Vector3() },
+    /** Part des fils attrapés (0..1) : quelques-uns au passage, de plus en plus si l'on s'attarde */
+    uGrab: { value: 0.12 },
     uPointer: { value: this.interaction.world },
     uAttract: { value: 0 },
     uRepel: { value: 0 },
@@ -212,24 +217,33 @@ export class KarmaEngine {
     {
       const drag = u.uDrag.value;
       const anchor = u.uDragAnchor.value;
-      const hovering = this.acceptGestures && io.isActive && !io.blockClicks && io.world.length() < this.networkRadius + 2;
-      if (hovering && io.speed > 0.05) {
+      const hovering = this.acceptGestures && io.isActive && !io.blockClicks && io.flat.length() < this.networkRadius + 3;
+      const grab = u.uGrab;
+      if (hovering && io.speed > 0.02) {
         this.dragStill = 0;
         // On n'attrape de nouveaux filaments que lorsque les précédents sont presque revenus
         if (!this.dragActive && drag.length() < 0.35) {
-          anchor.copy(io.world);
+          anchor.copy(io.flat);
+          this.dwell.copy(io.flat);
           this.dragActive = true;
+          // Au passage : seulement quelques fils
+          grab.value = 0.12;
         }
       } else this.dragStill += delta;
-      if (!hovering || this.dragStill > 0.6) this.dragActive = false;
+      if (!hovering || this.dragStill > 2.5) this.dragActive = false;
 
       if (this.dragActive) {
-        this.dragTarget.copy(io.world).sub(anchor).multiplyScalar(3.2);
-        const MAX_STRETCH = 9;
+        // Plus la souris s'attarde dans la même zone, plus elle attire de fils
+        this.dwell.lerp(io.flat, 1 - Math.exp(-delta * 1.2));
+        if (io.flat.distanceTo(this.dwell) < 0.9) grab.value = Math.min(1, grab.value + delta * 0.32);
+        // Le geste est amplifié : un petit mouvement de souris tire les filaments très loin
+        this.dragTarget.copy(io.flat).sub(anchor).multiplyScalar(5.5);
+        const MAX_STRETCH = 18;
         if (this.dragTarget.length() > MAX_STRETCH) this.dragTarget.setLength(MAX_STRETCH);
       } else this.dragTarget.set(0, 0, 0);
-      const stiffness = this.dragActive ? 22 : 14;
-      const damping = this.dragActive ? 7 : 3.2;
+      // Ressort vif quand on tire, rebond élastique quand on lâche
+      const stiffness = this.dragActive ? 70 : 26;
+      const damping = this.dragActive ? 11 : 4;
       this.dragVel.addScaledVector(this.tmp.copy(this.dragTarget).sub(drag), stiffness * delta);
       this.dragVel.multiplyScalar(Math.exp(-damping * delta));
       drag.addScaledVector(this.dragVel, delta);
