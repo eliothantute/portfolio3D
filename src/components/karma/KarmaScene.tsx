@@ -11,10 +11,22 @@ import { buildCore, buildDust } from './geometry';
 import { coreVertex, dustVertex, filamentVertex, lineFragment, nebulaFragment, nebulaVertex, pointFragment } from './shaders';
 import { hyphaVertex, sporeVertex } from './myceliumShaders';
 import { MyceliumNetwork } from './MyceliumNetwork';
-import { useUniverse } from './useUniverse';
+import { cleanName, useUniverse } from './useUniverse';
+import { WordNodes } from './WordNodes';
+import { WordPrompt } from './WordPrompt';
+import { SMOKE_DURATION, SmokeText } from './SmokeText';
 import { KarmaOverlay } from './KarmaOverlay';
+import { PoeticText } from './PoeticText';
+import { readMemory } from './universeStore';
 import { CoreHalo, Galaxy, GALAXY_RADIUS, Starfield } from './Galaxy';
-import { CameraDirector, introStartPosition } from './CameraDirector';
+import { CameraCycle, CameraDirector, introStartPosition } from './CameraDirector';
+import { KarmaAudio, musicUrl } from './KarmaAudio';
+
+/** Citation d'ouverture (laissée dans sa langue d'origine) */
+const QUOTE = {
+  text: 'Every thought you produce, anything you say, any action you do, it bears your signature.',
+  author: 'Thich Nhat Hanh',
+} as const;
 
 const LABEL = {
   fr: 'Œuvre générative interactive et partagée : un cœur de particules d’où pousse un mycélium lumineux. Chaque geste y laisse une trace.',
@@ -41,9 +53,10 @@ const additive = (uniforms: Record<string, THREE.IUniform>, vertexShader: string
  */
 const Driver: React.FC<{
   engine: KarmaEngine;
+  audio: KarmaAudio | null;
   onState: (s: KarmaState) => void;
   onFirstGesture: () => void;
-}> = ({ engine, onState, onFirstGesture }) => {
+}> = ({ engine, audio, onState, onFirstGesture }) => {
   const { camera, gl } = useThree();
   const last = useRef<KarmaState>(engine.state);
   const touched = useRef(false);
@@ -54,6 +67,11 @@ const Driver: React.FC<{
     if (engine.acceptGestures && landedAt.current === Infinity) landedAt.current = performance.now() / 1000;
     engine.uniforms.uCamDist.value = cam.position.length();
     engine.uniforms.uPixelRatio.value = gl.getPixelRatio();
+    // Musique : analyse du son, transmise au moteur avant sa mise à jour
+    if (audio) {
+      audio.update(delta);
+      engine.setAudio(audio.levels, audio.beat);
+    }
     engine.update(delta, cam);
 
     if (engine.state !== last.current) {
@@ -226,9 +244,44 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
     setNetwork(n);
     return () => n.dispose();
   }, [quality, engine]);
-  const universe = useUniverse(engine, network);
+  const { view: universe, words, leaveWord } = useUniverse(engine, network);
+  // Nom survolé (index dans `words`, position de la souris) et mots en train de partir en fumée
+  const [hovered, setHovered] = useState<{ index: number; x: number; y: number } | null>(null);
+  const [smoke, setSmoke] = useState<{ name: string; message: string } | null>(null);
+  const hoveredWord = hovered ? words[hovered.index] : undefined;
+  // Relecture de ses propres mots (clic sur son point)
+  const [reading, setReading] = useState<{ name: string; message: string | null } | null>(null);
+
+  // Sur un nom, un clic sert à le lire : il ne laisse pas de trace dans le mycélium
+  useEffect(() => {
+    engine.interaction.blockClicks = hovered !== null;
+  }, [engine, hovered]);
+
+  const selectWord = (index: number) => {
+    const word = words[index];
+    if (!word?.mine || reading) return;
+    const memory = readMemory().word;
+    setReading({ name: word.name, message: memory?.id === word.id ? (memory.message ?? null) : null });
+    // L'univers répond : une onde part du point
+    engine.addRipple(new THREE.Vector3(...word.position), 0.8);
+    engine.pulse();
+  };
   const [state, setState] = useState<KarmaState>('equilibrium');
   const [touched, setTouched] = useState(false);
+  // Musique (facultative : seulement si un fichier .mp3 est présent dans src/assets)
+  const [audio, setAudio] = useState<KarmaAudio | null>(null);
+  const [sound, setSound] = useState({ playing: false, muted: false, blocked: false });
+  useEffect(() => {
+    if (!musicUrl) return;
+    const a = new KarmaAudio(musicUrl);
+    a.onChange = () => setSound({ playing: a.playing, muted: a.muted, blocked: a.blocked });
+    a.start();
+    setAudio(a);
+    return () => {
+      a.dispose();
+      setAudio(null);
+    };
+  }, []);
   // Voyage d'arrivée : tant qu'on n'a pas atterri, la caméra est pilotée et les gestes accélèrent le voyage
   const [landed, setLanded] = useState(false);
   // Distance de la vue principale : c'est aussi le zoom maximum (plus près, les étoiles de la galaxie se dégradent)
@@ -236,6 +289,10 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
   const hurry = useRef(false);
   // « ?direct » dans l'adresse : on saute le voyage (pratique pour régler la structure)
   const [instant] = useState(() => new URLSearchParams(window.location.search).has('direct'));
+  // Citation d'ouverture : elle apparaît, s'évapore en fumée, puis le voyage commence
+  const [quote, setQuote] = useState(() => !instant && !reducedMotion);
+  const [quoteRush, setQuoteRush] = useState(false);
+  const [voyage, setVoyage] = useState(() => instant || reducedMotion);
   useEffect(() => {
     engine.acceptGestures = landed;
   }, [engine, landed]);
@@ -263,7 +320,8 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
     if (e.key !== ' ' && e.key !== 'Enter') return;
     e.preventDefault();
     if (!landed) {
-      hurry.current = true;
+      if (!voyage) setQuoteRush(true);
+      else hurry.current = true;
       return;
     }
     engine.interaction.pulseAt(new THREE.Vector2((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6), 0.9);
@@ -281,10 +339,13 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
         tabIndex={0}
         onKeyDown={onKeyDown}
         onPointerDown={() => {
-          if (!landed) hurry.current = true;
+          if (landed) return;
+          // Pendant la citation, un geste la fait partir en fumée ; pendant le voyage, il l'accélère
+          if (!voyage) setQuoteRush(true);
+          else hurry.current = true;
         }}
         className="absolute inset-0 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#DCE6FF]/40"
-        style={{ touchAction: 'none', cursor: landed ? 'grab' : 'progress' }}
+        style={{ touchAction: 'none', cursor: !landed ? 'progress' : hoveredWord ? 'pointer' : 'grab' }}
       >
         <Canvas
           frameloop={visible ? 'always' : 'never'}
@@ -294,6 +355,8 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
           gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
           aria-label={LABEL[lang === 'fr' ? 'fr' : 'en']}
           role="img"
+          // Toucher ailleurs que sur un nom : on referme l'étiquette du nom
+          onPointerMissed={() => setHovered(null)}
         >
           <color attach="background" args={[KARMA_COLORS.void]} />
           {/* Qualité adaptative : si la fréquence d'images baisse, on réduit la résolution de rendu */}
@@ -301,12 +364,12 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
             bounds={() => [48, Infinity]}
             onDecline={() => setDpr((d) => Math.max(minDpr, +(d - 0.25).toFixed(2)))}
           />
-          <Driver engine={engine} onState={setState} onFirstGesture={() => setTouched(true)} />
+          <Driver engine={engine} audio={audio} onState={setState} onFirstGesture={() => setTouched(true)} />
           <Nebula engine={engine} />
           <Suspense fallback={null}>
             <Galaxy engine={engine} />
             {/* Le voyage ne commence qu'une fois la galaxie chargée */}
-            <CameraDirector engine={engine} reducedMotion={reducedMotion} instant={instant} hurry={hurry} onLanded={(distance) => {
+            <CameraDirector engine={engine} reducedMotion={reducedMotion} instant={instant} hurry={hurry} paused={!voyage} onLanded={(distance) => {
                 setClosest(distance);
                 setLanded(true);
               }} />
@@ -328,11 +391,14 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
               autoRotateSpeed={0.35}
             />
           )}
+          {/* Trois angles de vue qui alternent toutes les 7 s (principale, intermédiaire, éloignée), en pause dès que le visiteur prend la main */}
+          {landed && <CameraCycle enabled={!reducedMotion} baseDistance={closest} />}
           <CoreHalo engine={engine} />
           {/* Fond d'étoiles lointaines (comme le fond de scène du modèle sur Sketchfab) */}
           <Starfield engine={engine} />
           <CoreEntity engine={engine} quality={quality} />
           {network && <Mycelium engine={engine} network={network} reducedMotion={reducedMotion} />}
+          <WordNodes engine={engine} words={words} hovered={hovered?.index ?? -1} onHover={setHovered} onSelect={selectWord} />
           {/* Halo lumineux : seules les zones plus claires que le seuil « débordent » en lumière douce */}
           <EffectComposer multisampling={0}>
             {/* Bloom sélectif par la luminosité : seul ce qui dépasse le blanc (impulsions, nœuds qui
@@ -343,7 +409,66 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
         </Canvas>
       </div>
 
-      <KarmaOverlay lang={lang} state={state} universe={universe} touched={touched} coarse={coarse} landed={landed} />
+      <KarmaOverlay
+        lang={lang}
+        state={state}
+        universe={universe}
+        touched={touched}
+        coarse={coarse}
+        landed={landed}
+        quote={!voyage}
+        sound={audio ? sound : null}
+        onToggleSound={() => audio?.toggleMute()}
+      />
+
+      {/* Nom d'un visiteur, au survol de son point */}
+      {hoveredWord && hovered && (
+        <div
+          role="tooltip"
+          className="pointer-events-none fixed z-40 -translate-y-full font-mono text-[10px] uppercase tracking-[0.25em] text-[#FFFFFF]"
+          style={{ left: hovered.x + 14, top: hovered.y - 10 }}
+        >
+          <span className="rounded-full border border-[#DCE6FF]/20 bg-[#03040A]/70 px-3 py-1.5 backdrop-blur">
+            {hoveredWord.name}
+            {hoveredWord.mine && <span className="text-[#DCE6FF]/50">{lang === 'fr' ? ' · vous' : ' · you'}</span>}
+          </span>
+          {hoveredWord.mine && !reading && (
+            <span className="mt-2 block pl-3 text-[8px] tracking-[0.3em] text-[#DCE6FF]/50">
+              {lang === 'fr' ? 'Cliquez pour relire vos mots' : 'Click to read your words again'}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Trace écrite : une par visiteur, proposée après le premier geste */}
+      <WordPrompt
+        lang={lang}
+        visible={landed && touched && universe.mode !== 'loading' && !universe.wordLeft && !smoke && !reading}
+        shared={universe.mode === 'shared'}
+        onSubmit={(name, message) => leaveWord(name, message, SMOKE_DURATION)}
+        onSent={(name, message) => setSmoke({ name: cleanName(name), message: message.trim() })}
+      />
+      {/* Pendant la citation, un léger voile derrière les mots (la galaxie reste visible) ; il se lève avec la fumée */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 z-30 transition-opacity duration-[2600ms] ease-out ${quote && !voyage ? 'opacity-100' : 'opacity-0'}`}
+        style={{ background: 'radial-gradient(ellipse 60% 45% at center, rgba(3,4,10,0.55) 0%, rgba(3,4,10,0.25) 60%, rgba(3,4,10,0) 100%)' }}
+      />
+      {quote && (
+        <SmokeText
+          message={QUOTE.text}
+          name={QUOTE.author}
+          serif
+          fadeIn={2.8}
+          readTime={7.5}
+          rush={quoteRush}
+          releaseAfter={1.8}
+          onRelease={() => setVoyage(true)}
+          onDone={() => setQuote(false)}
+        />
+      )}
+      {reading && <PoeticText lang={lang} name={reading.name} message={reading.message} onClose={() => setReading(null)} />}
+      {smoke && <SmokeText name={smoke.name} message={smoke.message} onDone={() => setSmoke(null)} />}
     </div>
   );
 };

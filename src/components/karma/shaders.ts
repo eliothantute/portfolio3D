@@ -64,6 +64,7 @@ float snoise(vec3 v) {
 export const UNIFORMS = /* glsl */ `
 uniform float uTime;
 uniform float uCoreFade;
+uniform vec4 uAudio;
 uniform float uPulses[MAX_PULSES];
 uniform float uBreath;
 uniform float uEnergy;
@@ -152,7 +153,8 @@ vec3 corePosition(vec3 p) {
   float t = uTime;
   float n = snoise(dir * 1.25 + vec3(0.0, t * 0.06, t * 0.035));
   float n2 = snoise(dir * 3.2 + vec3(t * 0.09, 0.0, -t * 0.05));
-  float rr = r * uBreath * (1.0 + n * 0.13 + n2 * (0.035 + uEnergy * 0.03));
+  // Les basses creusent un peu plus le relief (organique, jamais un simple « zoom »)
+  float rr = r * uBreath * (1.0 + n * (0.13 + uAudio.x * 0.04) + n2 * (0.035 + uEnergy * 0.03));
   // Flux le long de la surface : la matière circule sans jamais quitter la sphère
   vec3 q = dir * 0.9 + vec3(4.2, 1.7, 0.0);
   vec3 flow = vec3(
@@ -207,7 +209,8 @@ void main() {
   vColor = col;
 
   float f = facing(position);
-  float alpha = 0.36 * twinkle + band * 0.35 + glow * 0.85 + uEnergy * 0.06;
+  // Les aigus de la musique font scintiller un peu plus les particules
+  float alpha = 0.36 * twinkle + band * 0.35 + glow * 0.85 + uEnergy * 0.06 + uAudio.z * 0.15 * twinkle;
   alpha *= mix(0.4, 1.0, smoothstep(-0.8, 0.4, f));
   // Le cœur s'efface à mesure que le mycélium grandit autour de lui
   alpha *= uCoreFade;
@@ -248,7 +251,7 @@ void main() {
 
   float band = energyBand(position);
   vColor = mix(mix(uLunar, uDim * 1.4, 0.5), uLight * 1.1, clamp(lit + band * 0.5, 0.0, 1.0));
-  float alpha = 0.045 + band * 0.14 + glow * 0.5 + uEnergy * 0.04;
+  float alpha = 0.045 + band * 0.14 + glow * 0.5 + uEnergy * 0.04 + uAudio.y * 0.04;
   vAlpha = alpha * mix(0.3, 1.0, smoothstep(-0.8, 0.4, facing(position))) * uFilament * uCoreFade;
 }
 `;

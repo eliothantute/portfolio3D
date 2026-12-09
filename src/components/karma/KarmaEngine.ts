@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { InteractionEngine } from './InteractionEngine';
 import { ParticleMemory } from './ParticleMemory';
 import { CORE_RADIUS, MAX_PULSES, MAX_RIPPLES, colorUniforms } from './karmaConfig';
+import type { AudioLevels } from './KarmaAudio';
 
 /** Les quatre états du handover. Ils se succèdent d'eux-mêmes ; aucun n'est une « fin ». */
 export type KarmaState = 'equilibrium' | 'disturbance' | 'propagation' | 'return';
@@ -67,6 +68,8 @@ export class KarmaEngine {
     uMotion: { value: 1 },
     /** 1 = cœur bien visible ; il s'efface à mesure que le mycélium grandit */
     uCoreFade: { value: 1 },
+    /** Musique : x = basses, y = médiums, z = aigus, w = niveau global (0..1, lissés) */
+    uAudio: { value: new THREE.Vector4() },
     /** Instants de départ des impulsions qui parcourent le mycélium depuis le cœur */
     uPulses: { value: new Array<number>(MAX_PULSES).fill(-1e4) },
     uPointer: { value: this.interaction.world },
@@ -98,6 +101,22 @@ export class KarmaEngine {
     r.amp = amp;
     r.deposited = false;
     this.memory.add(origin, 0.85 * Math.min(amp, 1.1), 20);
+  }
+
+  private audioBass = 0;
+  private lastAudioPulse = 0;
+
+  /**
+   * Musique, une fois par image (avant update) : les niveaux vont aux shaders ; sur un temps fort,
+   * une impulsion de lumière parcourt le mycélium (au plus une toutes les 1,6 s : subtil, pas stroboscopique).
+   */
+  setAudio(levels: AudioLevels, beat: boolean) {
+    this.uniforms.uAudio.value.set(levels.bass, levels.mid, levels.high, levels.level);
+    this.audioBass = levels.bass;
+    if (beat && this.time - this.lastAudioPulse > 1.6) {
+      this.lastAudioPulse = this.time;
+      this.pulse();
+    }
   }
 
   /** Une impulsion part du cœur et parcourt tout le réseau */
@@ -191,7 +210,8 @@ export class KarmaEngine {
     // Respiration : deux sinusoïdes de périodes différentes, pour qu'elle ne soit jamais tout à fait régulière
     const t = this.time;
     u.uTime.value = t;
-    u.uBreath.value = 1 + 0.045 * Math.sin(t * 0.42) + 0.02 * Math.sin(t * 0.17 + 1.3);
+    // (+ un léger gonflement sur les basses de la musique)
+    u.uBreath.value = 1 + 0.045 * Math.sin(t * 0.42) + 0.02 * Math.sin(t * 0.17 + 1.3) + this.audioBass * 0.025;
     u.uWaveAxis.value.set(Math.sin(t * 0.031), Math.cos(t * 0.023), Math.sin(t * 0.017 + 2)).normalize();
     u.uAttract.value = io.attract;
     u.uRepel.value = io.repel;

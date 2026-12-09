@@ -52,14 +52,15 @@ vec3 stormWarp(vec3 p, float root, float age) {
     snoise(r + vec3(0.0, phase, 4.7)),
     snoise(r + vec3(2.9, 0.0, phase))
   );
-  return p + (swell * 0.22 + plasma * (0.12 + storm * 0.5)) * reach;
+  // Les médiums de la musique agitent un peu plus le plasma
+  return p + (swell * 0.22 + plasma * (0.12 + storm * 0.5 + uAudio.y * 0.14)) * reach;
 }
 
 /** Flux de plasma : des traits de lumière qui courent le long des filaments, plus vifs dans la tempête */
 float plasmaStream(float root, float age) {
   float storm = exp(-max(age, 0.0) / 20.0);
   float streak = pow(0.5 + 0.5 * sin(root * 4.0 - uTime * 3.2), 10.0);
-  return streak * (0.2 + storm * 1.2);
+  return streak * (0.2 + storm * 1.2 + uAudio.w * 0.9);
 }
 
 float pulseGlow(float root) {
@@ -164,7 +165,7 @@ void main() {
   col += uLight * blink * 2.4;
   vColor = col;
 
-  vAlpha = born * lifeOf(aSerial) * (0.45 * twinkle + fresh + pulse * 0.8 + glow * 0.5 + blink * 1.4);
+  vAlpha = born * lifeOf(aSerial) * (0.45 * twinkle + fresh + pulse * 0.8 + glow * 0.5 + blink * 1.4 + uAudio.z * 0.3 * twinkle);
   float size = uSize * aSize * uPixelRatio * (uCamDist / -mv.z) * (1.0 + fresh * 1.5 + pulse * 0.7 + blink * 2.2);
   gl_PointSize = clamp(size, 1.0, 28.0 * uPixelRatio);
 }

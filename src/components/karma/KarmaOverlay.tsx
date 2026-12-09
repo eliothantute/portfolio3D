@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowLeft, Volume2, VolumeX } from 'lucide-react';
 import { Link } from 'react-router';
-import { ArrowLeft } from 'lucide-react';
 import { Language } from '../../types';
 import { KARMA_COLORS } from './karmaConfig';
 import type { KarmaState } from './KarmaEngine';
@@ -15,7 +15,11 @@ const TEXT = {
     hintMouse: 'Glissez pour tourner · Molette pour zoomer · Cliquez pour laisser une trace',
     hintTouch: 'Glissez pour tourner · Pincez pour zoomer · Touchez pour laisser une trace',
     hurry: 'Voyage vers le centre · Touchez pour accélérer',
-    credit: '« Need some space? » par',
+    soundOn: 'Son',
+    soundOff: 'Son coupé',
+    soundBlocked: 'Touchez pour le son',
+    mute: 'Couper le son',
+    unmute: 'Activer le son',
     states: { equilibrium: 'Équilibre', disturbance: 'Perturbation', propagation: 'Propagation', return: 'Retour' },
     loading: 'L’univers se souvient…',
     shared: 'Univers partagé',
@@ -37,7 +41,11 @@ const TEXT = {
     hintMouse: 'Drag to orbit · Scroll to zoom · Click to leave a trace',
     hintTouch: 'Drag to orbit · Pinch to zoom · Tap to leave a trace',
     hurry: 'Journey to the centre · Tap to speed up',
-    credit: '“Need some space?” by',
+    soundOn: 'Sound',
+    soundOff: 'Muted',
+    soundBlocked: 'Tap for sound',
+    mute: 'Mute',
+    unmute: 'Turn sound on',
     states: { equilibrium: 'Equilibrium', disturbance: 'Disturbance', propagation: 'Propagation', return: 'Return' },
     loading: 'The universe remembers…',
     shared: 'Shared universe',
@@ -64,7 +72,12 @@ export const KarmaOverlay: React.FC<{
   coarse: boolean;
   /** Faux pendant le voyage d'arrivée : l'interface n'apparaît qu'une fois posé devant le mycélium */
   landed: boolean;
-}> = ({ lang, state, universe, touched, coarse, landed }) => {
+  /** La citation d'ouverture est à l'écran : rien d'autre ne s'affiche */
+  quote?: boolean;
+  /** État de la musique (null : pas de musique) */
+  sound: { playing: boolean; muted: boolean; blocked: boolean } | null;
+  onToggleSound: () => void;
+}> = ({ lang, state, universe, touched, coarse, landed, quote = false, sound, onToggleSound }) => {
   const t = TEXT[lang === 'fr' ? 'fr' : 'en'];
 
   // Message éphémère quand la trace d'un autre visiteur arrive
@@ -83,7 +96,7 @@ export const KarmaOverlay: React.FC<{
       {/* Pendant le voyage : une seule ligne, au centre en bas */}
       <p
         className={`pointer-events-none absolute inset-x-0 bottom-10 z-20 text-center ${MONO} text-[9px] text-[#DCE6FF]/45 transition-opacity duration-1000 sm:text-[10px] ${
-          landed ? 'opacity-0' : 'opacity-100'
+          landed || quote ? 'opacity-0' : 'opacity-100'
         }`}
       >
         {t.hurry}
@@ -186,6 +199,19 @@ export const KarmaOverlay: React.FC<{
               {t.states[state]}
             </motion.span>
           </AnimatePresence>
+          {/* Musique : couper / remettre le son */}
+          {sound && (
+            <button
+              type="button"
+              onClick={onToggleSound}
+              aria-label={sound.muted || !sound.playing ? t.unmute : t.mute}
+              aria-pressed={!sound.muted && sound.playing}
+              className="pointer-events-auto ml-4 inline-flex items-center gap-1.5 text-[#DCE6FF]/55 transition-colors hover:text-[#DCE6FF]"
+            >
+              {sound.muted ? <VolumeX className="h-3 w-3" aria-hidden="true" /> : <Volume2 className="h-3 w-3" aria-hidden="true" />}
+              {sound.muted ? t.soundOff : sound.blocked ? t.soundBlocked : t.soundOn}
+            </button>
+          )}
         </div>
       </div>
 
@@ -198,19 +224,6 @@ export const KarmaOverlay: React.FC<{
         {coarse ? t.hintTouch : t.hintMouse}
       </p>
 
-      {/* Crédit obligatoire de la licence CC BY 4.0 du modèle de galaxie */}
-      <p className="absolute bottom-1.5 left-5 z-20 font-mono text-[8px] uppercase tracking-[0.15em] text-[#DCE6FF]/35 sm:bottom-3 sm:left-auto sm:right-4 sm:text-[9px]">
-        {t.credit}{' '}
-        <a
-          href="https://sketchfab.com/3d-models/need-some-space-d6521362b37b48e3a82bce4911409303"
-          target="_blank"
-          rel="noreferrer"
-          className="underline-offset-2 hover:text-[#DCE6FF]/70 hover:underline"
-        >
-          Loïc Norgeot
-        </a>{' '}
-        · CC BY 4.0
-      </p>
       </div>
     </>
   );

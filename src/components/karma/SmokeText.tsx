@@ -1,0 +1,231 @@
+import React, { useEffect, useRef } from 'react';
+
+/**
+ * Les mots partent en fumée.
+ *
+ * 1. Le texte apparaît au centre de l'écran (ligne après ligne en style `serif`), en sortant du flou.
+ * 2. On relève tous les pixels allumés du texte : chacun devient une particule.
+ * 3. Un balayage de gauche à droite libère les particules : elles s'élèvent, tourbillonnent
+ *    (champ de « courants » fait de sinusoïdes), grossissent et s'effacent, comme de la fumée.
+ *
+ * Tout est dessiné dans un <canvas> 2D posé au-dessus de la scène, sans bloquer les clics.
+ * Sert aux traces écrites des visiteurs et à la citation d'ouverture (style `serif`).
+ */
+type Particle = { x: number; y: number; vx: number; vy: number; delay: number; seed: number; size: number };
+
+const READ_TIME = 1.4;
+const DISSOLVE_TIME = 3.2;
+/** Durée totale de l'effet (s) : le nom apparaît dans l'univers à la fin */
+export const SMOKE_DURATION = READ_TIME + DISSOLVE_TIME;
+/** Décalage d'apparition entre deux lignes (style serif) */
+const LINE_STAGGER = 0.55;
+
+export const SmokeText: React.FC<{
+  message: string;
+  name: string;
+  onDone: () => void;
+  /** Temps pendant lequel le texte est à l'écran avant de partir en fumée (s) */
+  readTime?: number;
+  /** Apparition de chaque ligne (s) : elle sort lentement du flou */
+  fadeIn?: number;
+  /** Typographie à empattements, en italique léger (citation) */
+  serif?: boolean;
+  /** Passe tout de suite à la fumée (le visiteur est pressé) */
+  rush?: boolean;
+  /** Appelé quand la fumée est bien engagée (on peut lancer la suite sans attendre la fin) */
+  onRelease?: () => void;
+  releaseAfter?: number;
+}> = ({ message, name, onDone, readTime = READ_TIME, fadeIn = 0.4, serif = false, rush = false, onRelease, releaseAfter = 1.6 }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rushRef = useRef(rush);
+  rushRef.current = rush;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    let cancelled = false;
+    let raf = 0;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.scale(dpr, dpr);
+
+    const fontSize = serif ? Math.max(26, Math.min(48, w / 21)) : Math.max(18, Math.min(34, w / 26));
+    const mainFont = serif
+      ? `italic 300 ${fontSize}px 'Cormorant Garamond', Georgia, serif`
+      : `300 ${fontSize}px 'Space Mono', ui-monospace, monospace`;
+    const signFont = serif
+      ? `500 ${Math.round(fontSize * 0.34)}px 'Cormorant Garamond', Georgia, serif`
+      : `400 ${Math.round(fontSize * 0.42)}px 'JetBrains Mono', ui-monospace, monospace`;
+    const maxWidth = Math.min(w * 0.8, serif ? 820 : 760);
+    const lineHeight = fontSize * (serif ? 1.3 : 1.45);
+
+    const run = () => {
+      // Mise en page : retours à la ligne automatiques, signature en dessous
+      ctx.font = mainFont;
+      const lines: string[] = [];
+      for (const paragraph of message.split('\n')) {
+        let line = '';
+        for (const word of paragraph.split(' ')) {
+          const test = line ? `${line} ${word}` : word;
+          if (ctx.measureText(test).width > maxWidth && line) {
+            lines.push(line);
+            line = word;
+          } else line = test;
+        }
+        lines.push(line);
+      }
+      const top = h / 2 - ((lines.length - 1) * lineHeight) / 2 - fontSize * 0.6;
+      const signY = top + lines.length * lineHeight + fontSize * (serif ? 0.5 : 0.4);
+      const sign = `— ${name.toUpperCase()}`;
+
+      /** `alphaOf(i)` : opacité de la ligne i (la signature est la dernière) ; `blurOf(i)` : son flou */
+      const draw = (target: CanvasRenderingContext2D, alphaOf: (i: number) => number, blurOf?: (i: number) => number) => {
+        target.save();
+        target.fillStyle = '#E6EEFF';
+        target.textAlign = 'center';
+        target.textBaseline = 'middle';
+        target.font = mainFont;
+        lines.forEach((l, i) => {
+          const a = alphaOf(i);
+          if (a <= 0) return;
+          const blur = blurOf?.(i) ?? 0;
+          target.filter = blur > 0.3 ? `blur(${blur.toFixed(1)}px)` : 'none';
+          target.globalAlpha = a;
+          target.fillText(l, w / 2, top + i * lineHeight);
+        });
+        const a = alphaOf(lines.length);
+        if (a > 0) {
+          target.font = signFont;
+          if (serif && 'letterSpacing' in target) (target as unknown as { letterSpacing: string }).letterSpacing = '0.3em';
+          const blur = blurOf?.(lines.length) ?? 0;
+          target.filter = blur > 0.3 ? `blur(${blur.toFixed(1)}px)` : 'none';
+          target.globalAlpha = a * 0.6;
+          target.fillText(sign, w / 2, signY);
+        }
+        target.restore();
+      };
+
+      // Relevé des pixels du texte (sur un canvas caché, en pixels CSS)
+      const off = document.createElement('canvas');
+      off.width = w;
+      off.height = h;
+      const octx = off.getContext('2d');
+      const particles: Particle[] = [];
+      if (octx) {
+        draw(octx, () => 1);
+        const data = octx.getImageData(0, 0, w, h).data;
+        const step = w < 700 || serif ? 2 : 3;
+        let minX = w;
+        let maxX = 0;
+        for (let y = 0; y < h; y += step) {
+          for (let x = 0; x < w; x += step) {
+            if (data[(y * w + x) * 4 + 3] > 100) {
+              minX = Math.min(minX, x);
+              maxX = Math.max(maxX, x);
+              particles.push({ x, y, vx: 0, vy: 0, delay: 0, seed: Math.random(), size: 1 + Math.random() * 0.8 });
+            }
+          }
+        }
+        // Balayage de gauche à droite (avec un peu de désordre)
+        const span = Math.max(1, maxX - minX);
+        for (const p of particles) p.delay = ((p.x - minX) / span) * 1.2 + Math.random() * 0.35;
+      }
+
+      // Apparition : ligne après ligne (serif), ou tout le texte d'un coup
+      const appear = (t: number, i: number) => {
+        const a = Math.min(1, Math.max(0, (t - (serif ? 0.5 + i * LINE_STAGGER : 0)) / fadeIn));
+        return a * a * (3 - 2 * a);
+      };
+
+      let start = 0;
+      let last = 0;
+      let released = false;
+      const total = readTime + DISSOLVE_TIME;
+      const frame = (now: number) => {
+        if (cancelled) return;
+        if (!start) {
+          start = now;
+          last = now;
+        }
+        // Pressé : on avance l'horloge jusqu'au début de la fumée
+        if (rushRef.current && (now - start) / 1000 < readTime) start = now - readTime * 1000;
+        const t = (now - start) / 1000;
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        ctx.clearRect(0, 0, w, h);
+
+        if (t < readTime) {
+          draw(ctx, (i) => appear(t, i), (i) => (1 - appear(t, i)) * 12);
+        } else {
+          const d = t - readTime;
+          if (!released && d > releaseAfter) {
+            released = true;
+            onRelease?.();
+          }
+          ctx.globalCompositeOperation = 'lighter';
+          for (const p of particles) {
+            const life = d - p.delay;
+            if (life < 0) {
+              // Pas encore libérée : la particule tient encore la forme du texte
+              ctx.globalAlpha = 0.85;
+              ctx.fillStyle = '#E6EEFF';
+              ctx.fillRect(p.x, p.y, 1.4, 1.4);
+              continue;
+            }
+            // Fumée : poussée vers le haut + courants tourbillonnants
+            p.vy -= (18 + p.seed * 22) * dt;
+            p.vx += Math.sin(p.y * 0.018 + d * 2.1 + p.seed * 6.28) * 26 * dt;
+            p.vy += Math.cos(p.x * 0.015 + d * 1.7) * 9 * dt;
+            p.vx *= 0.985;
+            p.vy *= 0.985;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            const fade = Math.max(0, 1 - life / 1.9);
+            if (fade <= 0) continue;
+            const r = p.size + life * 2.2;
+            ctx.globalAlpha = fade * fade * (serif ? 0.4 : 0.5);
+            ctx.fillStyle = life < 0.25 ? '#FFFFFF' : '#B9C6E4';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 1;
+        }
+
+        if (t < total) raf = requestAnimationFrame(frame);
+        else {
+          ctx.clearRect(0, 0, w, h);
+          if (!released) onRelease?.();
+          onDone();
+        }
+      };
+      raf = requestAnimationFrame(frame);
+    };
+
+    // On attend la police (sinon le texte serait relevé dans une police de secours), au plus 1,5 s
+    const fonts = document.fonts as FontFaceSet | undefined;
+    if (fonts) {
+      Promise.race([Promise.all([fonts.load(mainFont, message), fonts.load(signFont, name)]), new Promise((r) => setTimeout(r, 1500))])
+        .catch(() => undefined)
+        .then(() => {
+          if (!cancelled) run();
+        });
+    } else run();
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+    };
+    // L'effet ne se joue qu'une fois, pour ce message
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 h-full w-full" />;
+};

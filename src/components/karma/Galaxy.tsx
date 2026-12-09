@@ -45,6 +45,8 @@ void main() {
   float depth = -mv.z;
   float size = clamp(3.2 * 42.0 / depth, 2.0, 9.0) * uPixelRatio;
   vAlpha = keep * mix(0.12, 0.55, away) * smoothstep(0.3, 2.0, depth);
+  // Vue de loin, les points s'empilent : on les adoucit pour garder la spirale lisible (pas une boule blanche)
+  vAlpha *= mix(1.0, 0.4, smoothstep(50.0, 220.0, depth));
   gl_PointSize = size;
 }
 `;
@@ -135,20 +137,34 @@ export const Galaxy: React.FC<{ engine: KarmaEngine }> = ({ engine }) => {
 };
 
 /**
- * Fond d'étoiles brillantes, comme le fond de scène du modèle sur Sketchfab : quelques centaines
- * d'étoiles lointaines (bleu-blanc surtout, quelques orangées), avec un petit halo.
+ * Le ciel profond, pour se sentir dans l'espace dès l'ouverture :
+ * - une voûte de milliers d'étoiles lointaines, dont beaucoup se pressent le long d'une bande
+ *   (comme la Voie lactée vue de la Terre) ;
+ * - des étoiles proches, réparties autour de la galaxie : pendant la plongée elles défilent
+ *   (parallaxe), ce qui donne la sensation de voyager ;
+ * - une bande laiteuse de nuages et de poussières, très discrète, derrière tout le reste.
+ * Les étoiles scintillent doucement.
  */
+const BAND_NORMAL = new THREE.Vector3(0.8, 0.25, -0.55).normalize();
+
 const starVertex = /* glsl */ `
 uniform float uPixelRatio;
+uniform float uTime;
 attribute vec3 aColor;
 attribute float aSize;
+attribute float aSeed;
 varying vec3 vColor;
 varying float vAlpha;
 void main() {
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float depth = -mv.z;
+  // Les étoiles proches grossissent quand on s'en approche ; les lointaines gardent leur taille
+  float size = aSize * clamp(160.0 / depth, 1.0, 2.8);
+  float twinkle = 0.7 + 0.3 * sin(uTime * (0.5 + aSeed * 2.2) + aSeed * 40.0);
   vColor = pow(aColor, vec3(2.2));
-  vAlpha = 0.9;
-  gl_PointSize = aSize * uPixelRatio;
+  vAlpha = twinkle * smoothstep(6.0, 30.0, depth);
+  gl_PointSize = max(size, 1.0) * uPixelRatio;
 }
 `;
 const starFragment = /* glsl */ `
@@ -157,49 +173,133 @@ varying float vAlpha;
 void main() {
   float d2 = dot(gl_PointCoord * 2.0 - 1.0, gl_PointCoord * 2.0 - 1.0);
   if (d2 > 1.0) discard;
-  float light = exp(-d2 * 14.0) + exp(-d2 * 3.5) * 0.25;
+  float light = exp(-d2 * 10.0) + exp(-d2 * 3.0) * 0.22;
   gl_FragColor = vec4(vColor, light * vAlpha);
   #include <colorspace_fragment>
 }
 `;
 
-export const Starfield: React.FC<{ engine: KarmaEngine; count?: number }> = ({ engine, count = 420 }) => {
-  const geometry = useMemo(() => {
-    const rand = mulberry32(7);
-    const pos = new Float32Array(count * 3);
-    const col = new Float32Array(count * 3);
-    const size = new Float32Array(count);
-    const tones = [
-      [0.62, 0.74, 1.0],
-      [0.85, 0.9, 1.0],
-      [1.0, 1.0, 1.0],
-      [1.0, 0.72, 0.45],
-    ];
-    for (let i = 0; i < count; i++) {
-      const z = rand() * 2 - 1;
-      const a = rand() * Math.PI * 2;
-      const r = Math.sqrt(1 - z * z);
-      const dist = 260 + rand() * 500;
-      pos.set([r * Math.cos(a) * dist, z * dist, r * Math.sin(a) * dist], i * 3);
-      const t = rand();
-      const tone = tones[t < 0.5 ? 0 : t < 0.8 ? 1 : t < 0.92 ? 2 : 3];
-      const b = 0.5 + rand() * 0.5;
-      col.set([tone[0] * b, tone[1] * b, tone[2] * b], i * 3);
-      // Quelques grosses étoiles, beaucoup de petites
-      size[i] = rand() < 0.06 ? 7 + rand() * 6 : 2 + rand() * 3;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
-    g.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 800);
-    return g;
-  }, [count]);
+const skyVertex = /* glsl */ `
+varying vec3 vDir;
+void main() {
+  vDir = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+const skyFragment = /* glsl */ `
+uniform vec3 uBandNormal;
+uniform vec3 uLunar;
+uniform vec3 uDim;
+uniform float uTime;
+varying vec3 vDir;
+
+float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float noise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y),
+    f.z);
+}
+float fbm3(vec3 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 5; i++) {
+    v += a * noise3(p);
+    p = p * 2.07 + vec3(3.1, 1.7, 5.3);
+    a *= 0.5;
+  }
+  return v;
+}
+
+void main() {
+  vec3 dir = normalize(vDir);
+  float b = dot(dir, uBandNormal);
+  float wide = exp(-b * b * 14.0);
+  float core = exp(-b * b * 70.0);
+  float clouds = fbm3(dir * 3.2);
+  float detail = fbm3(dir * 9.0 + 4.0);
+  float light = wide * smoothstep(0.3, 0.8, clouds) * 0.6 + core * (0.35 + detail * 0.9);
+  // Lignes de poussière sombre au milieu de la bande
+  float lanes = smoothstep(0.5, 0.68, fbm3(dir * 6.0 + 9.0)) * core;
+  light *= 1.0 - lanes * 0.75;
+  vec3 col = mix(uDim, uLunar, detail) * light * 0.0065;
+  gl_FragColor = vec4(col, 1.0);
+  #include <colorspace_fragment>
+  // Léger grain : pas de bandes visibles dans un dégradé si sombre
+  gl_FragColor.rgb += (hash3(vec3(gl_FragCoord.xy, fract(uTime))) - 0.5) / 512.0;
+}
+`;
+
+/** Une direction au hasard ; `band` : resserrée autour de la bande laiteuse */
+const randomDirection = (rand: () => number, band: boolean) => {
+  if (!band) {
+    const z = rand() * 2 - 1;
+    const a = rand() * Math.PI * 2;
+    const r = Math.sqrt(1 - z * z);
+    return new THREE.Vector3(r * Math.cos(a), z, r * Math.sin(a));
+  }
+  const u = new THREE.Vector3(0, 1, 0).cross(BAND_NORMAL).normalize();
+  const v = BAND_NORMAL.clone().cross(u);
+  const a = rand() * Math.PI * 2;
+  // Écart gaussien de part et d'autre de la bande
+  const g = Math.sqrt(-2 * Math.log(Math.max(1e-6, rand()))) * Math.cos(rand() * Math.PI * 2) * 0.11;
+  return u.multiplyScalar(Math.cos(a)).add(v.multiplyScalar(Math.sin(a))).addScaledVector(BAND_NORMAL, g).normalize();
+};
+
+const TONES = [
+  [0.62, 0.74, 1.0],
+  [0.85, 0.9, 1.0],
+  [1.0, 1.0, 1.0],
+  [1.0, 0.78, 0.55],
+];
+
+const buildStars = (count: number, near: number) => {
+  const rand = mulberry32(7);
+  const pos = new Float32Array(count * 3);
+  const col = new Float32Array(count * 3);
+  const size = new Float32Array(count);
+  const seed = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const isNear = i < near;
+    const dir = randomDirection(rand, !isNear && rand() < 0.5);
+    // Proches : entre 45 et 420 unités du cœur (hors de la galaxie) ; lointaines : sur la voûte
+    const dist = isNear ? 45 + Math.pow(rand(), 1.4) * 375 : 1400 + rand() * 900;
+    pos.set([dir.x * dist, dir.y * dist, dir.z * dist], i * 3);
+    const t = rand();
+    const tone = TONES[t < 0.45 ? 0 : t < 0.78 ? 1 : t < 0.93 ? 2 : 3];
+    const bright = rand();
+    const b = isNear ? 0.55 + bright * 0.45 : 0.25 + bright * bright * 0.75;
+    col.set([tone[0] * b, tone[1] * b, tone[2] * b], i * 3);
+    // Quelques étoiles éclatantes, beaucoup de minuscules
+    const big = rand() < (isNear ? 0.05 : 0.02);
+    size[i] = big ? 5 + rand() * 5 : isNear ? 1.8 + rand() * 1.6 : 1.2 + rand() * 1.4;
+    seed[i] = rand();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2400);
+  return g;
+};
+
+export const Starfield: React.FC<{ engine: KarmaEngine; count?: number; near?: number }> = ({
+  engine,
+  count = 9000,
+  near = 1600,
+}) => {
+  const { camera } = useThree();
+  const sky = useRef<THREE.Mesh>(null);
+  const geometry = useMemo(() => buildStars(count, near), [count, near]);
 
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        uniforms: { uPixelRatio: engine.uniforms.uPixelRatio },
+        uniforms: { uPixelRatio: engine.uniforms.uPixelRatio, uTime: engine.uniforms.uTime },
         vertexShader: starVertex,
         fragmentShader: starFragment,
         transparent: true,
@@ -209,15 +309,48 @@ export const Starfield: React.FC<{ engine: KarmaEngine; count?: number }> = ({ e
     [engine],
   );
 
+  const skyMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uBandNormal: { value: BAND_NORMAL },
+          uLunar: engine.uniforms.uLunar,
+          uDim: engine.uniforms.uDim,
+          uTime: engine.uniforms.uTime,
+        },
+        vertexShader: skyVertex,
+        fragmentShader: skyFragment,
+        side: THREE.BackSide,
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    [engine],
+  );
+
+  // La voûte suit la caméra : elle est à l'infini
+  useFrame(() => {
+    sky.current?.position.copy(camera.position);
+  });
+
   useEffect(
     () => () => {
       geometry.dispose();
       material.dispose();
+      skyMaterial.dispose();
     },
-    [geometry, material],
+    [geometry, material, skyMaterial],
   );
 
-  return <points geometry={geometry} material={material} frustumCulled={false} />;
+  return (
+    <>
+      <mesh ref={sky} material={skyMaterial} frustumCulled={false} renderOrder={-0.5}>
+        <sphereGeometry args={[3000, 48, 24]} />
+      </mesh>
+      <points geometry={geometry} material={material} frustumCulled={false} />
+    </>
+  );
 };
 
 useGLTF.preload(galaxyUrl);
@@ -269,7 +402,8 @@ export const CoreHalo: React.FC<{ engine: KarmaEngine }> = ({ engine }) => {
     if (!m) return;
     m.quaternion.copy(camera.quaternion);
     m.scale.setScalar(Math.max(8, engine.networkRadius * 3.4));
-    material.uniforms.uIntensity.value = (0.09 + engine.energy * 0.14) * engine.uniforms.uBreath.value;
+    material.uniforms.uIntensity.value =
+      (0.09 + engine.energy * 0.14 + engine.uniforms.uAudio.value.w * 0.06) * engine.uniforms.uBreath.value;
   });
 
   useEffect(() => () => material.dispose(), [material]);

@@ -30,6 +30,17 @@ export const KarmaPage: React.FC<{ lang: Language }> = ({ lang }) => {
     return () => root.classList.remove('karma-night');
   }, []);
 
+  // Police à empattements de la citation d'ouverture : chargée seulement sur cette page
+  useEffect(() => {
+    const id = 'karma-serif-font';
+    if (document.getElementById(id)) return;
+    const link = document.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,300;1,400&display=swap';
+    document.head.appendChild(link);
+  }, []);
+
   return (
     <main className="h-[100vh] w-full bg-[#03040A] supports-[height:100svh]:h-[100svh]">
       <h1 className="sr-only">{t.title}</h1>

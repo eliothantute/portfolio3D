@@ -14,7 +14,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 export type StoredTrace = { id: string; x: number; y: number; z: number; strength: number; visitor: string; created_at?: string };
 export type UniverseStats = { traces: number; visitors: number };
-export type BrowserMemory = { visitor: string; mine: number; since: string };
+export type BrowserMemory = { visitor: string; mine: number; since: string; word: { id: string; name: string; message?: string } | null };
+/** Trace écrite : le nom et la position de son nœud (les mots, eux, ne sont jamais relus par le site) */
+export type StoredWord = { id: string; name: string; x: number; y: number; z: number; visitor: string; created_at?: string };
+export type LeaveResult = 'ok' | 'exists' | 'error';
 
 export interface UniverseStore {
   mode: 'shared' | 'local';
@@ -22,11 +25,15 @@ export interface UniverseStore {
   load(limit: number): Promise<StoredTrace[]>;
   add(trace: StoredTrace): Promise<boolean>;
   /** Traces des autres visiteurs, en direct. Renvoie la fonction de désabonnement. */
-  subscribe(onTrace: (t: StoredTrace) => void, onLive: (live: boolean) => void): () => void;
+  subscribe(onTrace: (t: StoredTrace) => void, onLive: (live: boolean) => void, onWord?: (w: StoredWord) => void): () => void;
   stats(): Promise<UniverseStats | null>;
+  /** Traces écrites (noms) déjà laissées */
+  loadWords(): Promise<StoredWord[]>;
+  /** Laisser sa trace écrite (une seule par navigateur) */
+  leaveWord(word: StoredWord, message: string): Promise<LeaveResult>;
 }
 
-const KEYS = { visitor: 'karma.visitor', mine: 'karma.mine', since: 'karma.since', local: 'karma.local' };
+const KEYS = { visitor: 'karma.visitor', mine: 'karma.mine', since: 'karma.since', local: 'karma.local', word: 'karma.word', localWords: 'karma.local.words' };
 
 // localStorage peut être indisponible (navigation privée, stockage bloqué) : on ne plante jamais
 const read = (key: string) => {
@@ -65,8 +72,18 @@ export const readMemory = (): BrowserMemory => {
     since = new Date().toISOString();
     write(KEYS.since, since);
   }
-  return { visitor, mine: Number(read(KEYS.mine)) || 0, since };
+  let word: BrowserMemory['word'] = null;
+  try {
+    word = JSON.parse(read(KEYS.word) ?? 'null');
+  } catch {
+    word = null;
+  }
+  return { visitor, mine: Number(read(KEYS.mine)) || 0, since, word };
 };
+
+/** Ce navigateur a laissé sa trace écrite : on s'en souvient (l'invitation ne revient plus) */
+/** Les mots ne sont gardés que dans ce navigateur, pour que leur auteur puisse les relire */
+export const recordWord = (word: { id: string; name: string; message?: string }) => write(KEYS.word, JSON.stringify(word));
 
 export const recordMine = (): number => {
   const mine = (Number(read(KEYS.mine)) || 0) + 1;
@@ -94,6 +111,25 @@ const localStore = (): UniverseStore => {
       return () => {};
     },
     stats: async () => ({ traces: all().length, visitors: 1 }),
+    loadWords: async () => {
+      try {
+        return JSON.parse(read(KEYS.localWords) ?? '[]') as StoredWord[];
+      } catch {
+        return [];
+      }
+    },
+    // Univers local : seul le nom reste, dans ce navigateur ; les mots ne sont enregistrés nulle part
+    leaveWord: async (word) => {
+      if (readMemory().word) return 'exists';
+      let words: StoredWord[] = [];
+      try {
+        words = JSON.parse(read(KEYS.localWords) ?? '[]') as StoredWord[];
+      } catch {
+        words = [];
+      }
+      write(KEYS.localWords, JSON.stringify([...words, word]));
+      return 'ok';
+    },
   };
 };
 
@@ -118,10 +154,11 @@ const sharedStore = (client: SupabaseClient): UniverseStore => ({
     });
     return !error;
   },
-  subscribe: (onTrace, onLive) => {
+  subscribe: (onTrace, onLive, onWord) => {
     const channel = client
       .channel('karma-traces')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: TABLE }, (payload) => onTrace(payload.new as StoredTrace))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'karma_words' }, (payload) => onWord?.(payload.new as StoredWord))
       .subscribe((status) => onLive(status === 'SUBSCRIBED'));
     return () => {
       client.removeChannel(channel);
@@ -131,6 +168,29 @@ const sharedStore = (client: SupabaseClient): UniverseStore => ({
     const { data, error } = await client.from('karma_stats').select('traces,visitors').single();
     if (error || !data) return null;
     return data as UniverseStats;
+  },
+  loadWords: async () => {
+    const { data, error } = await client
+      .from('karma_words')
+      .select('id,name,x,y,z,visitor,created_at')
+      .order('created_at', { ascending: true })
+      .limit(400);
+    // Table absente (karma_words.sql pas encore exécuté) : pas de traces écrites, rien ne casse
+    if (error) return [];
+    return (data ?? []) as StoredWord[];
+  },
+  leaveWord: async (word, message) => {
+    const { data, error } = await client.rpc('karma_leave_word', {
+      p_id: word.id,
+      p_visitor: word.visitor,
+      p_name: word.name,
+      p_message: message,
+      p_x: word.x,
+      p_y: word.y,
+      p_z: word.z,
+    });
+    if (error) return 'error';
+    return data === 'exists' ? 'exists' : 'ok';
   },
 });
 

@@ -26,6 +26,8 @@ export class InteractionEngine {
   readonly world = new THREE.Vector3(0, 0, 50);
   attract = 0;
   repel = 0;
+  /** Vrai quand le pointeur est sur un nom : un clic sert à le lire, il ne laisse pas de trace */
+  blockClicks = false;
   gather = 0;
   /** Vitesse lissée du pointeur (unités écran normalisées / s) */
   speed = 0;
@@ -80,7 +82,7 @@ export class InteractionEngine {
       this.pressed = false;
       const hold = now() - this.pressAt;
       // Un glisser est un geste de « pinceau » (il laisse des traces), pas une perturbation
-      if (this.moved < 14) this.pending.push({ ndc: this.ndc.clone(), strength: 0.55 + Math.min(hold, 1.6) * 0.34 });
+      if (this.moved < 14 && !this.blockClicks) this.pending.push({ ndc: this.ndc.clone(), strength: 0.55 + Math.min(hold, 1.6) * 0.34 });
       if (e.pointerType !== 'mouse') this.inside = false;
       this.lastGesture = now();
     };

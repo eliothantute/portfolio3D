@@ -1,9 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { KarmaEngine } from './KarmaEngine';
 import type { MyceliumNetwork } from './MyceliumNetwork';
 import { CORE_RADIUS, MAX_NETWORK_RADIUS, OWNER, TraceInput } from './growth/constants';
-import { StoredTrace, UniverseStore, newTraceId, openUniverse, readMemory, recordMine } from './universeStore';
+import {
+  LeaveResult,
+  StoredTrace,
+  StoredWord,
+  UniverseStore,
+  newTraceId,
+  openUniverse,
+  readMemory,
+  recordMine,
+  recordWord,
+} from './universeStore';
 
 export type UniverseView = {
   mode: 'loading' | 'shared' | 'local';
@@ -16,7 +26,12 @@ export type UniverseView = {
   live: boolean;
   /** Incrémenté à chaque trace d'un autre visiteur reçue en direct */
   arrivals: number;
+  /** Ce navigateur a déjà laissé sa trace écrite */
+  wordLeft: boolean;
 };
+
+/** Un nom posé dans l'univers (nœud lumineux, affiché au survol) */
+export type WordNode = { id: string; name: string; position: [number, number, number]; mine: boolean; born: number };
 
 /** Traces chargées au démarrage (les plus récentes). Les plus anciennes se sont déjà dissoutes. */
 const HISTORY = 500;
@@ -24,22 +39,63 @@ const HISTORY = 500;
 const STORE_INTERVAL = 1200;
 
 const round = (v: number) => Math.round(v * 1000) / 1000;
+/** Noms refusés : liens et adresses (les noms sont publics) */
+const LINK = /(https?:\/\/|www\.|\.(com|fr|net|org|io)\b)/i;
+export const cleanName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, 24);
+export const isValidName = (name: string) => cleanName(name).length > 0 && !LINK.test(name);
+
+/** Un filament relie chaque nom au mycélium (le nœud fait partie du réseau) */
+const wordTrace = (w: StoredWord, mine: boolean): TraceInput => ({
+  id: `word-${w.id}`,
+  x: w.x,
+  y: w.y,
+  z: w.z,
+  strength: 0.6,
+  owner: mine ? OWNER.mine : OWNER.others,
+});
 
 /**
  * Relie l'univers 3D à sa mémoire : charge l'histoire et la rejoue, transforme chaque geste en trace
- * (affichée tout de suite, enregistrée ensuite), et fait pousser en direct les traces des autres.
+ * (affichée tout de suite, enregistrée ensuite), fait pousser en direct les traces des autres,
+ * et gère les traces écrites (un nom par visiteur).
  */
 export const useUniverse = (engine: KarmaEngine, network: MyceliumNetwork | null) => {
   const [view, setView] = useState<UniverseView>(() => {
     const memory = readMemory();
-    return { mode: 'loading', traces: 0, visitors: 0, mine: memory.mine, since: memory.since, live: false, arrivals: 0 };
+    return {
+      mode: 'loading',
+      traces: 0,
+      visitors: 0,
+      mine: memory.mine,
+      since: memory.since,
+      live: false,
+      arrivals: 0,
+      wordLeft: memory.word !== null,
+    };
   });
+  const [words, setWords] = useState<WordNode[]>([]);
+  const storeRef = useRef<UniverseStore | null>(null);
+  const knownWords = useRef(new Set<string>());
+
+  const addWords = useCallback(
+    (list: StoredWord[], born: number) => {
+      const visitor = readMemory().visitor;
+      const fresh = list.filter((w) => !knownWords.current.has(w.id));
+      if (!fresh.length) return;
+      fresh.forEach((w) => knownWords.current.add(w.id));
+      network?.grow(fresh.map((w) => wordTrace(w, w.visitor === visitor)));
+      setWords((current) => [
+        ...current,
+        ...fresh.map((w) => ({ id: w.id, name: w.name, position: [w.x, w.y, w.z] as [number, number, number], mine: w.visitor === visitor, born })),
+      ]);
+    },
+    [network],
+  );
 
   useEffect(() => {
     if (!network) return;
     let cancelled = false;
     let unsubscribe = () => {};
-    let store: UniverseStore | null = null;
     let lastStored = -Infinity;
     const memory = readMemory();
     const known = new Set<string>();
@@ -57,7 +113,7 @@ export const useUniverse = (engine: KarmaEngine, network: MyceliumNetwork | null
       engine.networkTraces = network.traces;
     };
     const refreshStats = () =>
-      store?.stats().then((s) => {
+      storeRef.current?.stats().then((s) => {
         if (s && !cancelled) setView((v) => ({ ...v, traces: s.traces, visitors: s.visitors }));
       });
 
@@ -82,6 +138,7 @@ export const useUniverse = (engine: KarmaEngine, network: MyceliumNetwork | null
       setView((v) => ({ ...v, mine, traces: v.traces + 1 }));
 
       const now = performance.now();
+      const store = storeRef.current;
       if (store && now - lastStored > STORE_INTERVAL) {
         lastStored = now;
         store.add(trace).then((ok) => {
@@ -90,9 +147,9 @@ export const useUniverse = (engine: KarmaEngine, network: MyceliumNetwork | null
       }
     };
 
-    openUniverse(HISTORY).then(({ store: s, traces }) => {
+    openUniverse(HISTORY).then(async ({ store: s, traces }) => {
       if (cancelled) return;
-      store = s;
+      storeRef.current = s;
       traces.forEach((t) => known.add(t.id));
       // L'histoire se rejoue à l'arrivée : quelques secondes pour voir tout le réseau repousser
       grow(traces, Math.min(9, 2 + traces.length * 0.03));
@@ -112,7 +169,15 @@ export const useUniverse = (engine: KarmaEngine, network: MyceliumNetwork | null
         (live) => {
           if (!cancelled) setView((v) => ({ ...v, live }));
         },
+        (w) => {
+          if (cancelled || knownWords.current.has(w.id)) return;
+          addWords([w], engine.time);
+          engine.addRipple(new THREE.Vector3(w.x, w.y, w.z), 0.7);
+        },
       );
+
+      const existing = await s.loadWords();
+      if (!cancelled) addWords(existing, -1e4);
     });
 
     return () => {
@@ -120,7 +185,43 @@ export const useUniverse = (engine: KarmaEngine, network: MyceliumNetwork | null
       unsubscribe();
       engine.onGesture = null;
     };
-  }, [engine, network]);
+  }, [engine, network, addWords]);
 
-  return view;
+  /**
+   * Laisser sa trace écrite. Le nom apparaît dans l'univers après `revealDelay` secondes (le temps
+   * que les mots partent en fumée). Les mots sont confiés au stockage privé, jamais réaffichés.
+   */
+  const leaveWord = useCallback(
+    async (name: string, message: string, revealDelay: number): Promise<LeaveResult> => {
+      const store = storeRef.current;
+      if (!store || !isValidName(name) || !message.trim()) return 'error';
+      const memory = readMemory();
+      // Une place au hasard dans le mycélium, entre le cœur et ses limites actuelles
+      const dir = new THREE.Vector3(Math.random() - 0.5, (Math.random() - 0.5) * 0.7, Math.random() - 0.5).normalize();
+      const reach = Math.min(MAX_NETWORK_RADIUS * 0.9, Math.max(4, engine.networkRadius * 0.85));
+      const at = dir.multiplyScalar(CORE_RADIUS * 1.5 + Math.random() * (reach - CORE_RADIUS * 1.5));
+      const word: StoredWord = {
+        id: newTraceId(),
+        name: cleanName(name),
+        x: round(at.x),
+        y: round(at.y),
+        z: round(at.z),
+        visitor: memory.visitor,
+      };
+      const result = await store.leaveWord(word, message.trim().slice(0, 280));
+      if (result === 'ok') {
+        recordWord({ id: word.id, name: word.name, message: message.trim().slice(0, 280) });
+        window.setTimeout(() => {
+          addWords([word], engine.time);
+          engine.addRipple(at.clone(), 0.9);
+          engine.pulse();
+        }, revealDelay * 1000);
+      }
+      if (result !== 'error') setView((v) => ({ ...v, wordLeft: true }));
+      return result;
+    },
+    [engine, addWords],
+  );
+
+  return { view, words, leaveWord };
 };
