@@ -1,7 +1,9 @@
 /**
  * Musique de Karma et analyse du son.
  *
- * - La musique commence à START_AT secondes (on coupe le début du morceau).
+ * - Le morceau (« With You ») est joué depuis le début, en boucle.
+ * - Pendant qu'elle joue, Karma demande au reste du site de se taire (événement EXCLUSIVE_AUDIO_EVENT :
+ *   le lecteur du portfolio met sa musique en pause, puis la reprend quand on quitte Karma).
  * - Lecture automatique : les navigateurs l'interdisent tant que le visiteur n'a pas interagi avec la
  *   page. On essaie au chargement ; si c'est refusé, la musique démarre au premier clic / toucher / touche.
  * - Analyse : un AnalyserNode (Web Audio) découpe le son en fréquences à chaque image. On en tire trois
@@ -9,8 +11,11 @@
  *   détection des temps forts (quand les basses dépassent nettement leur moyenne récente).
  */
 
-/** Le morceau démarre à 2 minutes */
-const START_AT = 120;
+/** Début de lecture dans le morceau (s) */
+const START_AT = 0;
+/** Karma réclame le son pour lui seul ; detail = true (réclame) ou false (rend la main) */
+export const EXCLUSIVE_AUDIO_EVENT = 'eliotlab:exclusive-audio';
+const claimAudio = (claim: boolean) => window.dispatchEvent(new CustomEvent(EXCLUSIVE_AUDIO_EVENT, { detail: claim }));
 /** Montée du volume à l'arrivée (s) */
 const FADE_IN = 4;
 const VOLUME = 0.8;
@@ -40,12 +45,12 @@ export class KarmaAudio {
   constructor(url: string) {
     this.element = new Audio(url);
     this.element.preload = 'metadata';
-    // À la fin du mix, on reprend à 2 minutes : la musique ne s'arrête jamais
+    // À la fin du morceau, on reprend : la musique ne s'arrête jamais
     this.element.addEventListener('ended', () => {
       this.element.currentTime = START_AT;
       void this.element.play();
     });
-    // Positionnement à 2 minutes dès que la durée est connue (le navigateur ne télécharge que ce qu'il faut)
+    // Positionnement au point de départ dès que la durée est connue
     this.element.addEventListener('loadedmetadata', () => {
       if (this.element.currentTime < START_AT) this.element.currentTime = START_AT;
     });
@@ -54,6 +59,8 @@ export class KarmaAudio {
 
   /** Tente de jouer ; sinon attend le premier geste du visiteur. */
   start() {
+    // Le reste du site se tait tant que Karma est ouvert
+    claimAudio(true);
     this.tryPlay();
   }
 
@@ -184,6 +191,7 @@ export class KarmaAudio {
 
   dispose() {
     this.disposed = true;
+    claimAudio(false);
     this.unlockEvents.forEach((e) => window.removeEventListener(e, this.unlock, true));
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.element.pause();
@@ -197,5 +205,7 @@ export class KarmaAudio {
  * Le fichier musical est facultatif : s'il n'est pas dans src/assets (dépôt cloné sans lui), Karma
  * fonctionne simplement sans musique. import.meta.glob liste les fichiers présents à la compilation.
  */
-const tracks = import.meta.glob('../../assets/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-export const musicUrl: string | null = Object.values(tracks)[0] ?? null;
+const tracks = import.meta.glob('../../assets/karma/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+/** « With You » en priorité, sinon le premier morceau trouvé */
+const chosen = Object.keys(tracks).find((path) => /with[\s_-]*you/i.test(path)) ?? Object.keys(tracks)[0];
+export const musicUrl: string | null = chosen ? tracks[chosen] : null;

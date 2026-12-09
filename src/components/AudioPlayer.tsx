@@ -141,6 +141,37 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   isMutedRef.current = isMuted;
   isPlayingRef.current = isPlaying;
 
+  // Une page qui a sa propre musique (Karma) réclame le son : la playlist se met en pause, puis
+  // reprend quand la page rend la main (si elle jouait avant et que le visiteur ne l'a pas coupée).
+  const exclusiveRef = useRef(false);
+  const resumeAfterExclusiveRef = useRef(false);
+  /** Le visiteur a relancé lui-même la playlist pendant que Karma jouait : on le laisse faire */
+  const manualDuringExclusiveRef = useRef(false);
+  useEffect(() => {
+    const onExclusive = (event: Event) => {
+      const claim = Boolean((event as CustomEvent<boolean>).detail);
+      const player = playerRef.current;
+      if (claim) {
+        if (exclusiveRef.current) return;
+        exclusiveRef.current = true;
+        resumeAfterExclusiveRef.current = isPlayingRef.current || pendingPlayRef.current;
+        pendingPlayRef.current = false;
+        if (player && playerReadyRef.current && isPlayingRef.current) player.pauseVideo();
+      } else {
+        if (!exclusiveRef.current) return;
+        exclusiveRef.current = false;
+        manualDuringExclusiveRef.current = false;
+        if (resumeAfterExclusiveRef.current && !userPausedRef.current) {
+          pendingPlayRef.current = true;
+          if (player && playerReadyRef.current && !isMutedRef.current) player.playVideo();
+        }
+        resumeAfterExclusiveRef.current = false;
+      }
+    };
+    window.addEventListener('eliotlab:exclusive-audio', onExclusive);
+    return () => window.removeEventListener('eliotlab:exclusive-audio', onExclusive);
+  }, []);
+
   useEffect(() => {
     setSlot(document.getElementById('nav-audio'));
   }, []);
@@ -187,13 +218,19 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                 target.unMute();
                 target.setVolume(100);
               }
-              if (!userPausedRef.current && pendingPlayRef.current) {
+              if (!userPausedRef.current && pendingPlayRef.current && !exclusiveRef.current) {
                 target.playVideo();
               }
             },
             onStateChange: ({ target, data }) => {
               if (cancelled) return;
 
+              if (data === YT_STATE.PLAYING && exclusiveRef.current && !userPausedRef.current && !manualDuringExclusiveRef.current) {
+                // Démarrée pendant qu'une page réclame le son : on la remet en pause, elle reprendra ensuite
+                resumeAfterExclusiveRef.current = true;
+                target.pauseVideo();
+                return;
+              }
               if (data === YT_STATE.PLAYING) {
                 pendingPlayRef.current = false;
                 isPlayingRef.current = true;
@@ -255,7 +292,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     if (isPlaying || userPausedRef.current) return;
 
     const unlockPlayback = (event: Event) => {
-      if (userPausedRef.current || isPlayingRef.current) return;
+      if (userPausedRef.current || isPlayingRef.current || exclusiveRef.current) return;
       const targetEl = event.target as HTMLElement | null;
       if (targetEl?.closest('[data-audio-toggle]')) return;
 
@@ -300,6 +337,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     } else {
       userPausedRef.current = false;
       pendingPlayRef.current = true;
+      if (exclusiveRef.current) manualDuringExclusiveRef.current = true;
       player.unMute();
       player.setVolume(100);
       player.playVideo();
