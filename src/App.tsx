@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { MotionConfig, motion } from 'framer-motion';
-import { loadExperiment, loadFlock, loadHome, loadLab, loadSections } from './routes/pageLoaders';
+import { loadExperiment, loadFlock, loadHome, loadKarma, loadLab, loadSections } from './routes/pageLoaders';
 import { DA_EASE } from './components/da';
 import { projectsData } from './data/projects';
 import { Language, Theme } from './types';
@@ -20,6 +20,7 @@ const HomePage = lazy(loadHome);
 // Page d'expérimentations 3D : son propre chunk, jamais téléchargé depuis les autres pages.
 const LabPage = lazy(loadLab);
 const FlockPage = lazy(loadFlock);
+const KarmaPage = lazy(loadKarma);
 const ExperimentPage = lazy(loadExperiment);
 // Une page par section (même fichier, découpé à la demande)
 const sectionPage = (name: 'OffresPage' | 'ProjetsPage' | 'LaboPage' | 'PortraitPage' | 'ContactPage') =>
@@ -261,6 +262,7 @@ export default function App() {
             <Route path="/lab/whispers" element={<FlockPage lang={lang} analyserRef={analyserRef} />} />
             {/* Ancienne adresse (avant le renommage en Whispers) : les liens déjà partagés restent valides */}
             <Route path="/lab/flock" element={<Navigate to="/lab/whispers" replace />} />
+            <Route path="/lab/karma" element={<KarmaPage lang={lang} />} />
             <Route path="/lab/:id" element={<ExperimentRoute lang={lang} />} />
           </Routes>
         </Suspense>

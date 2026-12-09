@@ -24,6 +24,10 @@ const TEXT = {
       title: 'Whispers',
       meta: ['InstancedMesh', 'Boids', 'GLSL', 'Audio-réactif'],
     },
+    karma: {
+      title: 'Karma',
+      meta: ['Univers partagé', 'GLSL', 'Web Worker', 'Supabase'],
+    },
     film: ['Film', 'Musique', 'Visuels 3D'],
     filmMusic: ['Film', 'Composition à l’image'],
   },
@@ -41,6 +45,10 @@ const TEXT = {
     flock: {
       title: 'Whispers',
       meta: ['InstancedMesh', 'Boids', 'GLSL', 'Audio-reactive'],
+    },
+    karma: {
+      title: 'Karma',
+      meta: ['Shared universe', 'GLSL', 'Web Worker', 'Supabase'],
     },
     film: ['Film', 'Music', '3D visuals'],
     filmMusic: ['Film', 'Scoring to picture'],
@@ -94,10 +102,11 @@ export const LabSection: React.FC<{ lang: Language; num: string }> = ({ lang, nu
   const carousel = useCarousel();
   const t = TEXT[lang === 'fr' ? 'fr' : 'en'];
 
-  // Une carte par expérimentation : l'aquarium (/lab/aquarium), Whispers (/lab/whispers), puis chaque film (/lab/:id)
+  // Une carte par expérimentation : l'aquarium (/lab/aquarium), Whispers (/lab/whispers), Karma (/lab/karma), puis chaque film (/lab/:id)
   const cards: Card[] = [
     { href: '/lab/aquarium', title: t.aquarium.title, image: '/images/lab/aquarium.webp', meta: t.aquarium.meta, live: true },
     { href: '/lab/whispers', title: t.flock.title, image: '/images/lab/whispers.jpg', meta: t.flock.meta, live: true },
+    { href: '/lab/karma', title: t.karma.title, image: '/images/lab/karma.jpg', meta: t.karma.meta, live: true },
     ...ALL_VIDEOS.map((v) => ({
       href: `/lab/${v.id}`,
       title: v.title,

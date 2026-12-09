@@ -19,6 +19,12 @@
   --paper: #ffffff;
   --ink: #09090b;
 }
+/* Karma (/lab/karma) : la scène est un cosmos noir, la navigation passe en encre claire quel que soit le thème */
+:root.karma-night,
+:root.karma-night.dark {
+  --paper: #03040a;
+  --ink: #ffffff;
+}
 @theme inline {
   --color-paper: var(--paper);
   --color-ink: var(--ink);

@@ -60,6 +60,12 @@ export const PAGES: PageMeta[] = [
     description:
       'Expérimentation React Three Fiber : une nuée d’oiseaux en origami (InstancedMesh + GLSL + Boids) qui vole autour d’une statue et réagit à la musique.',
   },
+  {
+    path: '/lab/karma',
+    title: 'Karma — Infinite Universe — Labo — Eliot Hantute',
+    description:
+      'Œuvre générative 3D interactive (React Three Fiber + GLSL) : une sphère de particules qui respire ; chaque geste crée une onde qui se propage et laisse une trace.',
+  },
   // Une page par film du Labo (ouverte depuis les cartes de l'accueil)
   ...ALL_VIDEOS.map((v) => ({
     path: `/lab/${v.id}`,

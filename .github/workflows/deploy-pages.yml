@@ -33,6 +33,10 @@ jobs:
       - name: Build
         env:
           VITE_BASE: /
+          # Karma (univers partagé) : variables du dépôt GitHub (Settings › Secrets and variables › Actions › Variables).
+          # Clé publique Supabase, faite pour être visible dans le site : la sécurité est assurée par la base (karma.sql).
+          VITE_SUPABASE_URL: ${{ vars.KARMA_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.KARMA_SUPABASE_ANON_KEY }}
         run: npm run build
 
       - name: Configure Pages

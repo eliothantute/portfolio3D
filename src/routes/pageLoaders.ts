@@ -7,6 +7,7 @@ export const loadHome = () => import('../pages/HomePage');
 export const loadSections = () => import('../pages/SectionPages'); // Offres, Projets, Labo, Portrait, Contact
 export const loadLab = () => import('../pages/LabPage');
 export const loadFlock = () => import('../pages/FlockPage');
+export const loadKarma = () => import('../pages/KarmaPage');
 export const loadExperiment = () => import('../pages/ExperimentPage');
 
 const SECTION_PATHS = ['/offres', '/projets', '/labo', '/portrait', '/contact'];
@@ -23,9 +24,11 @@ export const prefetchPath = (to: string) => {
           ? loadLab
           : path === '/lab/whispers'
             ? loadFlock
-            : path.startsWith('/lab/')
-              ? loadExperiment
-              : null;
+            : path === '/lab/karma'
+              ? loadKarma
+              : path.startsWith('/lab/')
+                ? loadExperiment
+                : null;
   loader?.().catch(() => {
     /* hors ligne : la page sera chargée au clic */
   });

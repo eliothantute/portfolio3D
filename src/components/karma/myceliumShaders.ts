@@ -1,0 +1,171 @@
+import { FORCES, NOISE, UNIFORMS } from './shaders';
+
+/**
+ * Shaders du mycélium (filaments + spores).
+ *
+ * - Croissance : chaque segment connaît son instant de naissance ; il « sort » de son point de départ
+ *   en `uGrowDur` secondes. Un segment qui vient de naître brille en or, puis se calme.
+ * - Pouls : des impulsions partent du cœur et parcourent TOUT le réseau en même temps. Chaque segment
+ *   connaît sa distance au cœur le long des filaments (aRoot) : il s'allume quand le front d'onde passe.
+ * - Tempête : le réseau ondule sans cesse (houle + ondes de plasma), les jeunes filaments bien plus fort.
+ * - Cycle : les segments les plus anciens s'effacent doucement avant d'être remplacés par de nouveaux.
+ * - Les couleurs dépassent 1 (HDR) dans les zones les plus vives : c'est ce que le bloom transforme en halo.
+ */
+const COMMON = /* glsl */ `
+${NOISE}
+${UNIFORMS}
+${FORCES}
+#define PULSE_SPEED 1.6
+
+uniform float uHead;
+uniform float uCapacity;
+uniform float uGrowDur;
+
+// Une seule teinte, en intensités. Ce navigateur : blanc pur, le plus lumineux.
+// Les autres visiteurs : blanc lunaire. L'univers lui-même (croissance autonome) : lunaire atténué.
+vec3 ownerColor(float owner) {
+  if (owner > 1.5) return uLight * 1.3;
+  if (owner > 0.5) return uLunar;
+  return uDim;
+}
+
+/**
+ * Tempête solaire : le réseau ne s'immobilise jamais (même déformation pour filaments et spores).
+ * - Houle : de grandes courbes lentes qui plient tout le réseau.
+ * - Ondes de plasma : des vagues qui voyagent le long des filaments, du cœur vers les pointes
+ *   (la phase dépend de la distance au cœur le long du réseau, « root », et avance avec le temps).
+ * - Les jeunes filaments (moins de ~20 s) sont pris dans la tempête, puis se calment sans s'arrêter.
+ * - Ancrage : près du cœur, les filaments bougent peu ; vers les pointes, ils fouettent.
+ */
+vec3 stormWarp(vec3 p, float root, float age) {
+  float t = uTime;
+  float storm = exp(-max(age, 0.0) / 20.0);
+  float reach = smoothstep(0.0, 1.2, root) * (0.6 + min(root, 6.0) * 0.12);
+
+  vec3 q = p * 0.32 + vec3(0.0, t * 0.06, t * 0.04);
+  vec3 swell = vec3(snoise(q), snoise(q + vec3(17.1, 3.2, 9.4)), snoise(q + vec3(-8.3, 11.7, 4.1)));
+
+  float phase = root * 1.6 - t * 1.4;
+  vec3 r = p * 0.9;
+  vec3 plasma = vec3(
+    snoise(r + vec3(phase, 0.0, 0.0)),
+    snoise(r + vec3(0.0, phase, 4.7)),
+    snoise(r + vec3(2.9, 0.0, phase))
+  );
+  return p + (swell * 0.22 + plasma * (0.12 + storm * 0.5)) * reach;
+}
+
+/** Flux de plasma : des traits de lumière qui courent le long des filaments, plus vifs dans la tempête */
+float plasmaStream(float root, float age) {
+  float storm = exp(-max(age, 0.0) / 20.0);
+  float streak = pow(0.5 + 0.5 * sin(root * 4.0 - uTime * 3.2), 10.0);
+  return streak * (0.2 + storm * 1.2);
+}
+
+float pulseGlow(float root) {
+  float g = 0.0;
+  for (int i = 0; i < MAX_PULSES; i++) {
+    float start = uPulses[i];
+    float age = uTime - start;
+    if (age < 0.0 || age > 14.0) continue;
+    float x = (root - age * PULSE_SPEED) / 0.4;
+    g += exp(-x * x) * exp(-age * 0.12);
+  }
+  return g;
+}
+
+// Les plus anciens segments se dissolvent avant d'être recyclés
+float lifeOf(float serial) {
+  return 1.0 - smoothstep(uCapacity * 0.72, uCapacity * 0.97, uHead - serial);
+}
+`;
+
+export const hyphaVertex = /* glsl */ `
+${COMMON}
+attribute vec3 aFrom;
+attribute float aBirth;
+attribute float aRoot;
+attribute float aWidth;
+attribute float aOwner;
+attribute float aSerial;
+varying vec3 vColor;
+varying float vAlpha;
+
+void main() {
+  float age = uTime - aBirth;
+  float reveal = clamp(age / uGrowDur, 0.0, 1.0);
+  // Pendant qu'un segment se déroule, son extrémité est à mi-chemin : sa distance au cœur aussi
+  float root = aRoot - (1.0 - reveal) * length(position - aFrom);
+  vec4 world = modelMatrix * vec4(stormWarp(mix(aFrom, position, reveal), root, age), 1.0);
+  float glow, lit, deep;
+  karmaForces(world.xyz, 0.5, glow, lit, deep);
+  gl_Position = projectionMatrix * viewMatrix * world;
+
+  float born = step(0.0, age);
+  float fresh = exp(-max(age, 0.0) * 0.8);
+  float pulse = pulseGlow(root);
+  float breathe = 0.75 + 0.25 * sin(uTime * 0.45 - root * 0.9);
+  float stream = plasmaStream(root, age);
+
+  vec3 col = ownerColor(aOwner);
+  col = mix(col, uLight * 1.8, clamp(fresh * 1.2 + lit * 0.5, 0.0, 1.0));
+  col = mix(col, uDim * 2.0, clamp(deep, 0.0, 1.0) * 0.5);
+  col += uLight * (pulse * 1.6 + stream * 1.3);
+  vColor = col;
+
+  float w = mix(0.3, 1.0, aWidth);
+  vAlpha = born * lifeOf(aSerial) * (0.2 * w * breathe + fresh * 0.9 + pulse * 0.5 * w + stream * 0.5 * w + glow * 0.35);
+}
+`;
+
+export const sporeVertex = /* glsl */ `
+${COMMON}
+uniform float uSize;
+attribute float aBirth;
+attribute float aSize;
+attribute float aOwner;
+attribute float aSerial;
+attribute float aRoot;
+attribute float aKind;
+varying vec3 vColor;
+varying float vAlpha;
+
+/**
+ * Nœuds reliés (embranchements, et surtout fusions entre deux filaments) : ils clignotent par brefs
+ * éclats, chacun à son rythme. Toutes les fusions clignotent, un embranchement sur deux.
+ * pow(sin, 28) ne garde que le sommet de la sinusoïde : un éclat court, puis une longue pause.
+ */
+float blinkOf(float kind, float seed) {
+  float linked = kind > 1.5 ? 1.0 : (kind > 0.5 ? step(0.5, fract(seed * 7.13)) : 0.0);
+  float rate = 0.5 + seed * 1.6;
+  float flash = pow(max(0.0, sin(uTime * rate + seed * 40.0)), 28.0);
+  return linked * flash * (kind > 1.5 ? 1.0 : 0.7);
+}
+
+void main() {
+  float age = uTime - aBirth;
+  vec4 world = modelMatrix * vec4(stormWarp(position, aRoot, age), 1.0);
+  float glow, lit, deep;
+  karmaForces(world.xyz, 0.5, glow, lit, deep);
+  vec4 mv = viewMatrix * world;
+  gl_Position = projectionMatrix * mv;
+
+  float born = smoothstep(0.0, 0.8, age);
+  float fresh = exp(-max(age, 0.0) * 0.6);
+  float seed = fract(aSerial * 0.61803);
+  float twinkle = 0.55 + 0.45 * sin(uTime * (0.6 + seed * 1.4) + seed * 50.0);
+  float pulse = pulseGlow(aRoot);
+  float blink = blinkOf(aKind, seed);
+
+  vec3 col = ownerColor(aOwner);
+  col = mix(col, uLight * 2.0, clamp(fresh + lit * 0.5, 0.0, 1.0));
+  col += uLight * pulse * 1.5;
+  // Éclat blanc au-delà de 1 (HDR) : le bloom en fait un petit halo
+  col += uLight * blink * 2.4;
+  vColor = col;
+
+  vAlpha = born * lifeOf(aSerial) * (0.45 * twinkle + fresh + pulse * 0.8 + glow * 0.5 + blink * 1.4);
+  float size = uSize * aSize * uPixelRatio * (uCamDist / -mv.z) * (1.0 + fresh * 1.5 + pulse * 0.7 + blink * 2.2);
+  gl_PointSize = clamp(size, 1.0, 28.0 * uPixelRatio);
+}
+`;
