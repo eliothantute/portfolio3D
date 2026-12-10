@@ -6,6 +6,9 @@ import { ALL_VIDEOS } from '../components/VideoSections';
 /** Projets retirés de la sélection (page et menu). */
 export const HIDDEN_FROM_SELECTION = ['motion-study']; // Son à l'image
 
+/** Projets mis en avant sur la page Projets, dans cet ordre. Les autres passent dans « Archives » (pages conservées). */
+export const SELECTED = ['elora', 'chouquette', 'le-7-5-club', 'atelier-berger', 'disfocus', 'aum-paris'];
+
 export type MenuLink = { to: string; label: string };
 export type MenuSection = {
   id: 'offres' | 'projets' | 'labo' | 'portrait' | 'contact';

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { KIND_LABELS, contentFor } from '../content/projets';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router';
 import { ArrowUpRight } from 'lucide-react';
@@ -112,7 +113,10 @@ const ProjectCard: React.FC<{
   const frameRef = useRef<HTMLSpanElement>(null);
   const reduced = useReducedMotion();
   const titleColor = useHoverTextColor(); // nom du projet aux couleurs de l'arbre au survol
-  const metadata = project.role.filter(Boolean).slice(0, 2).join(' · ') || project.category;
+  // Type de projet en premier (client, proposition, concept, personnel) : on sait tout de suite ce qu'on regarde
+  const kind = contentFor(project.id)?.kind;
+  const roles = project.role.filter(Boolean).slice(0, kind ? 1 : 2);
+  const metadata = [kind && KIND_LABELS[kind], ...roles].filter(Boolean).join(' · ') || project.category;
   const motionStyle = motionFor(project.id, index);
   // Une carte en boucle de photos n'a pas besoin d'image de survol
   const swap = active && Boolean(project.hoverImage) && !motionStyle.slides;

@@ -16,11 +16,15 @@ export const TAG_LABELS: Record<ProjectTag, string> = {
   'experimentation-3d': 'Expérimentation 3D',
 };
 
-/** client : réalisé pour un vrai client. concept : projet de démonstration. personnel : création personnelle. */
-export type ProjectKind = 'client' | 'concept' | 'personnel';
+/**
+ * client : commande d'un vrai client. proposition : proposé de ma propre initiative à une vraie entreprise.
+ * concept : marque inventée, projet de démonstration. personnel : création personnelle.
+ */
+export type ProjectKind = 'client' | 'proposition' | 'concept' | 'personnel';
 
 export const KIND_LABELS: Record<ProjectKind, string> = {
   client: 'Projet client',
+  proposition: 'Proposition',
   concept: 'Projet concept',
   personnel: 'Projet personnel',
 };
@@ -52,7 +56,7 @@ export interface ProjectContent {
 export const PROJETS: Record<string, ProjectContent> = {
   'atelier-berger': {
     tags: ['marque-blanche', 'experimentation-3d'],
-    kind: 'client',
+    kind: 'proposition',
     caseStudy: {
       contexte:
         "L'Atelier Berger réalise des projets d'architecture intérieure et de joaillerie dans le monde entier. Ses réalisations étaient présentées dans une grille classique, qui ne rendait pas compte de cette dimension internationale.",
@@ -69,7 +73,7 @@ export const PROJETS: Record<string, ProjectContent> = {
   },
   'le-7-5-club': {
     tags: ['food'],
-    kind: 'client',
+    kind: 'proposition',
     caseStudy: {
       contexte:
         'Le 7.5 club est un espace parisien fondé par Isabelle Suret, à la croisée des arts plastiques et de la pensée contemporaine.',
@@ -119,7 +123,7 @@ export const PROJETS: Record<string, ProjectContent> = {
   },
   'ping-paris': {
     tags: ['startup'],
-    kind: 'concept',
+    kind: 'personnel',
     caseStudy: {
       contexte: 'Les joueurs de ping-pong parisiens ne savent pas facilement où trouver une table libre, ni s’il va pleuvoir.',
       besoin: 'Un utilitaire rapide, géolocalisé et consultable sur smartphone en plein air.',
@@ -134,7 +138,7 @@ export const PROJETS: Record<string, ProjectContent> = {
   },
   roadmap: {
     tags: ['startup'],
-    kind: 'concept',
+    kind: 'personnel',
     caseStudy: {
       contexte: "Beaucoup d'objectifs restent au stade d'intention : trop gros, trop flous, et on décroche après quelques jours.",
       besoin: "Passer de l'intention à l'action en n'affichant qu'une seule prochaine étape, toujours à portée.",
@@ -149,7 +153,7 @@ export const PROJETS: Record<string, ProjectContent> = {
   },
   mindheart: {
     tags: ['startup'],
-    kind: 'client',
+    kind: 'proposition',
     caseStudy: {
       contexte:
         "MindHeart est une startup qui aide chacun à mieux comprendre sa manière d'aimer grâce à un test assisté par l'IA, qui aboutit à un portrait personnalisé.",
@@ -165,7 +169,7 @@ export const PROJETS: Record<string, ProjectContent> = {
   },
   'qwerty-studio': {
     tags: ['startup'],
-    kind: 'client',
+    kind: 'proposition',
     caseStudy: {
       contexte:
         "QWERTY Studio est une application Mac qui transforme une idée en série verticale : elle écrit, découpe, chiffre et monte des épisodes pour TikTok, Reels et Shorts.",
@@ -180,7 +184,7 @@ export const PROJETS: Record<string, ProjectContent> = {
   },
   'aum-paris': {
     tags: ['marque-blanche'],
-    kind: 'client',
+    kind: 'proposition',
     caseStudy: {
       contexte: 'AUM Paris est une marque de soins corporels bio haut de gamme qui avait besoin de sa boutique en ligne.',
       besoin: "Une expérience d'achat digne d'une maison de luxe, rapide et sans friction.",
@@ -195,7 +199,7 @@ export const PROJETS: Record<string, ProjectContent> = {
   },
   disfocus: {
     tags: ['experimentation-3d'],
-    kind: 'client',
+    kind: 'proposition',
     caseStudy: {
       contexte: "DISFOCUS est un artiste et producteur de musique électronique qui avait besoin d'un site à la hauteur de son énergie sur scène.",
       besoin: 'Un univers visuel marquant et interactif pour captiver les labels et les bookers.',
@@ -211,7 +215,7 @@ export const PROJETS: Record<string, ProjectContent> = {
   },
   chouquette: {
     tags: ['food'],
-    kind: 'client',
+    kind: 'proposition',
     caseStudy: {
       // Photos sans texte incrusté d'abord (pain, confitures, épicerie) : elles forment la mosaïque de la page ;
       // les salades, dont les photos portent leur nom en grand, viennent ensuite

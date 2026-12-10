@@ -4,7 +4,8 @@ import { ProjectCardGrid } from './ProjectCardGrid';
 import { ProjectTag, TAG_LABELS, contentFor } from '../content/projets';
 import { DA_CONTAINER, DA_LABEL, PageIntro } from './da';
 import { InteractiveTitle } from './InteractiveTitle';
-import { HIDDEN_FROM_SELECTION, SECTION_NUM } from '../content/siteMenu';
+import { HIDDEN_FROM_SELECTION, SECTION_NUM, SELECTED } from '../content/siteMenu';
+import { ProjectIndex } from './ProjectIndex';
 
 interface SectionsHubProps {
   projects: Project[];
@@ -81,9 +82,12 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
 
   // Filtered projects according to active skill type
   // Projets retirés de la sélection (leur page /projets/… reste en ligne)
-  const tagged = projects.filter((p) => contentFor(p.id) && !HIDDEN_FROM_SELECTION.includes(p.id));
+  const listed = projects.filter((p) => contentFor(p.id) && !HIDDEN_FROM_SELECTION.includes(p.id));
+  // Sélection : les projets de SELECTED, dans cet ordre. Le reste va dans « Archives », replié sous la grille.
+  const tagged = SELECTED.flatMap((id) => listed.filter((p) => p.id === id));
+  const archived = listed.filter((p) => !SELECTED.includes(p.id));
   const filteredProjects = tagged.filter((p) => tagFilter === 'all' || contentFor(p.id)!.tags.includes(tagFilter));
-  const filters: { value: ProjectTag | 'all'; label: string; count: number }[] = [
+  const allFilters: { value: ProjectTag | 'all'; label: string; count: number }[] = [
     { value: 'all', label: 'Tous', count: tagged.length },
     ...(Object.keys(TAG_LABELS) as ProjectTag[]).map((t) => ({
       value: t,
@@ -91,6 +95,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
       count: tagged.filter((p) => contentFor(p.id)!.tags.includes(t)).length,
     })),
   ];
+  const filters = allFilters.filter((f) => f.count > 0); // pas de filtre qui mènerait à une grille vide
 
   return (
     <section id="projects" aria-labelledby="projects-title" className={`relative z-10 scroll-mt-24 pt-20 sm:pt-28 ${DA_CONTAINER}`}>
@@ -105,8 +110,8 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
           title={<InteractiveTitle text={fr ? 'Projets' : 'Work'} />}
           lead={
             fr
-              ? 'Sites et applications réalisés pour des clients, en concept ou en projet personnel : front-end React, identité et 3D temps réel.'
-              : 'Websites and apps built for clients, as concepts or personal projects: React front-end, branding and real-time 3D.'
+              ? 'Sites et interfaces : projet client, propositions faites à de vraies entreprises, concepts et projets personnels. Le statut de chacun est indiqué.'
+              : 'Websites and interfaces: a client project, proposals made to real businesses, concepts and personal projects. Each one is labelled.'
           }
         />
       </div>
@@ -146,6 +151,23 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
         onHoverItem={onHoverItem}
         onLeaveItem={onLeaveItem}
       />
+
+      {/* Archives : repliées par défaut (balise details, accessible sans JavaScript). Les pages restent en ligne. */}
+      {archived.length > 0 && (
+        <details className="group/archives mt-16 sm:mt-20">
+          <summary
+            className={`mb-6 flex min-h-11 cursor-pointer list-none items-center justify-between border-t border-ink pt-3 text-ink/60 transition-colors hover:text-ink [&::-webkit-details-marker]:hidden ${DA_LABEL}`}
+          >
+            <span>
+              {fr ? 'Archives' : 'Archive'} · {archived.length} {fr ? 'projets' : 'projects'}
+            </span>
+            <span aria-hidden="true" className="text-base leading-none transition-transform duration-300 group-open/archives:rotate-45">
+              +
+            </span>
+          </summary>
+          <ProjectIndex projects={archived} />
+        </details>
+      )}
     </section>
   );
 };
