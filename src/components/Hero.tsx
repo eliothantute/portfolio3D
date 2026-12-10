@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion';
 import { Language } from '../types';
 import { ScrambleText } from './ScrambleText';
 import { ClientOnly } from './ClientOnly';
@@ -42,9 +43,14 @@ interface HeroProps {
   analyserRef: React.MutableRefObject<AnalyserNode | null>;
   onHoverItem?: (text: string) => void;
   onLeaveItem?: () => void;
+  /**
+   * Défilement de l'accueil (voir usePinnedExit) : le texte (étiquette + ELIOT LAB) monte en devenant transparent,
+   * l'arbre reste en place.
+   */
+  textStyle?: { y: MotionValue<string>; opacity: MotionValue<number>; visibility: MotionValue<string> };
 }
 
-export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) => {
+export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, textStyle }) => {
   const roleLabel =
     lang === 'fr' ? 'Développeur front-end créatif — Paris' : 'Creative front-end developer — Paris';
   const load3D = useIdleReady();
@@ -59,6 +65,9 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
   const [showLoader, setShowLoader] = useState(() => !loaderAlreadyShown());
   const [revealed, setRevealed] = useState(() => loaderAlreadyShown());
   const heroIn = revealed ? 'hero-in ' : '';
+  // Intensité du voile : 100 % avec le texte, 30 % une fois le texte sorti (1 en dehors de l'accueil)
+  const fullOpacity = useMotionValue(1);
+  const veil = useTransform(textStyle?.opacity ?? fullOpacity, (o) => 0.3 + 0.7 * o);
 
   return (
     <section
@@ -102,7 +111,12 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
         )}
       </div>
 
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/40 dark:from-white/75 dark:via-white/10 dark:to-white/40" />
+      {/* Voile de lisibilité du texte : il s'allège avec le texte (accueil) et garde 30 % de son intensité,
+          pour que l'arbre ne paraisse pas trop sombre une fois le texte sorti */}
+      <motion.div
+        style={{ opacity: veil }}
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/40 dark:from-white/75 dark:via-white/10 dark:to-white/40"
+      />
 
       {/* Pluie de pétales à chaque clic, uniquement dans le hero */}
       <ClientOnly>
@@ -112,9 +126,9 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
       </ClientOnly>
 
       {/* Ancré au bas de la zone visible (svh) même quand la barre d'adresse mobile est affichée */}
-      <div
+      <motion.div
         className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex h-[100vh] w-full max-w-[1440px] flex-col justify-end px-3 pb-6 supports-[height:100svh]:h-[100svh] sm:px-6 sm:pb-8 lg:px-10"
-        style={{ containerType: 'inline-size' }}
+        style={{ containerType: 'inline-size', ...textStyle }}
       >
         <div>
           {/* Au-dessus du grand titre : sa zone de survol déborde vers le haut et capterait le clic du bouton */}
@@ -169,7 +183,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) =>
           </p>
         </div>
 
-      </div>
+      </motion.div>
     </section>
   );
 };

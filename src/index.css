@@ -46,6 +46,29 @@
   line-gap-override: 0%;
 }
 
+/* ABC Favorit Mono (Dinamo) : version d'essai installée sur l'ordinateur, appelée par local().
+   La licence d'essai n'autorise pas la mise en ligne : aucun fichier n'est publié avec le site.
+   Sans la police installée, le navigateur passe à Space Mono. Pour la mettre en ligne : licence web Dinamo,
+   puis remplacer local() par url('/fonts/…woff2'). */
+@font-face {
+  font-family: 'Favorit Mono';
+  src: local('ABC Favorit Mono Trial Regular'), local('ABCFavoritMonoTrial-Regular');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Favorit Mono';
+  src: local('ABC Favorit Mono Trial Medium'), local('ABCFavoritMonoTrial-Medium');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Favorit Mono';
+  src: local('ABC Favorit Mono Trial Bold'), local('ABCFavoritMonoTrial-Bold');
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
     --bg: #fafafa;
     --surface: #ffffff;
@@ -94,7 +117,7 @@
     color: var(--text-primary);
     background-color: var(--bg);
     font-family: var(--font-main);
-    overflow-x: hidden;
+    overflow-x: clip; /* clip et non hidden : hidden ferait du body un conteneur de défilement et bloquerait position: sticky */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -130,6 +153,19 @@
 
 .font-space-mono {
   font-family: 'Space Mono', 'Space Mono Fallback', monospace;
+}
+
+/* Descriptifs des expériences de l'accueil : serif italique (Newsreader), poétique mais lisible
+   (ses tailles optiques adaptent le dessin à la taille du texte) */
+.font-poetic {
+  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-optical-sizing: auto;
+}
+
+/* Titres des expériences de l'accueil : Favorit Mono, Space Mono à défaut */
+.font-favorit {
+  font-family: 'Favorit Mono', 'Space Mono', 'Space Mono Fallback', monospace;
 }
 
 /* Texte de présentation sous les grands titres : linéale fine, en contraste avec les titres mono */

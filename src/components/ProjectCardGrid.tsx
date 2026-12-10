@@ -8,6 +8,7 @@ import { prefetchPath } from '../routes/pageLoaders';
 import ProjectArtwork from './ProjectArtwork';
 import { DA_EASE } from './da';
 import { useHoverTextColor } from './ColorRow';
+import { sfx } from './sfx';
 import { CHOUQUETTE_IMAGES } from '../content/chouquetteImages';
 import disfocusPortrait from '../assets/images/disfocus/disfocus-portrait.jpg';
 import disfocusLive1 from '../assets/images/disfocus/disfocus-live-1.jpg';
@@ -16,6 +17,8 @@ import disfocusMockup from '../assets/images/disfocus/disfocus-mockup.jpg';
 
 interface ProjectCardGridProps {
   projects: Project[];
+  /** Colonnes sur grand écran : 3 par défaut, 2 pour des cartes plus grandes (accueil). */
+  columns?: 2 | 3;
   onHoverItem?: (text: string) => void;
   onLeaveItem?: () => void;
 }
@@ -25,10 +28,11 @@ interface ProjectCardGridProps {
  * - `wrap` : animation du cadre qui contient l'image (déplacement, zoom, rotation…) ;
  * - `img` : classes ajoutées à l'image elle-même (recadrage, ou animation de recadrage) ;
  * - `origin` : point vers lequel on zoome (en % de la carte) ;
- * - `slides` : à la place de l'image, une boucle de photos en fondu (voir ThumbSlideshow).
+ * - `slides` : à la place de l'image, une boucle de photos en fondu (voir ThumbSlideshow) ;
+ * - `videos` : à la place de l'image, des vidéos enchaînées l'une après l'autre (voir ThumbVideos).
  * Les mouvements sont des animations CSS, sans JavaScript : le navigateur les calcule sur la carte graphique.
  */
-type ThumbMotion = { wrap: string; img?: string; origin?: string; slides?: string[] };
+type ThumbMotion = { wrap: string; img?: string; origin?: string; slides?: string[]; videos?: { src: string; poster: string }[] };
 
 // Photos de la mosaïque de l'offre Food & Hôtellerie, en commençant par la 2e (le pain)
 // Disfocus : portrait, deux photos de concert (logo de la salle retiré au recadrage), puis la carte de visite
@@ -39,9 +43,17 @@ const FRAME = 'absolute inset-0 block';
 const MOTIONS: Record<string, ThumbMotion> = {
   'atelier-berger': { wrap: `${FRAME} thumb-travel` },
   // Carré plus grand que la carte (124 % = couvre rotation + pulsation sans jamais montrer les coins)
-  'le-7-5-club': { wrap: 'absolute left-1/2 top-1/2 block aspect-square w-[124%] thumb-spin' },
+  // Les vidéos du site Le Sept Cinq (versions SD, légères), enchaînées
+  'le-7-5-club': {
+    wrap: FRAME,
+    videos: [1, 2, 3, 4].map((n) => ({
+      src: `/leseptcinq/video/hero-mix-${n}-sd.mp4`,
+      poster: `/leseptcinq/video/hero-mix-${n}.jpg`,
+    })),
+  },
   // Cadré tout en haut de la photo (la tête entière tient dans la carte), puis travelling dynamique
-  elora: { wrap: `${FRAME} thumb-travel`, img: 'object-[50%_0%]', origin: '50% 15%' },
+  // Cadré en haut de la photo (la tête entière tient dans la carte), simple respiration lente
+  elora: { wrap: `${FRAME} thumb-breathe`, img: 'object-[50%_0%]', origin: '50% 15%' },
   'ping-paris': { wrap: `${FRAME} thumb-float` },
   mindheart: { wrap: `${FRAME} thumb-breathe`, img: 'thumb-tilt' },
   'qwerty-studio': { wrap: `${FRAME} thumb-breathe` },
@@ -100,6 +112,42 @@ const ThumbSlideshow: React.FC<{ slides: string[]; className?: string }> = ({ sl
 };
 
 /**
+ * Vidéos enchaînées : chacune joue en entier puis laisse place à la suivante, en boucle.
+ * Elles ne tournent que si la carte est à l'écran ; image fixe (affiche) si l'utilisateur réduit les animations.
+ */
+const ThumbVideos: React.FC<{ videos: { src: string; poster: string }[] }> = ({ videos }) => {
+  const ref = useRef<HTMLVideoElement>(null);
+  const inView = useInView(ref, { amount: 0.2 });
+  const reduced = useReducedMotion();
+  const [current, setCurrent] = useState(0);
+  const { src, poster } = videos[current];
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || reduced) return;
+    if (inView) video.play().catch(() => undefined);
+    else video.pause();
+  }, [inView, reduced, current]);
+
+  if (reduced) {
+    return <img src={videos[0].poster} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />;
+  }
+  return (
+    <video
+      ref={ref}
+      key={src}
+      src={src}
+      poster={poster}
+      muted
+      playsInline
+      preload="none"
+      onEnded={() => setCurrent((c) => (c + 1) % videos.length)}
+      className="absolute inset-0 h-full w-full object-cover"
+    />
+  );
+};
+
+/**
  * Carte projet : même style que les cartes du Labo (image 16/10, ligne d'infos, titre gras, flèche au survol).
  * Au survol, l'image alternative du projet (`hoverImage`) apparaît en fondu.
  */
@@ -119,7 +167,7 @@ const ProjectCard: React.FC<{
   const metadata = [kind && KIND_LABELS[kind], ...roles].filter(Boolean).join(' · ') || project.category;
   const motionStyle = motionFor(project.id, index);
   // Une carte en boucle de photos n'a pas besoin d'image de survol
-  const swap = active && Boolean(project.hoverImage) && !motionStyle.slides;
+  const swap = active && Boolean(project.hoverImage) && !motionStyle.slides && !motionStyle.videos;
 
   const handleCardPointerMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (reduced || !frameRef.current) return;
@@ -153,6 +201,7 @@ const ProjectCard: React.FC<{
         onMouseMove={handleCardPointerMove}
         onMouseEnter={() => {
           setActive(true);
+          sfx.blip();
           titleColor.start();
           onHoverItem?.(project.title.toUpperCase());
         }}
@@ -192,7 +241,9 @@ const ProjectCard: React.FC<{
               className={`thumb-motion ${motionStyle.wrap}`}
               style={motionStyle.origin ? { transformOrigin: motionStyle.origin } : undefined}
             >
-              {motionStyle.slides ? (
+              {motionStyle.videos ? (
+                <ThumbVideos videos={motionStyle.videos} />
+              ) : motionStyle.slides ? (
                 <ThumbSlideshow slides={motionStyle.slides} />
               ) : (
                 <ProjectArtwork
@@ -247,11 +298,11 @@ const ProjectCard: React.FC<{
 };
 
 /** Grille de projets : les cartes du Labo (même style), 1 colonne sur mobile, 2 sur tablette, 3 sur desktop. */
-export const ProjectCardGrid: React.FC<ProjectCardGridProps> = ({ projects, onHoverItem, onLeaveItem }) => {
+export const ProjectCardGrid: React.FC<ProjectCardGridProps> = ({ projects, columns = 3, onHoverItem, onLeaveItem }) => {
   if (projects.length === 0) return null;
 
   return (
-    <ul className="grid grid-cols-1 gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 sm:gap-y-14">
+    <ul className={`grid grid-cols-1 gap-x-5 gap-y-12 sm:grid-cols-2 sm:gap-y-14 ${columns === 3 ? 'lg:grid-cols-3' : 'lg:gap-x-8 lg:gap-y-20'}`}>
       {projects.map((project, i) => (
         <ProjectCard
           key={project.id}

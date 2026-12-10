@@ -32,9 +32,10 @@ export const DEMO_PITCH = {
  * Vidéo en boucle, sobre en ressources :
  * - rien n'est téléchargé tant que la carte n'approche pas de l'écran (preload="none" + IntersectionObserver) ;
  * - elle se met en pause dès qu'elle sort de l'écran ;
- * - mouvement réduit ou mode « économie de données » : on garde l'image fixe (poster).
+ * - mouvement réduit ou mode « économie de données » : on garde l'image fixe (poster) ;
+ * - `active={false}` : la vidéo reste en pause même à l'écran (scène masquée d'une séquence).
  */
-export const LoopVideo: React.FC<{ src: string; poster: string }> = ({ src, poster }) => {
+export const LoopVideo: React.FC<{ src: string; poster: string; active?: boolean }> = ({ src, poster, active = true }) => {
   const ref = useRef<HTMLVideoElement>(null);
   const [still, setStill] = useState(false);
 
@@ -48,14 +49,14 @@ export const LoopVideo: React.FC<{ src: string; poster: string }> = ({ src, post
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) video.play().catch(() => setStill(true));
+        if (entry.isIntersecting && active) video.play().catch(() => setStill(true));
         else video.pause();
       },
       { rootMargin: '200px 0px', threshold: 0.01 }
     );
     observer.observe(video);
     return () => observer.disconnect();
-  }, []);
+  }, [active]); // active : une vidéo cachée (scène inactive) reste en pause
 
   if (still) return <img src={poster} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />;
   return (
@@ -95,7 +96,8 @@ export const DemoCard: React.FC<{
     >
       <span className="relative block aspect-[16/10] w-full overflow-hidden rounded-[4px] bg-ink/10">
         <span className="block h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.035]">
-          <LoopVideo src={`/video/lab/${demo.id}.mp4`} poster={`/video/lab/${demo.id}-poster.jpg`} />
+          {/* Version légère (1280 px, ~1 Mo) : suffit pour une vignette ; la HD sert à la séquence plein écran de l'accueil */}
+          <LoopVideo src={`/video/lab/${demo.id}-sm.mp4`} poster={`/video/lab/${demo.id}-sm-poster.jpg`} />
         </span>
       </span>
       <span className="mt-4 flex items-center justify-between gap-3 font-space-mono text-xl font-bold uppercase leading-none tracking-[-0.02em] text-ink sm:text-2xl">

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { BUBBLE_GRADIENTS, gradientLuminance } from '../content/bubbleGradients';
+import { sfx } from './sfx';
 
 // Une couleur unie par survol, tirée des dégradés de l'arbre du hero (la couleur centrale de chacun).
 // Compteur partagé par toutes les lignes du site, pour que deux survols de suite n'aient jamais la même couleur.
@@ -26,6 +27,7 @@ export const useHoverColor = (onEnter?: () => void, onLeave?: () => void) => {
   const start = () => {
     setColor(takeColor());
     setActive(true);
+    sfx.blip(); // petit son « jeu vidéo » au survol d'un bloc
     onEnter?.();
   };
   const stop = () => {

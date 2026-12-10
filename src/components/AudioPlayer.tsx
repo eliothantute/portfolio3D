@@ -327,6 +327,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       const nextPending = !pendingPlayRef.current;
       pendingPlayRef.current = nextPending;
       userPausedRef.current = !nextPending;
+      window.dispatchEvent(new CustomEvent('eliotlab:sound-pref', { detail: { muted: userPausedRef.current } }));
       return;
     }
 
@@ -342,6 +343,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       player.setVolume(100);
       player.playVideo();
     }
+    // Les effets sonores du site suivent ce choix : musique en pause = effets coupés (voir sfx.ts)
+    window.dispatchEvent(new CustomEvent('eliotlab:sound-pref', { detail: { muted: userPausedRef.current } }));
   };
 
   const currentTrack = YOUTUBE_PLAYLIST[currentTrackIndex] ?? YOUTUBE_PLAYLIST[0];

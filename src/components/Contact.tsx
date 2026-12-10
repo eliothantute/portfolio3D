@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Copy, Check } from 'lucide-react';
 import { Language } from '../types';
 import { DA_CONTAINER, DA_LABEL } from './da';
 import { BandItem, BandList, BandSub, BandSurface, BandTitle } from './Bands';
+import { useHoverColor } from './ColorRow';
 
 interface ContactPanelProps {
   lang: Language;
@@ -50,6 +52,168 @@ const TEXT = {
   },
 } as const;
 
+const EMAIL = 'Eliot.Hantute@gmail.com';
+
+/**
+ * Apparition d'un champ quand il arrive à l'écran : fondu, légère montée, flou qui se dissipe,
+ * chaque champ un peu après le précédent (`index`). Sans `reveal`, le champ est simplement affiché.
+ */
+const Appear: React.FC<{ reveal: boolean; index: number; className?: string; children: React.ReactNode }> = ({
+  reveal,
+  index,
+  className,
+  children,
+}) => {
+  const reduced = useReducedMotion();
+  if (!reveal || reduced) return <div className={className}>{children}</div>;
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 28, filter: 'blur(6px)' }}
+      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      viewport={{ once: true, amount: 0.6 }}
+      transition={{ duration: 0.9, delay: index * 0.09, ease: [0.16, 1, 0.3, 1] }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+};
+
+/**
+ * Champ qui se remplit d'une couleur de l'arbre au survol (même effet que le menu : useHoverColor).
+ * Le texte et l'indication passent en blanc ou en noir selon la couleur, pour rester lisibles.
+ * Sans `enabled`, le champ garde son style habituel.
+ */
+const HoverFill: React.FC<{ enabled: boolean; children: (fieldClass: string) => React.ReactNode }> = ({ enabled, children }) => {
+  const { handlers, textClass, layer, active } = useHoverColor();
+  if (!enabled) return <>{children(FIELD)}</>;
+  const fieldClass = `${FIELD.replace('text-ink', textClass)} ${active ? 'placeholder:text-current placeholder:opacity-60 border-transparent' : ''}`;
+  return (
+    <div className="relative isolate" {...handlers}>
+      {layer}
+      {children(fieldClass)}
+    </div>
+  );
+};
+
+/**
+ * Formulaire de contact. Site statique (pas de serveur) : il prépare un e-mail dans la messagerie du visiteur.
+ * - `heroType` : libellés et bouton en Space Mono, la police du titre ELIOT LAB (pied de page de l'accueil) ;
+ * - `reveal` : les champs apparaissent un par un en arrivant à l'écran.
+ */
+export const ContactForm: React.FC<{
+  lang: Language;
+  onHoverItem?: (text: string) => void;
+  onLeaveItem?: () => void;
+  heroType?: boolean;
+  reveal?: boolean;
+  /** Les champs se remplissent d'une couleur de l'arbre au survol (effet du menu). */
+  colorHover?: boolean;
+  /** Trait et intitulé « Écrire un message » au-dessus des champs (masqués en pied de page de l'accueil). */
+  heading?: boolean;
+}> = ({ lang, onHoverItem, onLeaveItem, heroType = false, reveal = false, colorHover = false, heading = true }) => {
+  const t = TEXT[lang === 'fr' ? 'fr' : 'en'];
+  const [sent, setSent] = useState(false);
+  const label = heroType ? 'font-space-mono text-xs uppercase tracking-[0.2em] sm:text-sm' : DA_LABEL;
+
+  // « mailto: » + encodeURIComponent permet de pré-remplir l'objet et le corps du message.
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const get = (key: string) => String(data.get(key) ?? '').trim();
+    const body = [get('message'), '', '—', get('name'), get('email'), get('phone')]
+      .filter((line, i) => i < 3 || line)
+      .join('\n');
+    const subject = get('subject') || t.defaultSubject;
+    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    setSent(true);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4 sm:gap-5">
+      {heading && (
+        <Appear reveal={reveal} index={0}>
+          <p className={`border-t border-ink pt-4 text-ink/60 ${label}`}>{t.writeUs}</p>
+        </Appear>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
+        <Appear reveal={reveal} index={1}>
+          <label className="block">
+            <span className="sr-only">{t.name}</span>
+            <HoverFill enabled={colorHover}>{(c) => <input name="name" type="text" autoComplete="name" required placeholder={t.name} className={c} />}</HoverFill>
+          </label>
+        </Appear>
+        <Appear reveal={reveal} index={2}>
+          <label className="block">
+            <span className="sr-only">{t.phone}</span>
+            <HoverFill enabled={colorHover}>{(c) => <input name="phone" type="tel" autoComplete="tel" placeholder={t.phone} className={c} />}</HoverFill>
+          </label>
+        </Appear>
+      </div>
+      <Appear reveal={reveal} index={3}>
+        <label className="block">
+          <span className="sr-only">{t.email}</span>
+          <HoverFill enabled={colorHover}>{(c) => <input name="email" type="email" autoComplete="email" required placeholder={t.email} className={c} />}</HoverFill>
+        </label>
+      </Appear>
+      <Appear reveal={reveal} index={4}>
+        <label className="block">
+          <span className="sr-only">{t.subject}</span>
+          <HoverFill enabled={colorHover}>{(c) => <input name="subject" type="text" placeholder={t.subject} className={c} />}</HoverFill>
+        </label>
+      </Appear>
+      <Appear reveal={reveal} index={5}>
+        <label className="block">
+          <span className="sr-only">{t.message}</span>
+          <HoverFill enabled={colorHover}>
+            {(c) => <textarea name="message" required rows={7} placeholder={t.message} className={`${c} min-h-[12rem] resize-y normal-case placeholder:uppercase`} />}
+          </HoverFill>
+        </label>
+      </Appear>
+      <Appear reveal={reveal} index={6}>
+        {heroType ? (
+          // Pied de page : barre encadrée que le noir remplit de gauche à droite au survol (ou au focus clavier).
+          // Le texte, blanc en mode « différence », s'inverse lettre à lettre au passage du remplissage.
+          <button
+            type="submit"
+            onMouseEnter={() => onHoverItem?.(t.send.toUpperCase())}
+            onMouseLeave={onLeaveItem}
+            className={`group relative isolate w-full overflow-hidden border border-ink py-5 outline-none active:opacity-80 ${label}`}
+          >
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 -z-10 origin-left scale-x-0 bg-ink transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100"
+            />
+            <span className="inline-flex items-center gap-3 text-white mix-blend-difference">
+              {t.send}
+              <span
+                aria-hidden="true"
+                className="inline-block transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:translate-x-2 group-focus-visible:translate-x-2"
+              >
+                →
+              </span>
+            </span>
+          </button>
+        ) : (
+          <button
+            type="submit"
+            onMouseEnter={() => onHoverItem?.(t.send.toUpperCase())}
+            onMouseLeave={onLeaveItem}
+            className={`w-full bg-ink py-5 text-paper transition-opacity hover:opacity-85 active:opacity-70 ${label}`}
+          >
+            {t.send}
+          </button>
+        )}
+      </Appear>
+      {sent && (
+        <p role="status" className={`text-ink/60 ${label}`}>
+          {t.sent}
+        </p>
+      )}
+    </form>
+  );
+};
+
 /**
  * Bloc contact : coordonnées directes en bandes (copier l'e-mail, appeler, copier le numéro, réseaux),
  * puis le formulaire. Affiché sur la page /contact.
@@ -62,9 +226,8 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({
   const t = TEXT[lang === 'fr' ? 'fr' : 'en'];
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
-  const [sent, setSent] = useState(false);
 
-  const email = 'Eliot.Hantute@gmail.com';
+  const email = EMAIL;
   const phone = '+33 7 75 03 68 75';
   const phoneTel = '+33775036875';
 
@@ -80,27 +243,6 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({
     navigator.clipboard.writeText(phone);
     setCopiedPhone(true);
     setTimeout(() => setCopiedPhone(false), 2500);
-  };
-
-  // Site statique (pas de serveur) : le formulaire prépare un e-mail dans la messagerie du visiteur.
-  // « mailto: » + encodeURIComponent permet de pré-remplir l'objet et le corps du message.
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const get = (key: string) => String(data.get(key) ?? '').trim();
-    const body = [
-      get('message'),
-      '',
-      '—',
-      get('name'),
-      get('email'),
-      get('phone'),
-    ]
-      .filter((line, i) => i < 3 || line)
-      .join('\n');
-    const subject = get('subject') || t.defaultSubject;
-    window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setSent(true);
   };
 
   return (
@@ -174,44 +316,7 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({
 
       <div className={`${DA_CONTAINER} mt-16 sm:mt-24`}>
         {/* Formulaire, en bas */}
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 sm:gap-5">
-          <p className={`border-t border-ink pt-4 text-ink/60 ${DA_LABEL}`}>{t.writeUs}</p>
-          <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
-            <label className="block">
-              <span className="sr-only">{t.name}</span>
-              <input name="name" type="text" autoComplete="name" required placeholder={t.name} className={FIELD} />
-            </label>
-            <label className="block">
-              <span className="sr-only">{t.phone}</span>
-              <input name="phone" type="tel" autoComplete="tel" placeholder={t.phone} className={FIELD} />
-            </label>
-          </div>
-          <label className="block">
-            <span className="sr-only">{t.email}</span>
-            <input name="email" type="email" autoComplete="email" required placeholder={t.email} className={FIELD} />
-          </label>
-          <label className="block">
-            <span className="sr-only">{t.subject}</span>
-            <input name="subject" type="text" placeholder={t.subject} className={FIELD} />
-          </label>
-          <label className="block">
-            <span className="sr-only">{t.message}</span>
-            <textarea name="message" required rows={7} placeholder={t.message} className={`${FIELD} min-h-[12rem] resize-y normal-case placeholder:uppercase`} />
-          </label>
-          <button
-            type="submit"
-            onMouseEnter={() => onHoverItem?.(t.send.toUpperCase())}
-            onMouseLeave={onLeaveItem}
-            className={`w-full bg-ink py-5 text-paper transition-opacity hover:opacity-85 active:opacity-70 ${DA_LABEL}`}
-          >
-            {t.send}
-          </button>
-          {sent && (
-            <p role="status" className={`text-ink/60 ${DA_LABEL}`}>
-              {t.sent}
-            </p>
-          )}
-        </form>
+        <ContactForm lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
       </div>
     </>
   );
