@@ -46,7 +46,7 @@ interface HeroProps {
 
 export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem }) => {
   const roleLabel =
-    lang === 'fr' ? 'Développeur Front-end React / Next.js' : 'Front-end Developer React / Next.js';
+    lang === 'fr' ? 'Développeur front-end créatif — Paris' : 'Creative front-end developer — Paris';
   const load3D = useIdleReady();
   const [ready3D, setReady3D] = useState(false);
   const heroRef = useRef<HTMLElement>(null);

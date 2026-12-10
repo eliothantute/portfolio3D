@@ -6,8 +6,8 @@ import { Language } from '../types';
  *
  * Déroulé :
  * 1. le cercle se remplit progressivement jusqu'à ce que la page soit chargée (au moins MIN_DURATION) ;
- * 2. « Entrer » apparaît sous le cercle : le clic ouvre le site ET lance la musique. Les navigateurs
- *    interdisent le son sans geste du visiteur ; ce clic est ce geste (AudioPlayer l'écoute sur toute la page) ;
+ * 2. le site s'ouvre seul (pas de bouton) : la musique démarre au premier clic, toucher ou touche,
+ *    n'importe où sur la page (les navigateurs interdisent le son sans geste ; AudioPlayer l'écoute) ;
  * 3. le cercle s'efface tandis qu'une ligne d'horizon s'étire sur toute la largeur ;
  * 4. l'écran blanc s'ouvre en deux à partir de cette ligne et révèle le hero.
  *
@@ -24,8 +24,6 @@ const MAX_WAIT = 6000; // ms : on n'attend jamais plus longtemps la fin du charg
 const STRETCH = 650; // ms : ouverture de la ligne d'horizon avant la séparation
 const OPEN = 1100; // ms : ouverture de l'écran
 
-const ENTER = { fr: 'Entrer', en: 'Enter' } as const;
-
 const STATES = {
   fr: ['calibrage', 'initialisation', 'respiration', 'mise au point'],
   en: ['calibrating', 'initializing', 'breathing', 'focusing'],
@@ -34,12 +32,12 @@ const STATES = {
 // Avance « organique » : rapide au début, puis de plus en plus lente (ne dépasse jamais 0,92 tant qu'on attend)
 const easeWait = (t: number) => 0.92 * (1 - Math.pow(1 - Math.min(1, t), 2.4));
 
-type Phase = 'loading' | 'ready' | 'stretch' | 'open';
+type Phase = 'loading' | 'stretch' | 'open';
 
 const fadeCircle = (phase: Phase): React.CSSProperties => ({
-  opacity: phase === 'loading' || phase === 'ready' ? 1 : 0,
-  transform: phase === 'loading' || phase === 'ready' ? 'scale(1)' : 'scale(1.06)',
-  filter: phase === 'loading' || phase === 'ready' ? 'none' : 'blur(6px)',
+  opacity: phase === 'loading' ? 1 : 0,
+  transform: phase === 'loading' ? 'scale(1)' : 'scale(1.06)',
+  filter: phase === 'loading' ? 'none' : 'blur(6px)',
   transition: 'opacity 450ms ease-out, transform 450ms ease-out, filter 450ms ease-out',
 });
 
@@ -55,10 +53,9 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
   callbacks.current = { onReveal, onDone };
   const states = STATES[lang === 'fr' ? 'fr' : 'en'];
   // Une fois le JavaScript actif, on coupe la sécurité CSS qui masque l'écran au bout de 7 s
-  // (elle ne sert que sans JavaScript) : sinon elle cacherait le bouton « Entrer » avant le clic
+  // (elle ne sert que sans JavaScript) : l'ouverture est alors pilotée par le code ci-dessous
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
-  const enterRef = useRef<HTMLButtonElement>(null);
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
@@ -68,6 +65,19 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
     const id = window.setInterval(() => setStateIndex((i) => (i + 1) % states.length), 900);
     return () => window.clearInterval(id);
   }, [phase, states.length]);
+
+  /** Fin du chargement : la ligne d'horizon s'étire, puis l'écran s'ouvre sur le hero. */
+  const open = (reduced: boolean) => {
+    alreadyShown = true;
+    setPhase('stretch');
+    timers.current.push(
+      window.setTimeout(() => {
+        setPhase('open');
+        callbacks.current.onReveal(); // le texte du hero commence à apparaître pendant l'ouverture
+      }, reduced ? 0 : STRETCH),
+      window.setTimeout(() => callbacks.current.onDone(), reduced ? 0 : STRETCH + OPEN)
+    );
+  };
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -96,7 +106,7 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
         return;
       }
       setProgress(1);
-      setPhase('ready'); // on attend le clic sur « Entrer »
+      open(reduced);
     };
     raf = requestAnimationFrame(tick);
 
@@ -105,26 +115,6 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
       window.removeEventListener('load', onLoad);
     };
   }, []);
-
-  // Le bouton reçoit le focus : la touche Entrée suffit aussi pour entrer
-  useEffect(() => {
-    if (phase === 'ready') enterRef.current?.focus({ preventScroll: true });
-  }, [phase]);
-
-  /** Clic sur « Entrer » : la musique démarre (geste capté par AudioPlayer) et l'écran s'ouvre. */
-  const enter = () => {
-    if (phase !== 'ready') return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    alreadyShown = true;
-    setPhase('stretch');
-    timers.current.push(
-      window.setTimeout(() => {
-        setPhase('open');
-        callbacks.current.onReveal(); // le texte du hero commence à apparaître pendant l'ouverture
-      }, reduced ? 0 : STRETCH),
-      window.setTimeout(() => callbacks.current.onDone(), reduced ? 0 : STRETCH + OPEN)
-    );
-  };
 
   const pct = Math.round(progress * 100);
   const opening = phase === 'open';
@@ -175,19 +165,6 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
         </p>
       </div>
 
-      {/* « Entrer » : apparaît sous le cercle une fois le chargement terminé */}
-      <div className="absolute inset-x-0 top-1/2 flex translate-y-[6.5rem] justify-center sm:translate-y-[7rem]">
-        {phase === 'ready' && (
-          <button
-            ref={enterRef}
-            type="button"
-            onClick={enter}
-            className="hero-loader-word min-h-11 px-6 py-3 pl-[calc(1.5rem+0.35em)] font-mono text-[10px] uppercase tracking-[0.35em] text-zinc-950 transition-opacity duration-300 hover:opacity-60 sm:text-[11px]"
-          >
-            {ENTER[lang === 'fr' ? 'fr' : 'en']}
-          </button>
-        )}
-      </div>
     </div>
   );
 };
