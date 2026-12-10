@@ -12,8 +12,7 @@ const TEXT = {
     back: 'Retour au Labo',
     eyebrow: 'Labo · Œuvre générative',
     subtitle: 'Infinite Universe',
-    hintMouse: 'Survol lent : tirer les fils · Survol vif : les repousser · Clic : laisser une trace',
-    hintTouch: 'Glissez pour tourner · Pincez pour zoomer · Touchez pour laisser une trace',
+    hintMouse: 'Glisser : tourner · Molette : zoomer',
     starMouse: 'Cliquez sur une étoile pour voir sa trace',
     starTouch: 'Touchez une étoile pour voir sa trace',
     hurry: 'Voyage vers le centre · Touchez pour accélérer',
@@ -40,8 +39,7 @@ const TEXT = {
     back: 'Back to Lab',
     eyebrow: 'Lab · Generative artwork',
     subtitle: 'Infinite Universe',
-    hintMouse: 'Slow hover: pull the threads · Quick hover: push them · Click: leave a trace',
-    hintTouch: 'Drag to orbit · Pinch to zoom · Tap to leave a trace',
+    hintMouse: 'Drag: orbit · Scroll: zoom',
     starMouse: 'Click a star to see its trace',
     starTouch: 'Tap a star to see its trace',
     hurry: 'Journey to the centre · Tap to speed up',
@@ -223,8 +221,8 @@ export const KarmaOverlay: React.FC<{
         </div>
       </div>
 
-      {/* Invitation permanente à visiter les étoiles (dès qu'il y en a) */}
-      {stars > 0 && (
+      {/* Invitation à visiter les étoiles : après la première trace, pour ne pas brouiller la première étape */}
+      {stars > 0 && touched && (
         <p
           className={`pointer-events-none absolute bottom-12 right-5 z-20 inline-flex items-center gap-2 max-sm:bottom-44 max-sm:left-5 max-sm:right-auto ${MONO} text-[9px] text-[#B8D0FF]/80 sm:bottom-14 sm:right-8 sm:text-[10px]`}
         >
@@ -233,14 +231,12 @@ export const KarmaOverlay: React.FC<{
         </p>
       )}
 
-      {/* Indication d'usage : s'efface après le premier geste */}
-      <p
-        className={`pointer-events-none absolute bottom-6 right-5 z-20 max-w-[calc(100vw-2.5rem)] max-sm:bottom-36 max-sm:left-5 max-sm:right-auto sm:max-w-[62vw] sm:text-right ${MONO} text-[9px] text-[#DCE6FF]/45 transition-opacity duration-[1500ms] sm:bottom-8 sm:right-8 sm:text-[10px] ${
-          touched ? 'opacity-0' : 'opacity-100'
-        }`}
-      >
-        {coarse ? t.hintTouch : t.hintMouse}
-      </p>
+      {/* Comment naviguer (ordinateur) : discret, en bas à droite */}
+      {!coarse && (
+        <p className={`pointer-events-none absolute bottom-8 right-8 z-20 text-right ${MONO} text-[10px] text-[#DCE6FF]/40 max-lg:hidden`}>
+          {t.hintMouse}
+        </p>
+      )}
 
       </div>
     </>

@@ -18,6 +18,7 @@ import { SMOKE_DURATION, SmokeText } from './SmokeText';
 import { KarmaOverlay } from './KarmaOverlay';
 import { PoeticText } from './PoeticText';
 import { SharePrompt } from './SharePrompt';
+import { JourneyGuide } from './JourneyGuide';
 import { readMemory } from './universeStore';
 import { CoreHalo, Galaxy, GALAXY_RADIUS, Starfield } from './Galaxy';
 import { CameraCycle, CameraDirector, FocusCamera, introStartPosition } from './CameraDirector';
@@ -61,11 +62,9 @@ const Driver: React.FC<{
   const { camera, gl } = useThree();
   const last = useRef<KarmaState>(engine.state);
   const touched = useRef(false);
-  const landedAt = useRef(Infinity);
 
   useFrame((_, delta) => {
     const cam = camera as THREE.PerspectiveCamera;
-    if (engine.acceptGestures && landedAt.current === Infinity) landedAt.current = performance.now() / 1000;
     engine.uniforms.uCamDist.value = cam.position.length();
     engine.uniforms.uPixelRatio.value = gl.getPixelRatio();
     // Musique : analyse du son, transmise au moteur avant sa mise à jour
@@ -79,8 +78,8 @@ const Driver: React.FC<{
       last.current = engine.state;
       onState(engine.state);
     }
-    // Premier vrai geste (après l'atterrissage) : l'indication d'usage peut s'effacer
-    if (!touched.current && engine.acceptGestures && engine.interaction.lastGesture > landedAt.current) {
+    // Première trace laissée (un vrai clic, pas un simple survol) : l'étape suivante peut s'ouvrir
+    if (!touched.current && engine.traces > 0) {
       touched.current = true;
       onFirstGesture();
     }
@@ -502,7 +501,14 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
         </div>
       )}
 
-      {/* Trace écrite : une par visiteur, proposée après un premier geste (quand ses ramifications poussent) */}
+      {/* Le parcours, dans l'ordre : 1. cliquer pour laisser une trace, 2. écrire, 3. partager */}
+      <JourneyGuide
+        lang={lang}
+        visible={landed && universe.mode !== 'loading' && !smoke && !reading && !focus}
+        step={universe.wordLeft ? 3 : touched ? 2 : 1}
+        coarse={coarse}
+      />
+      {/* Trace écrite : une par visiteur, proposée seulement après une première trace (un vrai clic) */}
       <WordPrompt
         lang={lang}
         visible={landed && touched && universe.mode !== 'loading' && !universe.wordLeft && !smoke && !reading && !focus}

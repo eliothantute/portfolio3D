@@ -48,15 +48,6 @@ export class KarmaEngine {
   private brushTimer = 0;
   private nextPulse = 0;
   private nextFlareAt = 4;
-  private nextHoverFlare = 0;
-  private dragActive = false;
-  private dragStill = 0;
-  /** Secondes pendant lesquelles un clic récent a la priorité sur l'étirement au survol */
-  private traceCalm = 0;
-  private readonly dragVel = new THREE.Vector3();
-  private readonly dragTarget = new THREE.Vector3();
-  private readonly dwell = new THREE.Vector3();
-  private readonly lastHover = new THREE.Vector3();
   private nextHeartbeat = 2.5;
   /** Nombre de traces dans le mycélium : le cœur s'efface à mesure */
   networkTraces = 0;
@@ -67,6 +58,8 @@ export class KarmaEngine {
   onGesture: ((position: THREE.Vector3, strength: number) => void) | null = null;
   /** Faux pendant le voyage d'arrivée : un clic accélère le voyage au lieu de laisser une trace */
   acceptGestures = false;
+  /** Traces laissées pendant cette visite (clics, toucher, clavier) */
+  traces = 0;
   private readonly tmp = new THREE.Vector3();
   private readonly tmp2 = new THREE.Vector3();
 
@@ -90,11 +83,6 @@ export class KarmaEngine {
     uFlareDur: { value: new Array<number>(MAX_FLARES).fill(1) },
     /** Direction dans laquelle chaque éruption projette les filaments */
     uFlareDir: { value: Array.from({ length: MAX_FLARES }, () => new THREE.Vector3(0, 1, 0)) },
-    /** Cheveux tirés : point où la souris a « attrapé » les filaments, et étirement actuel */
-    uDragAnchor: { value: new THREE.Vector3(0, 0, 1e4) },
-    uDrag: { value: new THREE.Vector3() },
-    /** Part des fils attrapés (0..1) : quelques-uns au passage, de plus en plus si l'on s'attarde */
-    uGrab: { value: 0.12 },
     uPointer: { value: this.interaction.world },
     uAttract: { value: 0 },
     uRepel: { value: 0 },
@@ -208,74 +196,10 @@ export class KarmaEngine {
 
     for (const gesture of io.update(delta, camera)) {
       if (!this.acceptGestures) continue;
+      this.traces++;
       this.addRipple(gesture.position, gesture.strength);
-      // La trace avant tout : le clic lâche les fils tenus et suspend un moment l'étirement
-      this.dragActive = false;
-      this.traceCalm = 3;
       this.onGesture?.(gesture.position, gesture.strength);
       this.pulse();
-    }
-
-    // Au survol, la souris attrape les ramifications qu'elle touche et les étire loin dans le sens du
-    // geste, comme des cheveux qu'on tire. Quand elle s'arrête ou s'en va, elles reviennent comme un
-    // élastique (ressort amorti : elles dépassent un peu, oscillent, puis se calment).
-    {
-      const drag = u.uDrag.value;
-      const anchor = u.uDragAnchor.value;
-      this.traceCalm = Math.max(0, this.traceCalm - delta);
-      const hovering = this.acceptGestures && io.isActive && !io.blockClicks && this.traceCalm === 0 && io.flat.length() < this.networkRadius + 3;
-      const grab = u.uGrab;
-      if (hovering && io.speed > 0.02) {
-        this.dragStill = 0;
-        // On n'attrape de nouveaux filaments que lorsque les précédents sont presque revenus
-        if (!this.dragActive && drag.length() < 0.35) {
-          anchor.copy(io.flat);
-          this.dwell.copy(io.flat);
-          this.dragActive = true;
-          // Au passage : seulement quelques fils
-          grab.value = 0.12;
-        }
-      } else this.dragStill += delta;
-      if (!hovering || this.dragStill > 2.5) this.dragActive = false;
-
-      if (this.dragActive) {
-        // Plus la souris s'attarde dans la même zone, plus elle attire de fils
-        this.dwell.lerp(io.flat, 1 - Math.exp(-delta * 1.2));
-        if (io.flat.distanceTo(this.dwell) < 0.9) grab.value = Math.min(1, grab.value + delta * 0.28);
-        // Le geste est amplifié : un petit mouvement de souris tire les filaments très loin
-        // Ne pousse pas, ne tire pas : un geste lent tire les fils avec lui, un geste vif les lâche
-        // (et les repousse, voir hoverField) ; immobile, tout revient à l'équilibre
-        const slow = 1 - THREE.MathUtils.smoothstep(io.speed, 1.0, 2.4);
-        this.dragTarget.copy(io.flat).sub(anchor).multiplyScalar(9 * slow);
-        const MAX_STRETCH = 40;
-        if (this.dragTarget.length() > MAX_STRETCH) this.dragTarget.setLength(MAX_STRETCH);
-      } else this.dragTarget.set(0, 0, 0);
-      // Ressort vif quand on tire, rebond élastique quand on lâche
-      const stiffness = this.dragActive ? 40 : 18;
-      const damping = this.dragActive ? 9 : 3.5;
-      this.dragVel.addScaledVector(this.tmp.copy(this.dragTarget).sub(drag), stiffness * delta);
-      this.dragVel.multiplyScalar(Math.exp(-damping * delta));
-      drag.addScaledVector(this.dragVel, delta);
-    }
-
-    // Au survol, la souris fait jaillir des éruptions là où elle passe : chacune d'une violence et
-    // d'une direction différentes (en partie le sens du geste, en partie le hasard)
-    if (this.acceptGestures && io.isActive && !io.blockClicks && this.traceCalm === 0 && this.time > this.nextHoverFlare && io.speed > 0.06) {
-      const p = io.world;
-      if (p.length() < this.networkRadius + 2) {
-        const motion = this.tmp.copy(p).sub(this.lastHover);
-        this.lastHover.copy(p);
-        if (motion.lengthSq() > 0.002) {
-          const dir = this.tmp2
-            .randomDirection()
-            .addScaledVector(motion.normalize(), 0.5 + Math.random() * 0.8)
-            .addScaledVector(p.clone().normalize(), Math.random() * 0.7)
-            .normalize();
-          const violence = (0.35 + Math.pow(Math.random(), 1.8) * 1.4) * (0.8 + Math.min(io.speed, 3) * 0.2);
-          this.flare(p, violence, dir.clone());
-          this.nextHoverFlare = this.time + 0.5 + Math.random() * 0.9;
-        }
-      }
     }
 
     // Éruptions : de temps en temps, au hasard, une région du réseau s'emballe comme une éruption solaire
@@ -339,7 +263,8 @@ export class KarmaEngine {
     u.uBreath.value = 1 + 0.045 * Math.sin(t * 0.42) + 0.02 * Math.sin(t * 0.17 + 1.3) + this.audioBass * 0.025;
     u.uWaveAxis.value.set(Math.sin(t * 0.031), Math.cos(t * 0.023), Math.sin(t * 0.017 + 2)).normalize();
     u.uAttract.value = io.attract;
-    u.uRepel.value = io.repel;
+    // Pas de répulsion : la souris effleure la matière, elle ne la chasse pas
+    u.uRepel.value = 0;
     u.uGather.value = io.gather;
 
     const target = Math.min(1, wave + io.gather * 0.6 + io.repel * 0.25);

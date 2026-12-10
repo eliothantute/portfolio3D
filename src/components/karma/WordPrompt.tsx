@@ -56,10 +56,10 @@ export const WordPrompt: React.FC<{
   const [status, setStatus] = useState<'idle' | 'sending' | 'error' | 'exists' | 'badName'>('idle');
   const nameRef = useRef<HTMLInputElement>(null);
 
-  // L'invitation arrive quelques secondes après l'atterrissage : on laisse d'abord le visiteur découvrir
+  // L'invitation arrive quelques secondes après la première trace : le temps de la voir pousser
   useEffect(() => {
     if (!visible) return;
-    const id = window.setTimeout(() => setReady(true), 4000);
+    const id = window.setTimeout(() => setReady(true), 2500);
     return () => window.clearTimeout(id);
   }, [visible]);
 
