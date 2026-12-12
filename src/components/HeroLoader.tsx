@@ -1,8 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Language } from '../types';
+import { ClientOnly } from './ClientOnly';
+import { ErrorBoundary } from './ErrorBoundary';
+
+// Sablier 3D (Three.js) : chargé à part, pour que l'écran de chargement s'affiche tout de suite.
+// En attendant (ou sans WebGL), le cercle de progression reste affiché.
+const LoaderHourglass3D = lazy(() => import('./LoaderHourglass3D'));
 
 /**
- * Écran de chargement de l'accueil, avant le hero : fond blanc, cercle minimal futuriste noir.
+ * Écran de chargement de l'accueil, avant le hero : fond blanc, sablier 3D dans le style de l'arbre
+ * (ses bulles s'écoulent au rythme du chargement) ; le cercle minimal le remplace tant que la 3D n'est pas prête.
  *
  * Déroulé :
  * 1. le cercle se remplit progressivement jusqu'à ce que la page soit chargée (au moins MIN_DURATION) ;
@@ -47,6 +54,10 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
   onDone,
 }) => {
   const [progress, setProgress] = useState(0);
+  // La progression est aussi lue par le sablier 3D à chaque image (ref : pas de rendu React supplémentaire)
+  const progressRef = useRef(0);
+  progressRef.current = progress;
+  const [hourglassReady, setHourglassReady] = useState(false);
   const [phase, setPhase] = useState<Phase>('loading');
   const [stateIndex, setStateIndex] = useState(0);
   const callbacks = useRef({ onReveal, onDone });
@@ -155,7 +166,28 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
         className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-zinc-950"
         style={fadeCircle(phase)}
       >
-        <FuturisticCircle progress={progress} pct={pct} />
+        <div className="relative flex h-56 w-48 items-center justify-center sm:h-64 sm:w-56">
+          {/* Cercle : affiché pendant que le sablier 3D se charge, puis fondu enchaîné */}
+          <div className="absolute inset-0 flex items-center justify-center transition-opacity duration-700" style={{ opacity: hourglassReady ? 0 : 1 }}>
+            <FuturisticCircle progress={progress} pct={pct} />
+          </div>
+          <ClientOnly>
+            <ErrorBoundary fallback={null}>
+              <Suspense fallback={null}>
+                <div className="absolute inset-0 transition-opacity duration-700" style={{ opacity: hourglassReady ? 1 : 0 }}>
+                  <LoaderHourglass3D progressRef={progressRef} onReady={() => setHourglassReady(true)} />
+                </div>
+              </Suspense>
+            </ErrorBoundary>
+          </ClientOnly>
+        </div>
+        {/* Pourcentage sous le sablier (le cercle a le sien au centre) */}
+        <span
+          className="mt-1 h-4 pl-[0.25em] font-title text-xs font-bold tabular-nums tracking-label text-zinc-950 transition-opacity duration-700 sm:text-sm"
+          style={{ opacity: hourglassReady ? 1 : 0 }}
+        >
+          {String(pct).padStart(3, '0')}
+        </span>
         <p className="mt-5 h-4 pl-[0.3em] font-ui text-label lowercase tracking-label text-zinc-400 sm:text-label">
           {phase === 'loading' && (
             <span key={stateIndex} className="hero-loader-word inline-block">
