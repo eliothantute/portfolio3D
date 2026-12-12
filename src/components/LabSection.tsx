@@ -78,7 +78,7 @@ const LabCard: React.FC<{ card: Card; index: number; status: string }> = ({ card
       to={card.href}
       className="group flex min-w-0 flex-col outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 focus-visible:ring-offset-paper"
     >
-      <span className="relative block aspect-[16/10] w-full overflow-hidden rounded-[4px] bg-ink/10">
+      <span className="relative block aspect-[16/10] w-full overflow-hidden rounded-card bg-line">
         <img
           src={card.image}
           alt=""
@@ -87,14 +87,14 @@ const LabCard: React.FC<{ card: Card; index: number; status: string }> = ({ card
           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"
         />
       </span>
-      <span className="mt-4 flex items-center gap-2 truncate font-mono text-[9px] uppercase leading-relaxed tracking-[0.2em] text-ink/50 sm:text-[10px]">
+      <span className="mt-4 flex items-center gap-2 truncate font-ui text-label uppercase leading-relaxed tracking-label text-ink-muted sm:text-label">
         {/* Expérience en cours : le point vert du logo, sans pastille */}
         {card.live && (
           <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-emerald-500" role="img" aria-label={status} />
         )}
         {String(index + 1).padStart(2, '0')} · {card.meta.slice(0, 2).join(' · ')}
       </span>
-      <span className="mt-2 flex items-center justify-between gap-3 font-space-mono text-xl font-bold uppercase leading-none tracking-[-0.02em] text-ink sm:text-2xl">
+      <span className="mt-2 flex items-center justify-between gap-3 font-title text-xl font-bold uppercase leading-none tracking-title text-ink sm:text-2xl">
         <span className="min-w-0 truncate">{card.title}</span>
         <ArrowUpRight
           className="h-5 w-5 shrink-0 transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1"

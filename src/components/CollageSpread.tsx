@@ -33,7 +33,7 @@ export const CollageSpread: React.FC<{ lang: Language }> = ({ lang }) => (
           key={src}
           whileHover={{ y: -8 }}
           transition={{ type: 'spring', stiffness: 220, damping: 22 }}
-          className="group relative h-[58vh] min-h-[360px] max-h-[720px] w-[84vw] shrink-0 snap-center overflow-hidden bg-ink/10 sm:h-[68vh] sm:w-[65vw] lg:w-[48vw] xl:w-[44vw]"
+          className="group relative h-[58vh] min-h-[360px] max-h-[720px] w-[84vw] shrink-0 snap-center overflow-hidden bg-line sm:h-[68vh] sm:w-[65vw] lg:w-[48vw] xl:w-[44vw]"
         >
           <motion.img
             src={src}
@@ -51,7 +51,7 @@ export const CollageSpread: React.FC<{ lang: Language }> = ({ lang }) => (
       <motion.figure
         whileHover={{ y: -8 }}
         transition={{ type: 'spring', stiffness: 220, damping: 22 }}
-        className="group relative flex h-[58vh] min-h-[360px] max-h-[720px] w-[84vw] shrink-0 snap-center items-center justify-center overflow-hidden bg-ink/5 sm:h-[68vh] sm:w-[65vw] lg:w-[48vw] xl:w-[44vw]"
+        className="group relative flex h-[58vh] min-h-[360px] max-h-[720px] w-[84vw] shrink-0 snap-center items-center justify-center overflow-hidden bg-line sm:h-[68vh] sm:w-[65vw] lg:w-[48vw] xl:w-[44vw]"
       >
         <motion.img
           src={pixelAvatar}

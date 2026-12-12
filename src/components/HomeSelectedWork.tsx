@@ -78,7 +78,7 @@ export const HomeSelectedWork: React.FC<{
         <div className="sticky top-0 flex h-[100vh] items-center overflow-hidden supports-[height:100svh]:h-[100svh]">
           <motion.h2
             style={{ ...exit, containerType: 'inline-size' }}
-            className={`${DA_CONTAINER} font-favorit font-bold uppercase leading-[0.92] tracking-[-0.04em] text-ink`}
+            className={`${DA_CONTAINER} font-title font-bold uppercase leading-[0.92] tracking-title text-ink`}
           >
             {/* Taille calée sur la largeur : le mot le plus long remplit la ligne (12 lettres mono ≈ 100 % de large) */}
             {lines.map((line, i) => {
@@ -103,7 +103,7 @@ export const HomeSelectedWork: React.FC<{
       {/* Les cartes : 2 colonnes, plus grandes ; la page remonte au-dessus du titre sorti */}
       <div className={`${DA_CONTAINER} -mt-[30vh]`}>
         <ProjectCardGrid projects={selection} columns={2} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
-        <div className="mt-14 flex justify-end font-mono text-[10px] uppercase tracking-[0.3em] text-ink sm:text-xs">
+        <div className="mt-14 flex justify-end font-ui text-label uppercase tracking-label text-ink sm:text-xs">
           <Link to="/projets" className="underline decoration-1 underline-offset-4 transition-opacity hover:opacity-60">
             {fr ? 'Tous les projets' : 'All projects'} ↗
           </Link>

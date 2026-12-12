@@ -57,7 +57,7 @@ export const TechInspectorHUD: React.FC<TechInspectorHUDProps> = ({ lang }) => {
   const isHealthyFps = fps >= 55;
 
   return (
-    <aside aria-label={lang === 'fr' ? "Moniteur de performance technique" : "Technical performance monitor"} className="fixed bottom-6 right-6 z-50 select-none font-mono">
+    <aside aria-label={lang === 'fr' ? "Moniteur de performance technique" : "Technical performance monitor"} className="fixed bottom-6 right-6 z-50 select-none font-ui">
       <AnimatePresence>
         {isOpen ? (
           <motion.div
@@ -171,7 +171,7 @@ export const TechInspectorHUD: React.FC<TechInspectorHUDProps> = ({ lang }) => {
           <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${isHealthyFps ? 'bg-emerald-400' : 'bg-rose-500'}`} />
           <span className={`relative inline-flex h-2 w-2 rounded-full ${isHealthyFps ? 'bg-emerald-500' : 'bg-rose-500'}`} />
         </span>
-        <span className="font-mono text-[11px] font-bold tracking-wider">
+        <span className="font-ui text-[11px] font-bold tracking-wider">
           {fps} FPS
         </span>
         <span className="text-zinc-300 dark:text-zinc-600">|</span>

@@ -4,7 +4,7 @@ import { Language } from '../types';
 import { ScrambleText } from './ScrambleText';
 import { ClientOnly } from './ClientOnly';
 import { ErrorBoundary } from './ErrorBoundary';
-import { useLetterCuts } from './useLetterCuts';
+import { SliceText } from './SliceText';
 import { Link } from 'react-router';
 import { prefetchPath } from '../routes/pageLoaders';
 import { HeroLoader, loaderAlreadyShown } from './HeroLoader';
@@ -56,10 +56,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
   const load3D = useIdleReady();
   const [ready3D, setReady3D] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
-  const wordmarkRef = useRef<HTMLSpanElement>(null);
   const handleReady = useCallback(() => setReady3D(true), []);
-  // Survol du grand titre : entailles dans les lettres (le texte, lui, ne bouge pas)
-  const letterCuts = useLetterCuts(wordmarkRef);
   // Écran de chargement : joué une fois par visite. Le texte du hero n'apparaît (en sortant du flou)
   // qu'au moment où l'écran s'ouvre ; avant cela il est simplement présent, caché sous l'écran blanc.
   const [showLoader, setShowLoader] = useState(() => !loaderAlreadyShown());
@@ -73,11 +70,9 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
     <section
       ref={heroRef}
       id="top"
-      className="relative h-[100vh] w-full touch-pan-y overflow-hidden bg-zinc-950 text-white transition-colors duration-500 dark:bg-white dark:text-zinc-950 supports-[height:100svh]:h-[100svh]"
+      className="relative h-[100vh] w-full touch-pan-y overflow-hidden bg-paper text-ink transition-colors duration-500 supports-[height:100svh]:h-[100svh]"
       onMouseEnter={() => onHoverItem?.('ELIOT LAB // 3D')}
       onMouseLeave={onLeaveItem}
-      onPointerMoveCapture={(e) => letterCuts.onPointerMove(e.clientX, e.clientY)}
-      onPointerLeave={letterCuts.onPointerLeave}
     >
       {showLoader && (
         <HeroLoader lang={lang} onReveal={() => setRevealed(true)} onDone={() => setShowLoader(false)} />
@@ -135,7 +130,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
           <div className="relative z-10 flex items-end justify-between gap-4 px-1">
             <h1
               style={{ animationDelay: '0.2s' }}
-              className={`${heroIn}block font-space-mono text-xs font-normal uppercase tracking-[-0.01em] text-white/80 dark:text-zinc-800 sm:text-base`}
+              className={`${heroIn}block font-title text-xs font-normal uppercase tracking-title text-ink/80 sm:text-base`}
             >
               <span className="sr-only">{roleLabel}</span>
               <span aria-hidden="true">
@@ -146,7 +141,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
             <nav
               aria-label={lang === 'fr' ? 'Pages principales' : 'Main pages'}
               style={{ animationDelay: '0.5s' }}
-              className={`${heroIn}pointer-events-auto flex shrink-0 items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-white dark:text-zinc-950 sm:gap-4 sm:text-xs sm:tracking-[0.3em]`}
+              className={`${heroIn}pointer-events-auto flex shrink-0 items-center gap-3 font-ui text-label uppercase tracking-label text-ink sm:gap-4 sm:text-xs`}
             >
               {[
                 { to: '/projets', label: lang === 'fr' ? 'Projets' : 'Work' },
@@ -171,15 +166,11 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
           </div>
 
           <p
-            className={`${heroIn}-ml-1 mt-1 select-none whitespace-nowrap font-space-mono font-bold uppercase leading-none text-white dark:text-zinc-950`}
+            className={`${heroIn}-ml-1 mt-1 select-none whitespace-nowrap font-title font-bold uppercase leading-none text-ink`}
             style={{ fontSize: '18.5cqw', letterSpacing: '-0.02em', animationDelay: '0.35s' }}
           >
-            <span
-              ref={wordmarkRef}
-              className="relative inline-block pointer-events-auto"
-            >
-              Eliot Lab
-            </span>
+            {/* Survol : les lettres se tranchent et s'écartent en clignotant, un réticule suit le curseur (voir SliceText) */}
+            <SliceText text="Eliot Lab" />
           </p>
         </div>
 

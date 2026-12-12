@@ -15,7 +15,7 @@ export const ExperimentPage: React.FC<{ id: string; lang: Language }> = ({ id, l
     <div className={DA_CONTAINER}>
       <Link
         to="/labo"
-        className={`inline-flex min-h-11 items-center gap-2 text-ink/60 transition-colors hover:text-ink ${DA_LABEL}`}
+        className={`inline-flex min-h-11 items-center gap-2 text-ink-muted transition-colors hover:text-ink ${DA_LABEL}`}
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {lang === 'fr' ? 'Retour au Labo' : 'Back to the Lab'}

@@ -156,7 +156,7 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
         style={fadeCircle(phase)}
       >
         <FuturisticCircle progress={progress} pct={pct} />
-        <p className="mt-5 h-4 pl-[0.3em] font-mono text-[9px] lowercase tracking-[0.3em] text-zinc-400 sm:text-[10px]">
+        <p className="mt-5 h-4 pl-[0.3em] font-ui text-label lowercase tracking-label text-zinc-400 sm:text-label">
           {phase === 'loading' && (
             <span key={stateIndex} className="hero-loader-word inline-block">
               {states[stateIndex]}
@@ -225,10 +225,10 @@ const FuturisticCircle: React.FC<{ progress: number; pct: number }> = ({ progres
 
       {/* Pourcentage et libellé centrés à l'intérieur du cercle */}
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="pl-[0.25em] font-space-mono text-xs font-bold tabular-nums tracking-[0.25em] text-zinc-950 sm:text-sm">
+        <span className="pl-[0.25em] font-title text-xs font-bold tabular-nums tracking-label text-zinc-950 sm:text-sm">
           {String(pct).padStart(3, '0')}
         </span>
-        <span className="mt-1 pl-[0.35em] font-mono text-[8px] uppercase tracking-[0.35em] text-zinc-950/45">
+        <span className="mt-1 pl-[0.35em] font-ui text-label uppercase tracking-label text-zinc-950/45">
           Loading
         </span>
       </div>

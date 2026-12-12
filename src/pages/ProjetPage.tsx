@@ -13,11 +13,11 @@ const SELECTION = projectsData.fr.filter((p) => contentFor(p.id) && !HIDDEN_FROM
 
 /** Bloc de texte de la double page : petit intitulé mono, puis texte courant en linéale fine. */
 const Block: React.FC<{ id: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
-  <section aria-labelledby={id} className="break-inside-avoid border-t border-ink/15 pb-5 pt-2.5">
-    <h2 id={id} className={`mb-2 font-normal text-ink/50 ${DA_LABEL} !text-[9px] sm:!text-[10px]`}>
+  <section aria-labelledby={id} className="break-inside-avoid border-t border-line pb-5 pt-2.5">
+    <h2 id={id} className={`mb-2 font-normal text-ink-muted ${DA_LABEL} !text-label sm:!text-label`}>
       {title}
     </h2>
-    <div className="font-lead text-[14px] font-light leading-[1.5] text-ink/85 lg:text-[13px] xl:text-[14px]">{children}</div>
+    <div className="font-ui text-body text-ink/80">{children}</div>
   </section>
 );
 
@@ -48,7 +48,7 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
           {/* Colonne gauche : l'ouverture de l'article */}
           <header className="flex min-h-0 flex-col lg:col-span-3 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
             <BackLink to="/projets">Tous les projets</BackLink>
-            <p className={`mt-6 text-ink/50 ${DA_LABEL} !text-[9px] sm:!text-[10px]`}>
+            <p className={`mt-6 text-ink-muted ${DA_LABEL} !text-label sm:!text-label`}>
               {SECTION_NUM.projets} · {KIND_LABELS[content.kind]} · {project.year}
             </p>
             <motion.h1
@@ -59,11 +59,11 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
             </motion.h1>
             <motion.p
               {...daReveal(0.08)}
-              className="mt-4 text-pretty font-lead text-[16px] font-light leading-[1.45] text-ink/80 lg:text-[15px] xl:text-[16px]"
+              className="mt-4 text-pretty font-ui text-body font-light leading-[1.45] text-ink/80 lg:text-body xl:text-body"
             >
               {project.subtitle}
             </motion.p>
-            <p className={`mt-4 text-ink/45 ${DA_LABEL} !text-[9px] sm:!text-[10px]`}>
+            <p className={`mt-4 text-ink-muted ${DA_LABEL}`}>
               {content.tags.map((t) => TAG_LABELS[t]).join(' · ')}
             </p>
 
@@ -113,7 +113,7 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
               <p>{cs.resultat}</p>
             </Block>
             <Block id="outils" title="Outils">
-              <p className={`text-ink/60 ${DA_LABEL} !text-[9px] !leading-relaxed sm:!text-[10px]`}>{project.stack.join(' · ')}</p>
+              <p className={`text-ink-muted ${DA_LABEL} !text-label !leading-relaxed sm:!text-label`}>{project.stack.join(' · ')}</p>
             </Block>
           </aside>
         </div>
@@ -135,8 +135,8 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
         )}
 
         {id === 'elora' && (
-          <section className="mt-16 border-t border-ink/15 pt-3" aria-labelledby="etude-complete">
-            <h2 id="etude-complete" className={`mb-6 font-normal text-ink/60 ${DA_LABEL}`}>
+          <section className="mt-16 border-t border-line pt-3" aria-labelledby="etude-complete">
+            <h2 id="etude-complete" className={`mb-6 font-normal text-ink-muted ${DA_LABEL}`}>
               Étude de cas complète
             </h2>
             <iframe

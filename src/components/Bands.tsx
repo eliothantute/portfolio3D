@@ -84,7 +84,7 @@ export const useBandSurface = (onEnter?: () => void, onLeave?: () => void) => {
   return {
     handlers,
     layer,
-    className: `group relative isolate flex flex-col gap-3 overflow-hidden rounded-md bg-ink/[0.05] px-5 py-8 text-left transition-colors duration-500 sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:px-10 sm:py-12 lg:px-14 lg:py-16 ${textClass}`,
+    className: `group relative isolate flex flex-col gap-3 overflow-hidden rounded-card bg-ink/[0.05] px-5 py-8 text-left transition-colors duration-500 sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:px-10 sm:py-12 lg:px-14 lg:py-16 ${textClass}`,
   };
 };
 
@@ -101,7 +101,7 @@ export const BandSub: React.FC<{ children: React.ReactNode; className?: string }
   return (
     <motion.span
       variants={contentVariants(from, reduced, 40)}
-      className={`shrink-0 font-space-mono text-[11px] uppercase tracking-[0.04em] opacity-70 sm:max-w-[15rem] sm:text-xs lg:text-sm ${className}`}
+      className={`shrink-0 font-title text-label uppercase tracking-[0.04em] opacity-70 sm:max-w-[15rem] sm:text-xs lg:text-sm ${className}`}
     >
       {children}
     </motion.span>

@@ -3,7 +3,33 @@ import { useScroll, useTransform } from 'framer-motion';
 import { Language } from '../types';
 import { DA_CONTAINER } from './da';
 import { Reveal } from './ScrollReveal';
-import { ContactForm } from './Contact';
+import { ContactForm, EMAIL, GITHUB, PHONE, PHONE_TEL } from './Contact';
+import { useHoverColor } from './ColorRow';
+
+/**
+ * Une coordonnée écrite en clair et cliquable (e-mail, téléphone, GitHub). Au survol, le bloc se remplit
+ * d'une couleur de l'arbre avec le petit son « jeu vidéo » (même effet que le menu).
+ */
+const ContactLine: React.FC<{ label: string; value: string; href: string; external?: boolean }> = ({
+  label,
+  value,
+  href,
+  external,
+}) => {
+  const { handlers, textClass, layer } = useHoverColor();
+  return (
+    <a
+      href={href}
+      {...handlers}
+      {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
+      className={`relative isolate flex flex-col gap-2 border-line px-1 py-6 outline-none transition-colors duration-300 sm:border-l sm:px-6 sm:first:border-l-0 sm:first:pl-1 ${textClass}`}
+    >
+      {layer}
+      <span className="font-title text-label uppercase tracking-label opacity-60 sm:text-xs">{label}</span>
+      <span className="break-all font-title text-base font-bold tracking-title sm:text-lg lg:text-xl">{value}</span>
+    </a>
+  );
+};
 
 /**
  * Pied de page de l'accueil, posé comme une carte (coins arrondis, ombre) : il monte par-dessus les projets,
@@ -15,7 +41,9 @@ export const HomeContact: React.FC<{
   lang: Language;
   onHoverItem?: (text: string) => void;
   onLeaveItem?: () => void;
-}> = ({ lang, onHoverItem, onLeaveItem }) => {
+  /** `footer` : carte qui monte par-dessus les projets (accueil) ; `page` : bloc simple (page Contact). */
+  variant?: 'footer' | 'page';
+}> = ({ lang, onHoverItem, onLeaveItem, variant = 'footer' }) => {
   const fr = lang === 'fr';
   const ref = useRef<HTMLElement>(null);
   // 0 quand le haut de la section entre en bas de l'écran, 1 quand il atteint le tiers haut
@@ -29,12 +57,16 @@ export const HomeContact: React.FC<{
     <footer
       ref={ref}
       aria-label="Contact"
-      className="relative z-10 rounded-t-[20px] bg-paper pb-24 pt-14 shadow-[0_-30px_60px_-20px_rgba(0,0,0,0.25)] sm:rounded-t-[28px] sm:pb-32 sm:pt-20"
+      className={
+        variant === 'footer'
+          ? 'relative z-10 rounded-t-[20px] bg-paper pb-12 pt-14 shadow-[0_-30px_60px_-20px_rgba(0,0,0,0.25)] sm:rounded-t-[28px] sm:pb-16 sm:pt-20'
+          : 'relative pb-12 pt-24 sm:pb-16 sm:pt-32'
+      }
     >
       <div className={DA_CONTAINER}>
         <h2
           style={{ containerType: 'inline-size' }}
-          className="mb-12 font-space-mono font-bold uppercase leading-[0.95] tracking-[-0.03em] text-ink sm:mb-16"
+          className="mb-12 font-title font-bold uppercase leading-[0.95] tracking-title text-ink sm:mb-16"
         >
           {lines.map((line, i) => {
             const before = lines.slice(0, i).join('').length;
@@ -50,6 +82,13 @@ export const HomeContact: React.FC<{
           })}
         </h2>
         <ContactForm lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} heroType reveal colorHover heading={false} />
+
+        {/* Coordonnées en bas de page, écrites en clair */}
+        <address className="mt-20 grid border-t border-ink not-italic sm:mt-28 sm:grid-cols-3">
+          <ContactLine label="E-mail" value={EMAIL} href={`mailto:${EMAIL}`} />
+          <ContactLine label={fr ? 'Téléphone' : 'Phone'} value={PHONE} href={`tel:${PHONE_TEL}`} />
+          <ContactLine label="GitHub" value="github.com/eliothantute" href={GITHUB} external />
+        </address>
       </div>
     </footer>
   );

@@ -65,7 +65,7 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({ cursorText = '', isH
         }}
       >
         {cursorText && (
-          <span className="max-w-[68px] px-2 font-mono text-[8px] font-bold uppercase leading-tight tracking-[0.16em] text-white">
+          <span className="max-w-[68px] px-2 font-ui text-label font-bold uppercase leading-tight tracking-label text-white">
             {cursorText}
           </span>
         )}

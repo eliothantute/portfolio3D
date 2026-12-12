@@ -183,7 +183,7 @@ export const WordNodes: React.FC<{
         i === hovered ? null : (
           <Html key={w.id} position={w.position} zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>
             <span
-              className="block -translate-y-1/2 translate-x-5 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.3em]"
+              className="block -translate-y-1/2 translate-x-5 whitespace-nowrap font-ui text-[10px] uppercase tracking-[0.3em]"
               style={{ color: starTintCss(w.id), opacity: w.mine ? 1 : 0.85, textShadow: '0 0 6px rgba(3,4,10,1), 0 0 14px rgba(3,4,10,0.9)' }}
             >
               {w.name}

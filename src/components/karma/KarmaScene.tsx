@@ -484,7 +484,7 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
       {hoveredWord && hovered && (
         <div
           role="tooltip"
-          className="pointer-events-none fixed z-40 -translate-y-full font-mono text-[10px] uppercase tracking-[0.25em] text-[#FFFFFF]"
+          className="pointer-events-none fixed z-40 -translate-y-full font-ui text-[10px] uppercase tracking-[0.25em] text-[#FFFFFF]"
           style={{ left: hovered.x + 14, top: hovered.y - 10 }}
         >
           <span className="rounded-full border border-[#DCE6FF]/20 bg-[#03040A]/70 px-3 py-1.5 backdrop-blur">

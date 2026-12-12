@@ -94,13 +94,13 @@ export const DemoCard: React.FC<{
       to={demo.href}
       className="group flex h-full flex-col outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 focus-visible:ring-offset-paper"
     >
-      <span className="relative block aspect-[16/10] w-full overflow-hidden rounded-[4px] bg-ink/10">
+      <span className="relative block aspect-[16/10] w-full overflow-hidden rounded-card bg-line">
         <span className="block h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.035]">
           {/* Version légère (1280 px, ~1 Mo) : suffit pour une vignette ; la HD sert à la séquence plein écran de l'accueil */}
           <LoopVideo src={`/video/lab/${demo.id}-sm.mp4`} poster={`/video/lab/${demo.id}-sm-poster.jpg`} />
         </span>
       </span>
-      <span className="mt-4 flex items-center justify-between gap-3 font-space-mono text-xl font-bold uppercase leading-none tracking-[-0.02em] text-ink sm:text-2xl">
+      <span className="mt-4 flex items-center justify-between gap-3 font-title text-xl font-bold uppercase leading-none tracking-title text-ink sm:text-2xl">
         <span className="flex min-w-0 items-center gap-2 truncate">
           <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-emerald-500" role="img" aria-label={status} />
           {demo.title}
@@ -111,9 +111,9 @@ export const DemoCard: React.FC<{
         />
       </span>
       {/* Une seule ligne utile pour un client : à quoi ça sert, pas comment c'est fait */}
-      <span className="mt-3 text-sm leading-relaxed text-ink/75 sm:text-[15px]">{pitch}</span>
+      <span className="mt-3 text-sm leading-relaxed text-ink/80 sm:text-body">{pitch}</span>
       {/* Stack puis lien, chacun sur sa ligne : les trois cartes restent alignées quelle que soit la longueur de la stack */}
-      <span className="mt-auto flex flex-col gap-2 pt-4 font-mono text-[9px] uppercase tracking-[0.2em] text-ink/50 sm:text-[10px]">
+      <span className="mt-auto flex flex-col gap-2 pt-4 font-ui text-label uppercase tracking-label text-ink-muted sm:text-label">
         <span>{demo.stack.join(' · ')}</span>
         <span className="text-ink underline decoration-1 underline-offset-4">{cta} ↗</span>
       </span>

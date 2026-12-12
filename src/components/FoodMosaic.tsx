@@ -59,7 +59,7 @@ export const FoodMosaic: React.FC<{ images: FoodImage[]; label: string }> = ({ i
       className="grid auto-rows-[140px] grid-flow-dense grid-cols-2 gap-2 sm:auto-rows-[190px] sm:grid-cols-4"
     >
       {TILES.map((span, tile) => (
-        <div key={tile} className={`relative overflow-hidden rounded-[4px] bg-ink/10 ${span}`}>
+        <div key={tile} className={`relative overflow-hidden rounded-card bg-line ${span}`}>
           {images.map((img, i) => (
             <img
               key={img.src}

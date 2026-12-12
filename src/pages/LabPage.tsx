@@ -41,7 +41,7 @@ export const LabPage: React.FC<{ lang: Language }> = ({ lang }) => {
       {/* Retour discret au Labo (même bouton que sur la page Whispers) */}
       <Link
         to="/labo"
-        className="fixed left-5 top-20 z-30 inline-flex min-h-10 items-center gap-2 rounded-full bg-white/75 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-800 shadow-xs backdrop-blur transition-colors hover:bg-white sm:top-24"
+        className="fixed left-5 top-20 z-30 inline-flex min-h-10 items-center gap-2 rounded-full bg-white/75 px-3.5 py-1.5 font-ui text-label uppercase tracking-label text-zinc-800 shadow-xs backdrop-blur transition-colors hover:bg-white sm:top-24"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         {t.back}

@@ -246,14 +246,14 @@ export const FlockScene: React.FC<{
       {/* Retour discret au Labo */}
       <Link
         to="/labo"
-        className="fixed left-5 top-20 z-30 inline-flex min-h-10 items-center gap-2 rounded-full bg-white/75 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-800 shadow-xs backdrop-blur transition-colors hover:bg-white sm:top-24"
+        className="fixed left-5 top-20 z-30 inline-flex min-h-10 items-center gap-2 rounded-full bg-white/75 px-3.5 py-1.5 font-ui text-[10px] uppercase tracking-[0.2em] text-zinc-800 shadow-xs backdrop-blur transition-colors hover:bg-white sm:top-24"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         {t.back}
       </Link>
 
       {/* Crédits obligatoires des licences CC BY 4.0 des modèles 3D */}
-      <p className="pointer-events-auto fixed bottom-3 right-4 z-30 max-w-[60vw] text-right max-sm:bottom-auto max-sm:left-5 max-sm:right-auto max-sm:top-36 max-sm:max-w-[80vw] max-sm:text-left font-mono text-[8px] uppercase leading-relaxed tracking-[0.15em] text-zinc-500 sm:text-[9px]">
+      <p className="pointer-events-auto fixed bottom-3 right-4 z-30 max-w-[60vw] text-right max-sm:bottom-auto max-sm:left-5 max-sm:right-auto max-sm:top-36 max-sm:max-w-[80vw] max-sm:text-left font-ui text-[8px] uppercase leading-relaxed tracking-[0.15em] text-zinc-500 sm:text-[9px]">
         {t.credits[0]}{' '}
         <a href="https://sketchfab.com/3d-models/thinker-rodin-4k-tris-921384c784ed4b569c61c896c4b8fbbe" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
           Silas Merlin

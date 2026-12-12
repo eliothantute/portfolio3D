@@ -132,7 +132,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
                 aria-pressed={active}
                 onClick={() => setTagFilter(f.value)}
                 className={`group inline-flex min-h-11 items-center px-2 transition-colors first:pl-0 ${
-                  active ? 'text-ink' : 'text-ink/40 hover:text-ink'
+                  active ? 'text-ink' : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 <span className={`underline-offset-[6px] ${active ? 'underline decoration-1' : 'group-hover:underline group-hover:decoration-1'}`}>
@@ -156,7 +156,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
       {archived.length > 0 && (
         <details className="group/archives mt-16 sm:mt-20">
           <summary
-            className={`mb-6 flex min-h-11 cursor-pointer list-none items-center justify-between border-t border-ink pt-3 text-ink/60 transition-colors hover:text-ink [&::-webkit-details-marker]:hidden ${DA_LABEL}`}
+            className={`mb-6 flex min-h-11 cursor-pointer list-none items-center justify-between border-t border-ink pt-3 text-ink-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden ${DA_LABEL}`}
           >
             <span>
               {fr ? 'Archives' : 'Archive'} · {archived.length} {fr ? 'projets' : 'projects'}

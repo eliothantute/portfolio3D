@@ -1,7 +1,7 @@
 import { Project, StackCategory, ProfilePillar } from '../types';
 import pingParisImg from '../assets/images/regenerated_image_1782446553640.jpg';
 import pingParisHoverImg from '../assets/images/ping-paris-hover.jpg';
-import atelierBergerBlueImg from '../assets/images/image_069-1-1.jpg';
+import atelierBergerImg from '../assets/images/atelierberger-chaumet.jpg'; // mur d'épis d'or (Chaumet Vendôme), photo de la carte interactive
 import atelierBergerHoverImg from '../assets/images/atelierberger-map-card.jpg'; // capture du globe du site (version allégée)
 import eloraImg from '../assets/images/elora-header-crop.jpg'; // sans la bande blanche du bas de l'original
 import eloraHoverImg from '../assets/images/elora-services.jpg'; // photo de la page Services du site Elora
@@ -41,7 +41,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'Prototype fonctionnel déployé',
       liveUrl: 'https://globemap3-dberger.vercel.app/tactical-globe.html',
       githubUrl: 'https://github.com/eliothantute/Atelier-Berger-Carte-Interactive-',
-      image: atelierBergerBlueImg,
+      image: atelierBergerImg,
       hoverImage: atelierBergerHoverImg,
       featured: true,
       isThreeD: true,
@@ -318,7 +318,7 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       status: 'Deployed Functional Prototype',
       liveUrl: 'https://globemap3-dberger.vercel.app/tactical-globe.html',
       githubUrl: 'https://github.com/eliothantute/Atelier-Berger-Carte-Interactive-',
-      image: atelierBergerBlueImg,
+      image: atelierBergerImg,
       hoverImage: atelierBergerHoverImg,
       featured: true,
       isThreeD: true,

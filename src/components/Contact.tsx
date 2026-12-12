@@ -13,9 +13,9 @@ interface ContactPanelProps {
 }
 
 
-// Champs « encadrés » : trait fin, angles droits, texte en capitales mono
+// Champs « encadrés » : trait fin, angles droits, texte en capitales mono (JetBrains Mono, comme le bouton et les libellés)
 const FIELD =
-  'w-full rounded-none border border-ink/30 bg-transparent px-4 py-4 font-space-mono text-sm uppercase text-ink placeholder:text-ink/40 transition-colors hover:border-ink/60 focus:border-ink focus:outline-none sm:px-5 sm:py-5 sm:text-base';
+  'w-full rounded-none border border-ink/30 bg-transparent px-4 py-4 font-ui text-sm uppercase text-ink placeholder:text-ink-muted transition-colors hover:border-ink/60 focus:border-ink focus:outline-none sm:px-5 sm:py-5 sm:text-base';
 
 const TEXT = {
   fr: {
@@ -52,7 +52,11 @@ const TEXT = {
   },
 } as const;
 
-const EMAIL = 'Eliot.Hantute@gmail.com';
+/** Coordonnées, partagées par le formulaire, le pied de page et la page Contact. */
+export const EMAIL = 'Eliot.Hantute@gmail.com';
+export const PHONE = '+33 7 75 03 68 75';
+export const PHONE_TEL = '+33775036875';
+export const GITHUB = 'https://github.com/eliothantute';
 
 /**
  * Apparition d'un champ quand il arrive à l'écran : fondu, légère montée, flou qui se dissipe,
@@ -114,7 +118,7 @@ export const ContactForm: React.FC<{
 }> = ({ lang, onHoverItem, onLeaveItem, heroType = false, reveal = false, colorHover = false, heading = true }) => {
   const t = TEXT[lang === 'fr' ? 'fr' : 'en'];
   const [sent, setSent] = useState(false);
-  const label = heroType ? 'font-space-mono text-xs uppercase tracking-[0.2em] sm:text-sm' : DA_LABEL;
+  const label = heroType ? 'font-title text-xs uppercase tracking-label sm:text-sm' : DA_LABEL;
 
   // « mailto: » + encodeURIComponent permet de pré-remplir l'objet et le corps du message.
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -133,7 +137,7 @@ export const ContactForm: React.FC<{
     <form onSubmit={handleSubmit} className="flex flex-col gap-4 sm:gap-5">
       {heading && (
         <Appear reveal={reveal} index={0}>
-          <p className={`border-t border-ink pt-4 text-ink/60 ${label}`}>{t.writeUs}</p>
+          <p className={`border-t border-ink pt-4 text-ink-muted ${label}`}>{t.writeUs}</p>
         </Appear>
       )}
       <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
@@ -173,24 +177,25 @@ export const ContactForm: React.FC<{
       <Appear reveal={reveal} index={6}>
         {heroType ? (
           // Pied de page : barre encadrée que le noir remplit de gauche à droite au survol (ou au focus clavier).
-          // Le texte, blanc en mode « différence », s'inverse lettre à lettre au passage du remplissage.
+          // Deux couches de texte : noire au repos ; claire, portée par le remplissage, qui se dévoile avec lui
+          // (découpe clip-path, pas d'étirement : le texte n'est jamais déformé).
           <button
             type="submit"
             onMouseEnter={() => onHoverItem?.(t.send.toUpperCase())}
             onMouseLeave={onLeaveItem}
-            className={`group relative isolate w-full overflow-hidden border border-ink py-5 outline-none active:opacity-80 ${label}`}
+            className={`group relative w-full overflow-hidden border border-ink py-5 text-ink outline-none active:opacity-80 ${label}`}
           >
+            <span className="inline-flex items-center gap-3">
+              {t.send}
+              <span aria-hidden="true">→</span>
+            </span>
             <span
               aria-hidden="true"
-              className="absolute inset-0 -z-10 origin-left scale-x-0 bg-ink transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100"
-            />
-            <span className="inline-flex items-center gap-3 text-white mix-blend-difference">
-              {t.send}
-              <span
-                aria-hidden="true"
-                className="inline-block transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:translate-x-2 group-focus-visible:translate-x-2"
-              >
-                →
+              className="absolute inset-0 flex items-center justify-center bg-ink text-paper transition-[clip-path] duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] [clip-path:inset(0_100%_0_0)] group-hover:[clip-path:inset(0_0_0_0)] group-focus-visible:[clip-path:inset(0_0_0_0)]"
+            >
+              <span className="inline-flex items-center gap-3">
+                {t.send}
+                <span className="inline-block translate-x-0 transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:translate-x-2">→</span>
               </span>
             </span>
           </button>
@@ -206,7 +211,7 @@ export const ContactForm: React.FC<{
         )}
       </Appear>
       {sent && (
-        <p role="status" className={`text-ink/60 ${label}`}>
+        <p role="status" className={`text-ink-muted ${label}`}>
           {t.sent}
         </p>
       )}
@@ -228,8 +233,8 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({
   const [copiedPhone, setCopiedPhone] = useState(false);
 
   const email = EMAIL;
-  const phone = '+33 7 75 03 68 75';
-  const phoneTel = '+33775036875';
+  const phone = PHONE;
+  const phoneTel = PHONE_TEL;
 
   const handleCopyEmail = (e: React.MouseEvent) => {
     e.preventDefault();

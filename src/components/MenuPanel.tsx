@@ -19,7 +19,7 @@ const HoverColor: React.FC<{ children: (p: HoverProps) => React.ReactNode }> = (
 };
 
 const ROW_HEAD =
-  'flex w-full items-baseline gap-4 px-3 py-5 text-left font-space-mono text-[clamp(2rem,6vw,4.5rem)] font-bold uppercase leading-[0.95] tracking-[-0.02em] sm:gap-8 sm:py-6';
+  'flex w-full items-baseline gap-4 px-3 py-5 text-left font-title text-[clamp(2rem,6vw,4.5rem)] font-bold uppercase leading-[0.95] tracking-title sm:gap-8 sm:py-6';
 
 /**
  * Menu plein écran en accordéon. Chaque rubrique (Offres, Projets, Labo) s'ouvre sur ses sous-pages ;
@@ -76,7 +76,7 @@ export const MenuPanel: React.FC<{ open: boolean; onClose: () => void; sections:
           className="fixed inset-0 z-40 overflow-y-auto bg-paper pb-16 pt-24 text-ink outline-none sm:pt-28"
         >
           <nav className={DA_CONTAINER} aria-label={fr ? 'Pages du site' : 'Site pages'}>
-            <ul className="border-b border-ink/15">
+            <ul className="border-b border-line">
               {sections.map((s, i) => {
                 const isOpen = expanded === s.id;
                 const isCurrent = current?.id === s.id;
@@ -86,7 +86,7 @@ export const MenuPanel: React.FC<{ open: boolean; onClose: () => void; sections:
                     initial={{ opacity: 0, y: 24 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.6, delay: 0.25 + i * 0.06, ease: DA_EASE }}
-                    className="border-t border-ink/15"
+                    className="border-t border-line"
                   >
                     {s.children ? (
                       <HoverColor>
@@ -149,7 +149,7 @@ export const MenuPanel: React.FC<{ open: boolean; onClose: () => void; sections:
                         >
                           <ul className="grid gap-x-8 pb-8 sm:grid-cols-2 sm:pl-[calc(2rem+3ch)] lg:grid-cols-3">
                             {/* Premier lien : la page de la rubrique */}
-                            <li className="border-t border-ink/15 sm:col-span-full">
+                            <li className="border-t border-line sm:col-span-full">
                               <HoverColor>
                                 {(h) => (
                                   <Link
@@ -171,7 +171,7 @@ export const MenuPanel: React.FC<{ open: boolean; onClose: () => void; sections:
                               </HoverColor>
                             </li>
                             {s.children.map((c) => (
-                              <li key={c.to} className="border-t border-ink/15">
+                              <li key={c.to} className="border-t border-line">
                                 <HoverColor>
                                   {(h) => (
                                     <Link

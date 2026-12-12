@@ -25,13 +25,49 @@
   --paper: #03040a;
   --ink: #ffffff;
 }
-/* Karma occupe tout l'écran : la barre de navigation du site est masquée (l'œuvre garde son bouton retour) */
-:root.karma-night [data-site-nav] {
-  display: none;
-}
 @theme inline {
   --color-paper: var(--paper);
   --color-ink: var(--ink);
+
+  /* ===== Jetons de design : la référence unique du site =====
+     Tailwind transforme chaque variable en classe (ex. --text-label → text-label, --radius-card → rounded-card).
+     Règle : dans les composants, on utilise ces noms, jamais une valeur en dur (#hex, text-[11px], tracking-[0.3em]…).
+     Changer une valeur ici la change partout. */
+
+  /* Couleurs : encre, papier (ci-dessus), deux nuances d'encre, et une seule couleur d'accent */
+  --color-ink-muted: color-mix(in oklab, var(--ink) 60%, transparent); /* texte secondaire : text-ink-muted */
+  --color-line: color-mix(in oklab, var(--ink) 15%, transparent); /* filets et bordures : border-line */
+  --color-accent: #10b981; /* le vert « vivant » (point, progression) : bg-accent, text-accent */
+
+  /* Typos : trois rôles */
+  --font-title: 'Space Mono', 'Space Mono Fallback', ui-monospace, monospace; /* titres : font-title */
+  --font-ui: 'JetBrains Mono', ui-monospace, monospace; /* texte et interface : font-ui */
+  --font-accent: 'Newsreader', Georgia, 'Times New Roman', serif; /* accroches, en italique : font-accent italic */
+
+  /* Échelle de tailles (6 marches ; le display des grands titres reste en cqw, calé sur la largeur) */
+  --text-label: 0.6875rem; /* 11 px : libellés en capitales */
+  --text-label--line-height: 1.4;
+  --text-body: 0.9375rem; /* 15 px : texte courant */
+  --text-body--line-height: 1.6;
+  --text-large: 1.125rem; /* 18 px : texte mis en avant */
+  --text-large--line-height: 1.5;
+  --text-subtitle: 1.75rem; /* 28 px : sous-titres */
+  --text-subtitle--line-height: 1.15;
+  --text-title: 3.5rem; /* 56 px : titres de section */
+  --text-title--line-height: 0.95;
+
+  /* Interlettrage : deux valeurs */
+  --tracking-label: 0.25em; /* libellés en capitales espacées */
+  --tracking-title: -0.02em; /* titres serrés, comme ELIOT LAB */
+
+  /* Formes : images et cartes à 4 px ; boutons et pastilles en rounded-full (déjà fourni par Tailwind) */
+  --radius-card: 4px;
+
+  /* Rythme vertical entre deux sections : mt-section, py-section… */
+  --spacing-section: clamp(5rem, 10vw, 8rem);
+
+  /* Mouvement : la courbe du site (même valeur que DA_EASE dans components/da.tsx) */
+  --ease-da: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
@@ -46,28 +82,6 @@
   line-gap-override: 0%;
 }
 
-/* ABC Favorit Mono (Dinamo) : version d'essai installée sur l'ordinateur, appelée par local().
-   La licence d'essai n'autorise pas la mise en ligne : aucun fichier n'est publié avec le site.
-   Sans la police installée, le navigateur passe à Space Mono. Pour la mettre en ligne : licence web Dinamo,
-   puis remplacer local() par url('/fonts/…woff2'). */
-@font-face {
-  font-family: 'Favorit Mono';
-  src: local('ABC Favorit Mono Trial Regular'), local('ABCFavoritMonoTrial-Regular');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Favorit Mono';
-  src: local('ABC Favorit Mono Trial Medium'), local('ABCFavoritMonoTrial-Medium');
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Favorit Mono';
-  src: local('ABC Favorit Mono Trial Bold'), local('ABCFavoritMonoTrial-Bold');
-  font-weight: 700;
-  font-display: swap;
-}
 
 :root {
     --bg: #fafafa;
@@ -79,9 +93,6 @@
     --border-hover: rgba(0, 0, 0, 0.2);
     --accent: #000000;
     --accent-red: #f02b42;
-    --quora-border: rgba(0, 0, 0, 0.07);
-    --quora-card-bg: #ffffff;
-    --quora-dark-bg: #09090b;
     --ease-framer: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
@@ -94,8 +105,6 @@
     --border: rgba(255, 255, 255, 0.1);
     --border-hover: rgba(255, 255, 255, 0.25);
     --accent: #ffffff;
-    --quora-card-bg: #121215;
-    --quora-border: rgba(255, 255, 255, 0.08);
   }
 
   * {
@@ -133,324 +142,17 @@
   --font-head: 'Space Mono', 'Space Mono Fallback', ui-monospace, monospace;
 }
 
-.font-urbanist,
-.font-display {
+.font-urbanist {
   font-family: var(--font-main);
 }
 
 /* Headings echo the hero wordmark: bold Space Mono capitals. */
-:is(h1, h2, h3):is(.font-urbanist, .font-display) {
+:is(h1, h2, h3).font-urbanist {
   font-family: var(--font-head);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: -0.04em;
   line-height: 1;
-}
-
-.font-mono {
-  font-family: 'JetBrains Mono', monospace;
-}
-
-.font-space-mono {
-  font-family: 'Space Mono', 'Space Mono Fallback', monospace;
-}
-
-/* Descriptifs des expériences de l'accueil : serif italique (Newsreader), poétique mais lisible
-   (ses tailles optiques adaptent le dessin à la taille du texte) */
-.font-poetic {
-  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
-  font-style: italic;
-  font-optical-sizing: auto;
-}
-
-/* Titres des expériences de l'accueil : Favorit Mono, Space Mono à défaut */
-.font-favorit {
-  font-family: 'Favorit Mono', 'Space Mono', 'Space Mono Fallback', monospace;
-}
-
-/* Texte de présentation sous les grands titres : linéale fine, en contraste avec les titres mono */
-.font-lead {
-  font-family: 'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-
-.font-sans {
-  font-family: var(--font-main);
-}
-
-/* Quora Signature Bento Design System */
-.quora-card {
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 2rem;
-  box-shadow: 0 4px 24px -6px rgba(0, 0, 0, 0.04);
-  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-  position: relative;
-  overflow: hidden;
-}
-
-.quora-card:hover {
-  border-color: rgba(0, 0, 0, 0.25);
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.08);
-  transform: translateY(-2px);
-}
-
-.quora-dark-card {
-  background: #09090b;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 2rem;
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
-  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-  position: relative;
-  overflow: hidden;
-  color: #ffffff;
-}
-
-.quora-dark-card:hover {
-  border-color: rgba(255, 255, 255, 0.25);
-  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.7);
-  transform: translateY(-2px);
-}
-
-.quora-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.375rem 0.875rem;
-  border-radius: 9999px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-}
-
-.quora-orange-pill {
-  background: rgba(0, 0, 0, 0.05);
-  color: #09090b;
-  border: 1px solid rgba(0, 0, 0, 0.15);
-}
-
-.quora-btn-orange {
-  background: #09090b;
-  color: #ffffff;
-  border-radius: 9999px;
-  font-family: var(--font-main);
-  font-weight: 700;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
-}
-
-.quora-btn-orange:hover {
-  background: #27272a;
-  transform: scale(1.03);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-}
-
-/* Neiden Style Architecture Utilities */
-.neiden-tag {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  color: #71717a;
-}
-
-.neiden-border {
-  border-color: rgba(0, 0, 0, 0.08);
-}
-
-.neiden-border-b {
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-.neiden-border-t {
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-.neiden-card {
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.neiden-card:hover {
-  border-color: rgba(0, 0, 0, 0.18);
-  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.06);
-}
-
-/* Neiden Pill Buttons */
-.neiden-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.8rem 1.75rem;
-  border-radius: 9999px;
-  background: #000000;
-  color: #ffffff;
-  font-family: var(--font-main);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  border: 1px solid #000000;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  cursor: pointer;
-}
-
-.neiden-btn-primary:hover {
-  background: #1f1f23;
-  transform: translateY(-1.5px);
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.2);
-}
-
-.neiden-btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.8rem 1.75rem;
-  border-radius: 9999px;
-  background: #ffffff;
-  color: #000000;
-  font-family: var(--font-main);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  cursor: pointer;
-}
-
-.neiden-btn-secondary:hover {
-  border-color: #000000;
-  background: #fafafa;
-  transform: translateY(-1.5px);
-  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.05);
-}
-
-/* Backwards compatibility aliases */
-.sneaks-card {
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.sneaks-card:hover {
-  border-color: rgba(0, 0, 0, 0.18);
-  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.06);
-}
-
-.sneaks-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.8rem 1.75rem;
-  border-radius: 9999px;
-  background: #000000;
-  color: #ffffff;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  border: 1px solid #000000;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  cursor: pointer;
-}
-
-.sneaks-btn-primary:hover {
-  background: #1f1f23;
-  transform: translateY(-1.5px);
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.2);
-}
-
-.sneaks-btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.8rem 1.75rem;
-  border-radius: 9999px;
-  background: #ffffff;
-  color: #000000;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  cursor: pointer;
-}
-
-.sneaks-btn-secondary:hover {
-  border-color: #000000;
-  background: #fafafa;
-  transform: translateY(-1.5px);
-}
-
-/* Hero dot-grid texture (Mondragon-inspired) */
-.bg-dot-grid {
-  background-image: radial-gradient(rgba(0, 0, 0, 0.12) 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: radial-gradient(ellipse 80% 65% at 50% 0%, #000 50%, transparent 100%);
-}
-
-.dark .bg-dot-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
-}
-
-.contact-space {
-  isolation: isolate;
-  background-image: radial-gradient(ellipse at 70% 45%, rgba(37, 52, 94, 0.28), transparent 58%);
-}
-
-.contact-space__stars {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.contact-space__stars::before,
-.contact-space__stars::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  background-repeat: repeat;
-}
-
-.contact-space__stars::before {
-  opacity: 0.62;
-  background-image:
-    radial-gradient(1px 1px at 18px 26px, rgba(255, 255, 255, 0.95) 98%, transparent),
-    radial-gradient(1px 1px at 74px 118px, rgba(190, 211, 255, 0.8) 98%, transparent),
-    radial-gradient(2px 2px at 142px 68px, rgba(255, 255, 255, 0.72) 98%, transparent);
-  background-size: 180px 200px, 240px 260px, 320px 340px;
-  animation: contact-stars-far 90s linear infinite;
-}
-
-.contact-space__stars::after {
-  opacity: 0.38;
-  background-image:
-    radial-gradient(2px 2px at 46px 52px, rgba(255, 255, 255, 0.9) 98%, transparent),
-    radial-gradient(1px 1px at 174px 204px, rgba(173, 204, 255, 0.8) 98%, transparent);
-  background-size: 350px 300px, 420px 360px;
-  animation: contact-stars-near 64s linear infinite;
-}
-
-@keyframes contact-stars-far {
-  to { background-position: 180px 200px, -240px 260px, 320px -340px; }
-}
-
-@keyframes contact-stars-near {
-  to { background-position: -350px 300px, 420px -360px; }
 }
 
 /* Hero entrance in CSS so it starts at first paint, before JavaScript loads.
@@ -529,44 +231,6 @@
   }
 }
 
-.katana-trail {
-  fill: none;
-  stroke: rgba(245, 253, 255, 0.96);
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  filter: drop-shadow(0 0 3px rgba(183, 244, 255, 0.9)) drop-shadow(0 0 10px rgba(76, 222, 255, 0.45));
-  animation: katana-trail-draw 390ms cubic-bezier(0.2, 0.7, 0.25, 1) forwards;
-}
-
-@keyframes katana-trail-draw {
-  0% { opacity: 0; stroke-dashoffset: 1; }
-  12% { opacity: 1; }
-  56% { opacity: 1; stroke-dashoffset: 0; }
-  100% { opacity: 0; stroke-dashoffset: -0.15; }
-}
-
-
-/* Titres tranchés (KatanaText) : après le coup de sabre, les deux moitiés glissent le long de la coupe
-   et restent figées dans cette position (animation « forwards » = on garde l'état final). */
-.is-cut .katana-cut-piece {
-  animation: katana-cut-settle 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  animation-delay: calc(var(--katana-delay, 0ms) + 150ms);
-}
-
-@keyframes katana-cut-settle {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(var(--katana-x), var(--katana-y), 0); }
-}
-
-/* Traînée à la couleur du texte (encre), avec la même lueur que dans le hero */
-.katana-trail-ink {
-  stroke: currentColor;
-  stroke-width: 2;
-  opacity: 0;
-}
-
 /* ---------- Transitions de page (motion design) ----------
    Après chaque changement de page (classe `page-enter`, posée par App), pendant que le rideau se lève :
    1. les blocs de la page apparaissent l'un après l'autre : fondu, légère montée, flou qui se dissipe ;
@@ -617,17 +281,6 @@
   100% { transform: scale(1.24) translate3d(8.5%, -1.5%, 0) rotate(1.2deg); }
 }
 .thumb-travel { animation: thumb-travel 7.5s var(--thumb-ease) infinite alternate; }
-
-/* Rotation continue dynamique + légère pulsation (carré 124 % pour masquer les coins) */
-@keyframes thumb-spin {
-  0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
-  50% { transform: translate(-50%, -50%) rotate(180deg) scale(1.08); }
-  100% { transform: translate(-50%, -50%) rotate(360deg) scale(1); }
-}
-.thumb-spin {
-  transform: translate(-50%, -50%); /* centrage, gardé même sans animation */
-  animation: thumb-spin 14s linear infinite;
-}
 
 /* Flottement orbital en diagonale + inclinaison marquée */
 @keyframes thumb-float {
@@ -682,7 +335,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .thumb-travel, .thumb-spin, .thumb-float, .thumb-tilt,
+  .thumb-travel, .thumb-float, .thumb-tilt,
   .thumb-breathe, .thumb-reveal, .thumb-dolly, .thumb-levitate,
   .thumb-slide-drift {
     animation: none;

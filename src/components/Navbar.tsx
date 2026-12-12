@@ -27,6 +27,10 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  // Barre au-dessus d'une section qui n'est pas blanche (marquée data-nav-clear) : ni fond, ni cadre
+  const [overScene, setOverScene] = useState(false);
+  // Ton de cette section (attribut data-nav-tone) : texte blanc sur une scène sombre
+  const [sceneTone, setSceneTone] = useState<'light' | 'dark'>('light');
   const [scrollProgress, setScrollProgress] = useState(0);
   const sections = useMemo(() => buildMenu(lang, projects), [lang, projects]);
 
@@ -43,21 +47,34 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 40);
+      // Une section marquée data-nav-clear passe-t-elle sous la barre (64 px du haut) ?
+      const scene = Array.from(document.querySelectorAll<HTMLElement>('[data-nav-clear]')).find((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top < 64 && r.bottom > 0;
+      });
+      setOverScene(Boolean(scene));
+      setSceneTone(scene?.dataset.navTone === 'dark' ? 'dark' : 'light');
       const doc = document.documentElement;
       const scrollable = doc.scrollHeight - doc.clientHeight;
       setScrollProgress(scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0);
     };
     handleScroll();
+    // Les pages se chargent à la demande : on revérifie peu après le changement de page
+    const timers = [150, 600, 1500].map((ms) => window.setTimeout(handleScroll, ms));
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleScroll);
     return () => {
+      timers.forEach(window.clearTimeout);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleScroll);
     };
   }, [pathname]);
 
-  // Fond « papier » dès qu'on défile (lisibilité sur le contenu) ; transparent sur le haut de page et menu ouvert
-  const solid = scrolled && !menuOpen;
+  // Fond « papier » dès qu'on défile (lisibilité sur le contenu), sans bordure ; transparent sur le haut de page,
+  // menu ouvert, et au-dessus des sections qui ne sont pas blanches (expériences du Labo)
+  const solid = scrolled && !menuOpen && !overScene;
+  // Sans fond sur une scène sombre : texte blanc pour rester lisible
+  const inverted = overScene && sceneTone === 'dark' && !menuOpen;
   const hover = (text: string) => () => onHoverItem?.(text);
   const ITEM = `transition-opacity hover:opacity-60 ${DA_LABEL}`;
 
@@ -70,9 +87,9 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
 
       <header
         data-site-nav
-        className={`fixed inset-x-0 top-0 z-50 text-ink transition-colors duration-500 ${
-          solid ? 'border-b border-ink/10 bg-paper/85 backdrop-blur-md' : 'border-b border-transparent bg-transparent'
-        }`}
+        className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${
+          solid ? 'bg-paper/85 backdrop-blur-md' : 'bg-transparent'
+        } ${inverted ? 'text-white' : 'text-ink'}`}
       >
         <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:h-16 sm:px-6 lg:px-10">
           <Link
@@ -86,7 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
               prefetchPath('/');
             }}
             onMouseLeave={onLeaveItem}
-            className="flex shrink-0 items-center gap-2 font-space-mono text-sm font-bold uppercase tracking-[-0.02em] transition-opacity hover:opacity-70 sm:text-base"
+            className="flex shrink-0 items-center gap-2 font-title text-sm font-bold uppercase tracking-title transition-opacity hover:opacity-70 sm:text-base"
           >
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" aria-hidden="true" />
             Eliot Lab
@@ -101,7 +118,7 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
               onMouseEnter={hover('LANG')}
               onMouseLeave={onLeaveItem}
               aria-label={fr ? 'Switch to English' : 'Passer en français'}
-              className={ITEM}
+              className={`whitespace-nowrap ${ITEM}`}
             >
               <span className={fr ? '' : 'opacity-40'}>FR</span>
               <span className="opacity-40"> / </span>

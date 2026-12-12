@@ -178,7 +178,7 @@ const Scene: React.FC<{
           >
             {/* Filet éditorial : il se trace de gauche à droite au moment où le titre apparaît */}
             <motion.span aria-hidden="true" style={{ scaleX: rule }} className="block h-px w-24 origin-left bg-white/70 sm:w-40" />
-            <h2 className="flex items-center gap-4 font-favorit text-5xl font-bold uppercase leading-none tracking-[-0.03em] sm:text-7xl lg:text-8xl">
+            <h2 className="flex items-center gap-4 font-title text-5xl font-bold uppercase leading-none tracking-title sm:text-7xl lg:text-8xl">
               <Reveal text={demo.title} progress={progress} range={[at(k, TITLE_IN[0]), at(k, TITLE_IN[1])]} />
               <motion.span style={{ opacity: metaOpacity }} className="inline-flex">
                 <ArrowUpRight
@@ -192,7 +192,7 @@ const Scene: React.FC<{
               write
               progress={progress}
               range={[at(k, PITCH_IN[0]), at(k, PITCH_IN[1])]}
-              className="font-poetic max-w-3xl text-2xl font-light leading-[1.25] text-white sm:text-[30px] lg:text-[36px]"
+              className="font-accent italic max-w-3xl text-2xl font-light leading-[1.25] text-white sm:text-[30px] lg:text-[36px]"
             />
           </Link>
         </motion.div>
@@ -232,6 +232,8 @@ export const HomeExperiments: React.FC<{ lang: Language }> = ({ lang }) => {
     const scene = Math.min(N - 1, Math.floor(p * N));
     setAmbience('water', inside && SCENES[scene].id === 'aquarium' ? 1 : 0);
     setAmbience('space', inside && SCENES[scene].id === 'karma' ? 1 : 0);
+    // Ton de la scène pour la barre de navigation (texte blanc sur Karma, sombre ; texte encre ailleurs)
+    if (ref.current) ref.current.dataset.navTone = SCENES[scene].id === 'karma' ? 'dark' : 'light';
   });
   // En quittant l'accueil : on coupe les ambiances
   useEffect(
@@ -246,6 +248,8 @@ export const HomeExperiments: React.FC<{ lang: Language }> = ({ lang }) => {
     <section
       ref={ref}
       aria-label={t.label}
+      data-nav-clear // la barre de navigation reste transparente au-dessus des scènes (voir Navbar)
+      data-nav-tone="light"
       style={{ '--seq-h': N * SCENE_VH + 100 } as React.CSSProperties}
       className="relative h-[calc(var(--seq-h)*1vh)] supports-[height:100svh]:h-[calc(var(--seq-h)*1svh)]"
     >

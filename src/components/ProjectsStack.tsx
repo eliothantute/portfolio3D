@@ -43,7 +43,7 @@ const ProjectBand: React.FC<{
         {layer}
         <BandSub className="hidden sm:block">{metadata}</BandSub>
         <BandTitle text={project.title} className="flex-1" />
-        <div className="relative z-10 h-16 w-20 shrink-0 overflow-hidden rounded-[2px] bg-ink/10 sm:h-20 sm:w-28 lg:h-24 lg:w-36">
+        <div className="relative z-10 h-16 w-20 shrink-0 overflow-hidden rounded-[2px] bg-line sm:h-20 sm:w-28 lg:h-24 lg:w-36">
           <motion.div
             aria-hidden="true"
             animate={{ opacity: isHovered && project.hoverImage ? 0 : 1 }}

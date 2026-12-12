@@ -66,7 +66,7 @@ const TEXT = {
 
 /** Texte de présentation : la même Garamond que la citation d'ouverture */
 const SERIF = { fontFamily: "'Cormorant Garamond', Georgia, serif" } as const;
-const MONO = 'font-mono uppercase tracking-[0.3em]';
+const MONO = 'font-ui uppercase tracking-[0.3em]';
 
 export const KarmaOverlay: React.FC<{
   lang: Language;
@@ -120,7 +120,7 @@ export const KarmaOverlay: React.FC<{
       />
       <Link
         to="/labo"
-        className="fixed left-5 top-5 z-30 inline-flex min-h-10 items-center gap-2 rounded-full border border-[#DCE6FF]/15 bg-[#DCE6FF]/[0.06] px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#DCE6FF]/80 backdrop-blur transition-colors hover:bg-[#DCE6FF]/15 hover:text-[#DCE6FF] sm:left-8 sm:top-8"
+        className="fixed left-5 top-[72px] z-30 inline-flex min-h-10 items-center gap-2 rounded-full border border-[#DCE6FF]/15 bg-[#DCE6FF]/[0.06] px-3.5 py-1.5 font-ui text-[10px] uppercase tracking-[0.2em] text-[#DCE6FF]/80 backdrop-blur transition-colors hover:bg-[#DCE6FF]/15 hover:text-[#DCE6FF] sm:left-8 sm:top-24"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         {t.back}
@@ -129,7 +129,7 @@ export const KarmaOverlay: React.FC<{
       {/* Mémoire de l'univers : présentée explicitement (partagé ou local, ce que ce navigateur a laissé) */}
       <section
         aria-live="polite"
-        className="pointer-events-none absolute left-5 right-5 top-20 z-20 sm:left-auto sm:right-8 sm:top-8 sm:w-[300px]"
+        className="pointer-events-none absolute left-5 right-5 top-32 z-20 sm:left-auto sm:right-8 sm:top-24 sm:w-[300px]"
       >
         <AnimatePresence mode="wait">
           {universe.mode === 'loading' ? (
@@ -184,10 +184,10 @@ export const KarmaOverlay: React.FC<{
       {/* Cartel : titre + état actuel de l'univers */}
       <div className="pointer-events-none absolute bottom-6 left-5 z-20 sm:bottom-8 sm:left-8">
         <p className={`${MONO} text-[9px] text-[#DCE6FF]/40 sm:text-[10px]`}>{t.eyebrow}</p>
-        <h2 className="mt-2 font-space-mono text-2xl font-bold uppercase leading-none tracking-[-0.02em] text-[#DCE6FF]/90 sm:text-3xl">
+        <h2 className="mt-2 font-title text-2xl font-bold uppercase leading-none tracking-[-0.02em] text-[#DCE6FF]/90 sm:text-3xl">
           Karma
         </h2>
-        <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.25em] text-[#FFFFFF]/70 sm:text-[11px]">{t.subtitle}</p>
+        <p className="mt-1 font-ui text-[10px] uppercase tracking-[0.25em] text-[#FFFFFF]/70 sm:text-[11px]">{t.subtitle}</p>
         <div className={`${MONO} mt-4 flex h-4 items-center gap-2 text-[9px] text-[#DCE6FF]/55 sm:text-[10px]`}>
           <span
             className="h-1 w-1 rounded-full transition-colors duration-700"

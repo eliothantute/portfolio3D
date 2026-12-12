@@ -20,7 +20,7 @@ const TEXT = {
   },
 } as const;
 
-const MONO = 'font-mono uppercase tracking-[0.3em]';
+const MONO = 'font-ui uppercase tracking-[0.3em]';
 
 /**
  * Une fois sa trace écrite laissée, le visiteur peut partager l'œuvre avec quelqu'un qu'il porte dans

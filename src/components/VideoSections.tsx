@@ -149,7 +149,7 @@ export const SyzygySection: React.FC<{ lang: Language; num: string; embedded?: b
               </AnimatePresence>
             </span>
           </motion.h2>
-          <p className={`max-w-md shrink-0 text-ink/70 sm:pb-3 ${DA_CAPTION}`}>
+          <p className={`max-w-md shrink-0 text-ink/80 sm:pb-3 ${DA_CAPTION}`}>
             {description}
           </p>
         </div>
@@ -242,7 +242,7 @@ export const SyzygySection: React.FC<{ lang: Language; num: string; embedded?: b
                 onClick={() => go(i)}
                 aria-current={i === index}
                 className={`flex min-h-[44px] items-center gap-2 transition-colors ${
-                  i === index ? 'text-ink' : 'text-ink/40 hover:text-ink'
+                  i === index ? 'text-ink' : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 <span>{String(i + 1).padStart(2, '0')}</span>
@@ -255,8 +255,8 @@ export const SyzygySection: React.FC<{ lang: Language; num: string; embedded?: b
         <dl className="grid grid-cols-1 gap-px pt-4 sm:grid-cols-3 sm:gap-10">
           {credits.map((c) => (
             <div key={c.k} className="border-t border-ink py-4 sm:pr-6">
-              <dt className="font-space-mono text-sm font-bold uppercase tracking-[-0.02em] text-ink sm:text-base">{c.k}</dt>
-              <dd className={`mt-2 text-ink/60 ${DA_CAPTION}`}>{c.v}</dd>
+              <dt className="font-title text-sm font-bold uppercase tracking-title text-ink sm:text-base">{c.k}</dt>
+              <dd className={`mt-2 text-ink-muted ${DA_CAPTION}`}>{c.v}</dd>
             </div>
           ))}
         </dl>

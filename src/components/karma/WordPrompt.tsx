@@ -34,7 +34,7 @@ const TEXT = {
   },
 } as const;
 
-const MONO = 'font-mono uppercase tracking-[0.3em]';
+const MONO = 'font-ui uppercase tracking-[0.3em]';
 
 /**
  * Invitation discrète à laisser une trace écrite (une seule par visiteur), puis le formulaire.
@@ -151,7 +151,7 @@ export const WordPrompt: React.FC<{
               maxLength={24}
               placeholder={t.name}
               autoComplete="nickname"
-              className="w-full border-b border-[#DCE6FF]/20 bg-transparent pb-2 font-space-mono text-base text-[#FFFFFF] outline-none placeholder:text-[#DCE6FF]/35 focus:border-[#DCE6FF]/60"
+              className="w-full border-b border-[#DCE6FF]/20 bg-transparent pb-2 font-title text-base text-[#FFFFFF] outline-none placeholder:text-[#DCE6FF]/35 focus:border-[#DCE6FF]/60"
             />
           </label>
           <label className="mt-4 block">
@@ -165,7 +165,7 @@ export const WordPrompt: React.FC<{
               className="w-full resize-none border-b border-[#DCE6FF]/20 bg-transparent pb-2 text-sm leading-relaxed text-[#FFFFFF] outline-none placeholder:text-[#DCE6FF]/35 focus:border-[#DCE6FF]/60"
             />
           </label>
-          <p className="mt-1 text-right font-mono text-[9px] text-[#DCE6FF]/35">{message.length}/280</p>
+          <p className="mt-1 text-right font-ui text-[9px] text-[#DCE6FF]/35">{message.length}/280</p>
 
           <p className="mt-2 text-[11px] leading-relaxed text-[#DCE6FF]/50">{shared ? t.noteShared : t.noteLocal}</p>
           {status !== 'idle' && status !== 'sending' && (

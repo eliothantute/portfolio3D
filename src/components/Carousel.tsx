@@ -56,7 +56,7 @@ export const CarouselControls: React.FC<{ carousel: CarouselState; prevLabel: st
   // Rien à faire défiler (toutes les cartes tiennent à l'écran) : pas de barre ni de flèches
   carousel.atStart && carousel.atEnd ? null : (
   <div className="mt-8 flex items-center gap-6">
-    <div className="relative h-px flex-1 bg-ink/15" aria-hidden="true">
+    <div className="relative h-px flex-1 bg-line" aria-hidden="true">
       <span
         className="absolute inset-y-0 left-0 w-full origin-left bg-ink transition-transform duration-300 ease-out"
         style={{ transform: `scaleX(${Math.max(0.08, carousel.progress)})` }}

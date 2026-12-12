@@ -10,7 +10,9 @@ import { DA_EASE } from './da';
 import { useHoverTextColor } from './ColorRow';
 import { sfx } from './sfx';
 import { CHOUQUETTE_IMAGES } from '../content/chouquetteImages';
-import disfocusPortrait from '../assets/images/disfocus/disfocus-portrait.jpg';
+import confituresImg from '../assets/chouquette/confitures.jpg';
+import epicerie1Img from '../assets/chouquette/epicerie-1.jpg';
+import epicerie2Img from '../assets/chouquette/epicerie-2.jpg';
 import disfocusLive1 from '../assets/images/disfocus/disfocus-live-1.jpg';
 import disfocusLive2 from '../assets/images/disfocus/disfocus-live-2.jpg';
 import disfocusMockup from '../assets/images/disfocus/disfocus-mockup.jpg';
@@ -34,10 +36,15 @@ interface ProjectCardGridProps {
  */
 type ThumbMotion = { wrap: string; img?: string; origin?: string; slides?: string[]; videos?: { src: string; poster: string }[] };
 
-// Photos de la mosaïque de l'offre Food & Hôtellerie, en commençant par la 2e (le pain)
-// Disfocus : portrait, deux photos de concert (logo de la salle retiré au recadrage), puis la carte de visite
-const DISFOCUS_SLIDES = [disfocusPortrait, disfocusLive1, disfocusLive2, disfocusMockup];
-const CHOUQUETTE_SLIDES = [...CHOUQUETTE_IMAGES.slice(1), CHOUQUETTE_IMAGES[0]].map((img) => img.src);
+// Photos de la mosaïque de l'offre Food & Hôtellerie, en commençant par la 2e (le pain).
+// Retirées du carrousel : les pots de confiture et les deux photos d'épicerie (boîtes de conserve).
+// Disfocus : deux photos de concert (logo de la salle retiré au recadrage), puis la carte de visite
+// (le portrait rose a été retiré du carrousel ; il reste l'image principale du projet).
+const DISFOCUS_SLIDES = [disfocusLive1, disfocusLive2, disfocusMockup];
+const CHOUQUETTE_HIDDEN = new Set([confituresImg, epicerie1Img, epicerie2Img]);
+const CHOUQUETTE_SLIDES = [...CHOUQUETTE_IMAGES.slice(1), CHOUQUETTE_IMAGES[0]]
+  .map((img) => img.src)
+  .filter((src) => !CHOUQUETTE_HIDDEN.has(src));
 
 const FRAME = 'absolute inset-0 block';
 const MOTIONS: Record<string, ThumbMotion> = {
@@ -229,7 +236,7 @@ const ProjectCard: React.FC<{
               ? 'perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.015)'
               : 'perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)',
           }}
-          className="relative block aspect-[16/10] w-full overflow-hidden rounded-[4px] bg-ink/10 transition-transform duration-300 ease-out will-change-transform"
+          className="relative block aspect-[16/10] w-full overflow-hidden rounded-card bg-line transition-transform duration-300 ease-out will-change-transform"
         >
           <motion.span
             aria-hidden="true"
@@ -279,12 +286,12 @@ const ProjectCard: React.FC<{
             className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
           />
         </span>
-        <span className="mt-4 truncate font-mono text-[9px] uppercase leading-relaxed tracking-[0.2em] text-ink/50 sm:text-[10px]">
+        <span className="mt-4 truncate font-ui text-label uppercase leading-relaxed tracking-label text-ink-muted sm:text-label">
           {String(index + 1).padStart(2, '0')} · {metadata}
         </span>
         <span
           style={titleColor.style}
-          className="mt-2 flex items-center justify-between gap-3 font-space-mono text-xl font-bold uppercase leading-none tracking-[-0.02em] text-ink transition-colors duration-500 ease-out sm:text-2xl"
+          className="mt-2 flex items-center justify-between gap-3 font-title text-xl font-bold uppercase leading-none tracking-title text-ink transition-colors duration-500 ease-out sm:text-2xl"
         >
           <span className="min-w-0 truncate">{project.title}</span>
           <ArrowUpRight

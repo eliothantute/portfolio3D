@@ -31,10 +31,10 @@ export const OffrePage: React.FC<{ offre: Offre }> = ({ offre }) => {
 
         {offre.mosaique && <FoodMosaic images={offre.mosaique} label="Photos de Chouquette — La Manufacture" />}
 
-        <div className="mt-16 border-b border-ink/15">
+        <div className="mt-16 border-b border-line">
           <InfoRow id="probleme" title="Le problème">
             <p>{offre.probleme}</p>
-            {offre.argument && <p className="mt-4 text-ink/60">{offre.argument}</p>}
+            {offre.argument && <p className="mt-4 text-ink-muted">{offre.argument}</p>}
           </InfoRow>
           <InfoRow id="livrables" title="Ce que je livre">
             <ul className="space-y-2">
@@ -47,15 +47,15 @@ export const OffrePage: React.FC<{ offre: Offre }> = ({ offre }) => {
             <ol className="grid gap-6 sm:grid-cols-3">
               {ETAPES.map((e, i) => (
                 <li key={e.titre}>
-                  <p className={`text-ink/50 ${DA_LABEL}`}>0{i + 1}</p>
-                  <p className="mt-2 font-bold uppercase tracking-[-0.02em]">{e.titre}</p>
-                  <p className="mt-2 text-sm text-ink/70">{e.texte}</p>
+                  <p className={`text-ink-muted ${DA_LABEL}`}>0{i + 1}</p>
+                  <p className="mt-2 font-bold uppercase tracking-title">{e.titre}</p>
+                  <p className="mt-2 text-sm text-ink/80">{e.texte}</p>
                 </li>
               ))}
             </ol>
           </InfoRow>
           <InfoRow id="prix" title="Tarif">
-            <p className="text-lg font-bold uppercase tracking-[-0.02em] sm:text-2xl">{offre.prix}</p>
+            <p className="text-lg font-bold uppercase tracking-title sm:text-2xl">{offre.prix}</p>
           </InfoRow>
         </div>
 
@@ -65,7 +65,7 @@ export const OffrePage: React.FC<{ offre: Offre }> = ({ offre }) => {
 
         {projets.length > 0 && (
           <section className="mt-24" aria-labelledby="projets-lies">
-            <h2 id="projets-lies" className={`mb-8 border-t border-ink/15 pt-3 font-normal text-ink/60 ${DA_LABEL}`}>
+            <h2 id="projets-lies" className={`mb-8 border-t border-line pt-3 font-normal text-ink-muted ${DA_LABEL}`}>
               Projets liés
             </h2>
             <ProjectsStack projects={projets} />

@@ -10,8 +10,8 @@ let nextColor = 0;
 const takeColor = () => HOVER_COLORS[nextColor++ % HOVER_COLORS.length];
 
 /** Typo des lignes : titre Space Mono gras en capitales, puis petite ligne d'infos. */
-export const ROW_TITLE = 'block font-space-mono text-base font-bold uppercase tracking-[-0.02em] sm:text-lg';
-export const ROW_META = 'mt-1.5 block font-mono text-[10px] uppercase tracking-[0.2em] opacity-60';
+export const ROW_TITLE = 'block font-title text-base font-bold uppercase tracking-title sm:text-lg';
+export const ROW_META = 'mt-1.5 block font-ui text-label uppercase tracking-label opacity-60';
 
 /**
  * L'effet « couleur de l'arbre », réutilisable sur n'importe quel bloc : au survol (ou au focus clavier),
@@ -85,7 +85,7 @@ export const ColorRow: React.FC<{
   return (
     <li
       {...handlers}
-      className={`group relative isolate overflow-hidden border-b border-ink/15 transition-colors duration-500 ${textClass} ${className}`}
+      className={`group relative isolate overflow-hidden border-b border-line transition-colors duration-500 ${textClass} ${className}`}
     >
       {layer}
       {children}
@@ -101,7 +101,7 @@ export const ColorLink: React.FC<{ href: string; children: React.ReactNode; exte
       href={href}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       {...handlers}
-      className={`group relative isolate flex items-center justify-between gap-4 overflow-hidden border-y border-ink/15 px-3 py-4 font-mono text-[10px] uppercase tracking-[0.25em] transition-colors duration-500 sm:text-xs sm:tracking-[0.3em] ${textClass}`}
+      className={`group relative isolate flex items-center justify-between gap-4 overflow-hidden border-y border-line px-3 py-4 font-ui text-label uppercase tracking-label transition-colors duration-500 sm:text-xs sm:tracking-label ${textClass}`}
     >
       {layer}
       <span>{children}</span>

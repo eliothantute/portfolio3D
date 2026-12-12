@@ -14,20 +14,29 @@ import { ScrambleText } from './ScrambleText';
  * Toutes les sections importent ces réglages : modifier ici harmonise tout le site.
  */
 
-export const DA_EASE = [0.16, 1, 0.3, 1] as const;
+export const DA_EASE = [0.16, 1, 0.3, 1] as const; // même courbe que le jeton CSS --ease-da (classe ease-da)
+
+/**
+ * Durées d'animation du site (secondes, pour framer-motion). Trois seulement, pour un rythme commun :
+ * - fast : survols, petits retours visuels ;
+ * - base : apparitions d'éléments ;
+ * - slow : grands mouvements (titres, transitions de section).
+ * Les couleurs, typos, tailles, interlettrages et arrondis sont des jetons CSS : voir @theme dans index.css.
+ */
+export const DA_DURATION = { fast: 0.3, base: 0.65, slow: 1.1 } as const;
 
 /** Même largeur et mêmes marges que le hero. */
 export const DA_CONTAINER = 'mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10';
 
 /** Libellé « barre cinéma » du hero. */
-export const DA_LABEL = 'font-mono text-[10px] uppercase [&_button]:uppercase tracking-[0.25em] sm:text-xs sm:tracking-[0.3em]';
+export const DA_LABEL = 'font-ui text-label uppercase [&_button]:uppercase tracking-label sm:text-xs'; // 11 px, 12 px sur grand écran
 
 /** Grand titre : comme le logo du hero. */
 // `da-title` : marque les grands titres, qui se dévoilent par le bas après chaque transition de page (index.css)
-export const DA_DISPLAY = 'da-title font-space-mono font-bold uppercase leading-[0.95] tracking-[-0.02em]';
+export const DA_DISPLAY = 'da-title font-title font-bold uppercase leading-[0.95] tracking-title';
 
 /** Texte courant en capitales (comme « DÉVELOPPEUR FRONT-END REACT / VITE »). */
-export const DA_CAPTION = 'font-space-mono text-xs uppercase leading-relaxed tracking-[-0.01em] sm:text-sm';
+export const DA_CAPTION = 'font-title text-xs uppercase leading-relaxed tracking-title sm:text-sm';
 
 /** Apparition des titres : la même montée en fondu que le hero (24 px, 0,8 s). */
 export const daReveal = (delay = 0) => ({
@@ -46,7 +55,7 @@ export const SubHead: React.FC<{ index: string; label: string; aside?: React.Rea
     <h3 className="font-normal">
       {index} — {label}
     </h3>
-    {aside && <span className="text-ink/60">{aside}</span>}
+    {aside && <span className="text-ink-muted">{aside}</span>}
   </div>
 );
 
@@ -68,7 +77,7 @@ export const SectionHead: React.FC<{
 
   return (
     <div ref={ref} className={className}>
-      <div className={`flex items-center justify-between gap-4 text-ink/60 ${DA_LABEL}`}>
+      <div className={`flex items-center justify-between gap-4 text-ink-muted ${DA_LABEL}`}>
         <Tag id={id} className="font-normal">
           <span>{num} — </span>
           {/* Le texte réel reste lisible par les lecteurs d'écran ; seul l'affichage se décode */}
@@ -79,7 +88,7 @@ export const SectionHead: React.FC<{
       </div>
       <motion.div
         aria-hidden="true"
-        className="mt-3 h-px w-full origin-left bg-ink/15"
+        className="mt-3 h-px w-full origin-left bg-line"
         initial={{ scaleX: 0 }}
         animate={inView ? { scaleX: 1 } : undefined}
         transition={{ duration: 1.1, ease: DA_EASE }}
@@ -90,7 +99,7 @@ export const SectionHead: React.FC<{
 
 /** Lien de retour, en haut des pages de détail (« ← Retour au Labo »). */
 export const BackLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, children }) => (
-  <Link to={to} className={`inline-flex min-h-11 items-center gap-2 text-ink/60 transition-colors hover:text-ink ${DA_LABEL}`}>
+  <Link to={to} className={`inline-flex min-h-11 items-center gap-2 text-ink-muted transition-colors hover:text-ink ${DA_LABEL}`}>
     <ArrowLeft className="h-4 w-4" aria-hidden="true" />
     {children}
   </Link>
@@ -110,7 +119,7 @@ export const BackButton: React.FC<{ children: React.ReactNode }> = ({ children }
     <button
       type="button"
       onClick={() => (hasHistory ? navigate(-1) : navigate('/'))}
-      className={`inline-flex min-h-11 items-center gap-2 text-ink/60 transition-colors hover:text-ink ${DA_LABEL}`}
+      className={`inline-flex min-h-11 items-center gap-2 text-ink-muted transition-colors hover:text-ink ${DA_LABEL}`}
     >
       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
       {children}
@@ -149,11 +158,11 @@ export const PageIntro: React.FC<{
           {title}
         </Title>
         {lead && (
-          // Texte de présentation : linéale fine (Inter Tight 300), en minuscules, interligne aéré,
+          // Texte de présentation : typo d'interface (font-ui), en minuscules, interligne aéré (celui de text-body),
           // largeur limitée (~42 caractères par ligne) et `text-pretty` pour éviter un mot seul en fin de paragraphe
           <motion.p
             {...daReveal(0.1)}
-            className="font-lead max-w-[42ch] text-pretty text-[15px] font-light leading-[1.55] tracking-[-0.005em] text-ink/80 sm:pb-3 sm:text-[17px]"
+            className="font-ui max-w-[42ch] text-pretty text-body text-ink/80 sm:pb-3 sm:text-large"
           >
             {lead}
           </motion.p>
@@ -165,10 +174,10 @@ export const PageIntro: React.FC<{
 
 /** Ligne d'information des pages de détail : filet, intitulé à gauche, contenu à droite. */
 export const InfoRow: React.FC<{ id: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
-  <section className="grid gap-4 border-t border-ink/15 py-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-10" aria-labelledby={id}>
-    <h2 id={id} className={`font-normal text-ink/60 ${DA_LABEL}`}>
+  <section className="grid gap-4 border-t border-line py-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-10" aria-labelledby={id}>
+    <h2 id={id} className={`font-normal text-ink-muted ${DA_LABEL}`}>
       {title}
     </h2>
-    <div className="max-w-3xl font-space-mono text-sm leading-relaxed text-ink sm:text-base">{children}</div>
+    <div className="max-w-3xl font-title text-sm leading-relaxed text-ink sm:text-base">{children}</div>
   </section>
 );

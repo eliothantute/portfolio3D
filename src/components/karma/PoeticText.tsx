@@ -91,7 +91,7 @@ export const PoeticText: React.FC<{
             </p>
             <motion.p
               style={{ color: tint }}
-              className="mt-8 font-mono text-[10px] uppercase tracking-[0.4em] opacity-80"
+              className="mt-8 font-ui text-[10px] uppercase tracking-[0.4em] opacity-80"
               initial={{ opacity: 0, letterSpacing: '0.8em' }}
               animate={{ opacity: 1, letterSpacing: '0.4em' }}
               transition={{ delay: 0.6 + reveal * 0.85, duration: 2.2, ease: 'easeOut' }}

@@ -27,7 +27,7 @@ const LAYOUTS: Record<number, string[]> = {
 };
 export const MOSAIC_MAX = 5;
 
-const TILE = 'group relative overflow-hidden rounded-[3px] bg-ink/10';
+const TILE = 'group relative overflow-hidden rounded-[3px] bg-line';
 const ZOOM = 'transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]';
 
 /**

@@ -61,7 +61,7 @@ const ProjectArtwork: React.FC<ProjectArtworkProps> = ({
         />
       ) : (
         <div
-          className={`relative z-10 overflow-hidden border border-white/40 bg-white shadow-[0_28px_70px_rgba(12,12,24,0.3)] transition-transform duration-700 ease-out group-hover:-translate-y-1 group-hover:scale-[1.015] ${isCard ? 'w-[92%] rounded-lg sm:rounded-xl' : 'w-[94%] rounded-xl sm:rounded-2xl'}`}
+          className={`relative z-10 overflow-hidden border border-white/40 bg-white shadow-[0_28px_70px_rgba(12,12,24,0.3)] transition-transform duration-700 ease-out group-hover:-translate-y-1 group-hover:scale-[1.015] ${isCard ? 'w-[92%] rounded-card sm:rounded-card' : 'w-[94%] rounded-card sm:rounded-card'}`}
         >
           <div
             aria-hidden="true"

@@ -3,8 +3,9 @@
  *
  * - `sfx.whoosh()` : souffle bref des transitions (bruit filtré qui balaie du grave à l'aigu) ;
  * - `sfx.blip()` : petit son « jeu vidéo » 8-bit au survol d'un champ ou d'un bloc ;
- * - `setAmbience('water' | 'space', niveau)` : ambiances en continu (eau de l'Aquarium, espace de Karma),
- *   dont on règle le volume de 0 à 1 ; elles montent et descendent en fondu.
+ * - `setAmbience('water' | 'space', niveau)` : ambiances en continu, dont on règle le volume de 0 à 1
+ *   (fondu court) : eau synthétisée pour l'Aquarium ; pour Karma, un aperçu de sa musique originale
+ *   (« With You »), pendant lequel la musique de fond du site se met en pause.
  *
  * Règles :
  * - rien ne sonne avant le premier geste du visiteur (les navigateurs l'interdisent) : le contexte audio
@@ -14,7 +15,11 @@
  * - volume général bas (MASTER).
  */
 
+import karmaTrack from '../assets/karma/with-you.mp3?url';
+
 const MASTER = 0.35;
+/** Volume de l'aperçu musical de Karma, par rapport aux effets (la musique doit passer devant le souffle). */
+const KARMA_GAIN = 2;
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -59,9 +64,11 @@ if (typeof window !== 'undefined') {
   // Premier geste : création / réveil du contexte audio
   const wake = () => {
     const c = audio();
-    if (c && c.state !== 'running') c.resume().catch(() => undefined);
+    if (!c) return;
+    karmaElement(); // préchargement de la musique de Karma, prête quand on arrive sur la scène
+    if (c.state !== 'running') c.resume().then(applyWanted).catch(() => undefined);
   };
-  ['pointerdown', 'touchend', 'keydown'].forEach((name) =>
+  ['pointerdown', 'mousedown', 'click', 'touchend', 'keydown'].forEach((name) =>
     window.addEventListener(name, wake, { capture: true, passive: true })
   );
   // Préférence du visiteur : musique en pause = effets coupés
@@ -176,50 +183,46 @@ const buildWater = (c: AudioContext, out: AudioNode): Ambience => {
   return amb;
 };
 
-/** Espace : bourdon de trois oscillateurs graves désaccordés, filtre qui respire, scintillement aigu. */
+/** Élément audio de la musique de Karma, créé une fois (préchargé au premier geste). */
+let karmaEl: HTMLAudioElement | null = null;
+function karmaElement() {
+  if (!karmaEl && typeof Audio !== 'undefined') {
+    karmaEl = new Audio(karmaTrack);
+    karmaEl.loop = true;
+    karmaEl.preload = 'auto';
+  }
+  return karmaEl;
+}
+
+/** Karma : un aperçu de sa musique originale, passée dans la chaîne audio du site (volume réglable en fondu). */
 const buildSpace = (c: AudioContext, out: AudioNode): Ambience => {
   const gain = c.createGain();
   gain.gain.value = 0;
   gain.connect(out);
-
-  const filter = c.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = 500;
-  filter.Q.value = 6;
-  const lfo = c.createOscillator();
-  lfo.frequency.value = 0.07;
-  const lfoDepth = c.createGain();
-  lfoDepth.gain.value = 350;
-  lfo.connect(lfoDepth).connect(filter.frequency);
-  lfo.start();
-
-  const drone = c.createGain();
-  drone.gain.value = 0.12;
-  [55, 55.35, 82.4].forEach((f, i) => {
-    const osc = c.createOscillator();
-    osc.type = i === 2 ? 'triangle' : 'sawtooth';
-    osc.frequency.value = f;
-    osc.connect(drone);
-    osc.start();
-  });
-  drone.connect(filter).connect(gain);
-
-  // Scintillement : une note aiguë dont le volume tremble lentement
-  const shimmer = c.createOscillator();
-  shimmer.type = 'sine';
-  shimmer.frequency.value = 1760;
-  const trem = c.createGain();
-  trem.gain.value = 0.012;
-  const tremLfo = c.createOscillator();
-  tremLfo.frequency.value = 0.5;
-  const tremDepth = c.createGain();
-  tremDepth.gain.value = 0.01;
-  tremLfo.connect(tremDepth).connect(trem.gain);
-  shimmer.connect(trem).connect(gain);
-  shimmer.start();
-  tremLfo.start();
-
+  const el = karmaElement();
+  if (el) c.createMediaElementSource(el).connect(gain);
   return { gain, level: 0 };
+};
+
+/** Niveaux demandés, même avant que le son soit autorisé : appliqués dès le premier geste. */
+const wanted: Partial<Record<'water' | 'space', number>> = {};
+function applyWanted() {
+  (Object.keys(wanted) as ('water' | 'space')[]).forEach((kind) => setAmbience(kind, wanted[kind] ?? 0));
+}
+
+let karmaPauseTimer = 0;
+/** Aperçu de Karma : lecture + musique de fond du site en pause ; à l'arrêt, pause après le fondu. */
+const karmaPlayback = (on: boolean) => {
+  const el = karmaElement();
+  if (!el) return;
+  window.clearTimeout(karmaPauseTimer);
+  if (on) {
+    window.dispatchEvent(new CustomEvent('eliotlab:exclusive-audio', { detail: true }));
+    el.play().catch(() => undefined);
+  } else {
+    karmaPauseTimer = window.setTimeout(() => el.pause(), 900);
+    window.dispatchEvent(new CustomEvent('eliotlab:exclusive-audio', { detail: false }));
+  }
 };
 
 /**
@@ -227,11 +230,14 @@ const buildSpace = (c: AudioContext, out: AudioNode): Ambience => {
  * L'ambiance n'est fabriquée qu'au premier besoin, une fois le son autorisé par un geste.
  */
 export const setAmbience = (kind: 'water' | 'space', level: number) => {
+  wanted[kind] = level;
   const amb = ambiences[kind];
   if (!amb && (level <= 0 || !ctx || !master || ctx.state !== 'running')) return;
   const c = ctx!;
   const a = amb ?? (ambiences[kind] = kind === 'water' ? buildWater(c, master!) : buildSpace(c, master!));
   if (a.level === level) return;
+  const wasOn = a.level > 0;
   a.level = level;
-  a.gain.gain.setTargetAtTime(level, c.currentTime, 0.35);
+  a.gain.gain.setTargetAtTime(level * (kind === 'space' ? KARMA_GAIN : 1), c.currentTime, 0.15);
+  if (kind === 'space' && wasOn !== level > 0) karmaPlayback(level > 0);
 };

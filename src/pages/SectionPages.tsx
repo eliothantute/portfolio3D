@@ -7,7 +7,7 @@ import { NicheBands } from '../components/NicheBands';
 import { SectionsHub } from '../components/SectionsHub';
 import { LabSection } from '../components/LabSection';
 import { CollageSpread } from '../components/CollageSpread';
-import { ContactPanel } from '../components/Contact';
+import { HomeContact } from '../components/HomeContact';
 import { BackButton, DA_CONTAINER, SectionHead } from '../components/da';
 
 type PageProps = {
@@ -84,15 +84,7 @@ export const PortraitPage: React.FC<PageProps> = ({ lang, projects }) => (
 
 export const ContactPage: React.FC<PageProps> = ({ lang, projects, onHoverItem, onLeaveItem }) => (
   <PageShell id="contact" lang={lang} projects={projects}>
-    <section className="pt-20 sm:pt-28">
-      <SectionHead
-        as="p"
-        num={SECTION_NUM.contact}
-        label={lang === 'fr' ? 'Contact & collaboration' : 'Contact & collaboration'}
-        aside={lang === 'fr' ? 'Disponible pour des missions freelance' : 'Available for freelance projects'}
-        className={`${DA_CONTAINER} mb-6`}
-      />
-      <ContactPanel lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
-    </section>
+    {/* Même bloc que le pied de page de l'accueil : grand titre, formulaire, coordonnées */}
+    <HomeContact lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} variant="page" />
   </PageShell>
 );

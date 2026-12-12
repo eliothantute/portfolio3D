@@ -19,7 +19,7 @@ const TEXT = {
   },
 } as const;
 
-const MONO = 'font-mono uppercase tracking-[0.3em]';
+const MONO = 'font-ui uppercase tracking-[0.3em]';
 const SERIF = { fontFamily: "'Cormorant Garamond', Georgia, serif" };
 
 /**
