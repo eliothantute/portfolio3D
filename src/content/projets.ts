@@ -7,13 +7,14 @@ import disfocusLive1 from '../assets/images/disfocus/disfocus-live-1.jpg';
 import disfocusLive2 from '../assets/images/disfocus/disfocus-live-2.jpg';
 import disfocusMockup from '../assets/images/disfocus/disfocus-mockup.jpg';
 
-export type ProjectTag = 'startup' | 'food' | 'marque-blanche' | 'experimentation-3d';
+export type ProjectTag = 'startup' | 'food' | 'marque-blanche' | 'experimentation-3d' | 'e-commerce';
 
 export const TAG_LABELS: Record<ProjectTag, string> = {
   startup: 'Tech Startup',
   food: 'Food',
   'marque-blanche': 'Marque blanche',
   'experimentation-3d': 'Expérimentation 3D',
+  'e-commerce': 'E-commerce',
 };
 
 /**
@@ -54,6 +55,25 @@ export interface ProjectContent {
 }
 
 export const PROJETS: Record<string, ProjectContent> = {
+  'spirit-of-siam': {
+    tags: ['e-commerce', 'experimentation-3d'],
+    kind: 'client',
+    caseStudy: {
+      contexte:
+        'Spirit of Siam est un club de Muay Thai en Thaïlande qui vend son propre merchandising : t-shirts, shorts et une veste varsity aux couleurs du club.',
+      besoin:
+        'Une boutique en ligne où les clients thaïlandais paient facilement, et une présentation à la hauteur de la veste varsity, la pièce phare de la collection.',
+      role: 'Conception, développement full-stack de la boutique, intégration du paiement, viewer 3D et rendus produit pour les réseaux sociaux.',
+      choixTechniques: [
+        'Next.js, React 19 et Tailwind CSS, déployés sur Vercel.',
+        "Paiement Stripe toujours en bahts (conversion automatique de devise désactivée) pour éviter les refus de cartes thaïlandaises.",
+        "Veste modélisée dans CLO 3D, recolorée aux couleurs du club (laine verte, manches en daim crème, patchs brodés et logo du dos) par des scripts Python.",
+        'Viewer Three.js à 360° dans un studio noir : sol réfléchissant, éclairage studio, shader daim sur mesure, chargé uniquement à l’ouverture pour garder la page légère.',
+        'Vidéos 360° au format 16:9 et 9:16 rendues avec Blender Cycles pour les réseaux sociaux du club.',
+      ],
+      resultat: 'Boutique en ligne et utilisée par le club. [À COMPLÉTER : retour du client ou premières ventes]',
+    },
+  },
   'atelier-berger': {
     tags: ['marque-blanche', 'experimentation-3d'],
     kind: 'proposition',

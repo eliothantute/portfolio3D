@@ -19,6 +19,8 @@ import chouquetteImg from '../assets/chouquette/pains.jpg'; // 2e photo de la mo
 import chouquetteHoverImg from '../assets/chouquette.jpg';
 import roadmapImg from '../assets/images/roadmap-project.jpg';
 import roadmapHoverImg from '../assets/images/roadmap-hover.jpg';
+import spiritOfSiamImg from '../assets/images/spirit-of-siam/varsity-front.jpg'; // rendu 3D Cycles de la veste varsity, studio noir
+import spiritOfSiamHoverImg from '../assets/images/spirit-of-siam/varsity-back.jpg';
 const motionStudyHoverImg = 'https://img.youtube.com/vi/p_tCq55WbfA/hqdefault.jpg';
 const septCinqImg = '/leseptcinq/images/hero_75_pierre_verre.jpg';
 const septCinqHoverImg = '/leseptcinq/images/hero_75_neon.jpg';
@@ -49,6 +51,30 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       metrics: [
         { label: 'Rôle', value: 'Design' },
         { label: 'Client', value: 'Atelier Berger' }
+      ]
+    },
+    {
+      id: 'spirit-of-siam',
+      title: 'Spirit of Siam',
+      client: 'Spirit of Siam Muay Thai Gym',
+      subtitle: 'La boutique en ligne d’un club de Muay Thai, avec sa veste en 3D',
+      description: "Boutique e-commerce d'un club de Muay Thai en Thaïlande : paiement Stripe en bahts et veste varsity explorable à 360° en 3D.",
+      longDescription: "Conception et développement de la boutique en ligne du club Spirit of Siam. Pages produit, panier et paiement Stripe en bahts, puis un viewer 3D à 360° de la veste varsity dans un studio noir, et des vidéos produit rendues dans Blender pour les réseaux sociaux du club.",
+      year: '2026',
+      category: 'E-commerce // 3D produit',
+      skillType: 'frontend',
+      role: ['Développement Full-Stack', 'Intégration Stripe', 'Viewer 3D Three.js', 'Rendus 3D Blender'],
+      stack: ['Next.js', 'React 19', 'TypeScript', 'Tailwind CSS', 'Stripe', 'Three.js', 'Blender', 'Vercel'],
+      objective: "Permettre au club de vendre son merchandising en ligne, avec un paiement simple pour les clients thaïlandais et une présentation produit premium.",
+      status: 'Projet client en ligne',
+      liveUrl: 'https://spiritofsiamgym.com/shop',
+      image: spiritOfSiamImg,
+      hoverImage: spiritOfSiamHoverImg,
+      featured: true,
+      isThreeD: true,
+      metrics: [
+        { label: 'Type', value: 'Projet client' },
+        { label: 'Secteur', value: 'E-commerce' }
       ]
     },
     {
@@ -326,6 +352,30 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
       metrics: [
         { label: 'Role', value: 'Design' },
         { label: 'Client', value: 'Atelier Berger' }
+      ]
+    },
+    {
+      id: 'spirit-of-siam',
+      title: 'Spirit of Siam',
+      client: 'Spirit of Siam Muay Thai Gym',
+      subtitle: 'A Muay Thai gym’s online store, with its jacket in 3D',
+      description: "E-commerce store for a Muay Thai gym in Thailand: Stripe checkout in Thai baht and a varsity jacket you can explore in 360° 3D.",
+      longDescription: "Design and development of the Spirit of Siam gym's online store. Product pages, cart and Stripe checkout in Thai baht, a 360° 3D viewer of the varsity jacket in a black studio, and product videos rendered in Blender for the gym's social media.",
+      year: '2026',
+      category: 'E-commerce // Product 3D',
+      skillType: 'frontend',
+      role: ['Full-Stack Development', 'Stripe Integration', 'Three.js 3D Viewer', 'Blender 3D Renders'],
+      stack: ['Next.js', 'React 19', 'TypeScript', 'Tailwind CSS', 'Stripe', 'Three.js', 'Blender', 'Vercel'],
+      objective: "Let the gym sell its merchandise online, with an easy checkout for Thai customers and a premium product presentation.",
+      status: 'Live client project',
+      liveUrl: 'https://spiritofsiamgym.com/shop',
+      image: spiritOfSiamImg,
+      hoverImage: spiritOfSiamHoverImg,
+      featured: true,
+      isThreeD: true,
+      metrics: [
+        { label: 'Type', value: 'Client project' },
+        { label: 'Sector', value: 'E-commerce' }
       ]
     },
     {

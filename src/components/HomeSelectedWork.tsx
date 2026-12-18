@@ -9,7 +9,7 @@ import { Reveal } from './ScrollReveal';
 import { useRiseAndFade } from './usePinnedExit';
 
 /** Nombre de projets montrés sur l'accueil (les premiers de SELECTED). */
-const HOME_COUNT = 6;
+const HOME_COUNT = 8; // toute la sélection, en grille paire sur 2 colonnes
 
 /** Défilement consacré au titre (en hauteur d'écran), en plus de l'écran où il est épinglé. */
 const TITLE_VH = 160;
