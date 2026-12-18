@@ -461,7 +461,7 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
           <EffectComposer multisampling={0}>
             {/* Bloom sélectif par la luminosité : seul ce qui dépasse le blanc (impulsions, nœuds qui
                 clignotent, croissance, vos traces) s'auréole. Les étoiles de la galaxie restent nettes. */}
-            <Bloom mipmapBlur intensity={coarse ? 1.1 : 1.4} luminanceThreshold={0.9} luminanceSmoothing={0.15} radius={0.78} />
+            <Bloom mipmapBlur intensity={coarse ? 0.9 : 1.1} luminanceThreshold={0.95} luminanceSmoothing={0.15} radius={0.78} />
             <ToneMapping mode={ToneMappingMode.NEUTRAL} />
           </EffectComposer>
         </Canvas>

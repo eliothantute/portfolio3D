@@ -194,6 +194,8 @@ export default function App() {
       <div className="cyber-noise" />
 
       <div className="relative z-10">
+        {/* Karma : immersion complète, pas de barre de navigation (un petit retour discret dans la scène) */}
+        {shown.pathname !== '/lab/karma' && (
         <Navbar
           lang={lang}
           setLang={setLang}
@@ -203,6 +205,7 @@ export default function App() {
           onHoverItem={handleHoverItem}
           onLeaveItem={handleLeaveItem}
         />
+        )}
 
         {/* Transition entre les pages : bandes verticales (hors écran au repos) */}
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[45] overflow-hidden">

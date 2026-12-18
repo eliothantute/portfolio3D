@@ -151,9 +151,9 @@ export class KarmaEngine {
     if (!at) p.multiplyScalar(CORE_RADIUS * 1.4 + Math.random() * Math.max(1, this.networkRadius * 0.85 - CORE_RADIUS * 1.4));
     this.uniforms.uFlares.value[i].set(p.x, p.y, p.z, this.time);
     // Violence très inégale : la plupart modérées, quelques-unes spectaculaires
-    this.uniforms.uFlareAmp.value[i] = violence ?? 0.5 + Math.pow(Math.random(), 2.5) * 1.8;
+    this.uniforms.uFlareAmp.value[i] = violence ?? 0.35 + Math.pow(Math.random(), 2.5) * 0.8;
     // Les éruptions du survol sont plus brèves (elles s'enchaînent sous la souris)
-    this.uniforms.uFlareDur.value[i] = dir ? 1.1 + Math.random() * 1.2 : 2.2 + Math.random() * 2.6;
+    this.uniforms.uFlareDur.value[i] = dir ? 1.1 + Math.random() * 1.2 : 6 + Math.random() * 5;
     const d = this.uniforms.uFlareDir.value[i];
     if (dir) d.copy(dir);
     else d.copy(p).normalize().add(this.tmp2.randomDirection().multiplyScalar(0.6));
@@ -206,7 +206,7 @@ export class KarmaEngine {
     if (this.time > this.nextFlareAt) {
       this.flare();
       // Parfois deux éruptions rapprochées, parfois un long calme
-      this.nextFlareAt = this.time + (Math.random() < 0.25 ? 0.6 + Math.random() * 1.2 : 3 + Math.random() * 7);
+      this.nextFlareAt = this.time + (4 + Math.random() * 8);
     }
 
     // Battement de cœur : une impulsion lumineuse parcourt le mycélium à intervalles irréguliers
