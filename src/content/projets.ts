@@ -92,7 +92,7 @@ export const PROJETS: Record<string, ProjectContent> = {
     },
   },
   'le-7-5-club': {
-    tags: ['art gallery'],
+    tags: ['marque-blanche'],
     kind: 'client',
     caseStudy: {
       contexte:
