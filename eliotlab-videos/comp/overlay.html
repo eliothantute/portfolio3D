@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Overlay</title>
+<style>
+  /* EB Garamond (Google Fonts, libre) : police variable, une seule déclaration pour toutes les graisses. */
+  @font-face { font-family: 'Mori'; font-style: normal; font-weight: 400 800; src: url('../fonts/EBGaramond-400.woff2') format('woff2'); }
+  @font-face { font-family: 'Mori'; font-style: italic; font-weight: 400 800; src: url('../fonts/EBGaramond-400-italic.woff2') format('woff2'); }
+
+  :root { --ink: 255, 255, 255; --veil: 3, 4, 10; }
+  body.light { --ink: 12, 12, 14; --veil: 236, 238, 242; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+  body { font-family: 'Mori', sans-serif; color: rgb(var(--ink)); -webkit-font-smoothing: antialiased; }
+
+  /* Barre du haut, comme la navigation du site de référence : petite, discrète */
+  .top { position: absolute; left: 64px; right: 64px; top: 72px; display: flex; justify-content: space-between; align-items: center;
+         font-size: 34px; font-weight: 500; letter-spacing: 0; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: #10b981; }
+  .nav { display: flex; gap: 34px; font-weight: 400; font-style: italic; }
+  .nav span:first-child::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--ink)); margin-right: 10px; vertical-align: middle; transform: translateY(-2px); }
+
+  /* Repères fins au milieu des bords (détail de la référence) */
+  .tick { position: absolute; background: rgba(var(--ink), 0.5); }
+  .tick.l { left: 0; top: 50%; width: 18px; height: 2px; }
+  .tick.r { right: 0; top: 50%; width: 18px; height: 2px; }
+  .tick.b { bottom: 0; left: 50%; width: 2px; height: 18px; }
+
+  /* Le paragraphe centré qui monte : gris à l'entrée, blanc au centre, gris à la sortie */
+  .line { position: absolute; left: 50%; top: 50%; width: 860px; margin-left: -430px; text-align: center;
+          font-size: 58px; line-height: 1.18; font-weight: 400; letter-spacing: 0; text-wrap: balance; will-change: transform, opacity; }
+  .final { font-size: 76px; font-weight: 400; font-style: italic; letter-spacing: -0.01em; }
+
+  /* Voile doux derrière le texte (le même principe que la citation de Karma) */
+  .veil { position: absolute; inset: 0; background: radial-gradient(ellipse 62% 30% at 50% 50%, rgba(var(--veil), 0.62) 0%, rgba(var(--veil), 0.3) 55%, rgba(var(--veil), 0) 100%); }
+  .end { position: absolute; left: 0; right: 0; top: 50%; text-align: center; }
+  .end .title { font-size: 124px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; }
+  .end .sub { margin-top: 18px; font-size: 44px; font-style: italic; opacity: 0.75; }
+  .end .meta { margin-top: 56px; font-size: 26px; letter-spacing: 0.14em; opacity: 0.55; text-transform: uppercase; }
+  .end .url { margin-top: 18px; font-size: 38px; font-weight: 500; }
+  .end .url::before { content: '→ '; }
+</style>
+</head>
+<body>
+<div class="top" id="top"><div class="brand"><span class="dot"></span><span id="brand"></span></div><div class="nav" id="nav"></div></div>
+<span class="tick l"></span><span class="tick r"></span><span class="tick b"></span>
+<div class="veil" id="veil"></div>
+<div id="stage"></div>
+<script>
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+
+  let CFG = null;
+  const els = [];
+
+  window.setup = (cfg) => {
+    CFG = cfg;
+    document.body.className = cfg.theme || 'dark';
+    document.getElementById('brand').textContent = cfg.brand || 'Eliot Lab';
+    document.getElementById('nav').innerHTML = (cfg.nav || []).map((n) => `<span>${n}</span>`).join('');
+    const stage = document.getElementById('stage');
+    for (const l of cfg.lines) {
+      const d = document.createElement('div');
+      d.className = 'line' + (l.final ? ' final' : '');
+      d.innerHTML = l.text;
+      stage.appendChild(d);
+      els.push({ el: d, ...l });
+    }
+    if (cfg.end) {
+      const e = document.createElement('div');
+      e.className = 'end';
+      e.innerHTML = `<div class="title">${cfg.end.title}</div>${cfg.end.sub ? `<div class="sub">${cfg.end.sub}</div>` : ''}` +
+        `${cfg.end.meta ? `<div class="meta">${cfg.end.meta}</div>` : ''}<div class="url">${cfg.end.url}</div>`;
+      stage.appendChild(e);
+      els.push({ el: e, end: true, t: cfg.end.t });
+    }
+    return document.fonts.ready.then(async () => {
+      await Promise.all([document.fonts.load("400 50px Mori"), document.fonts.load("600 50px Mori")]);
+      return document.fonts.check("400 50px Mori") && document.fonts.check("600 50px Mori");
+    });
+  };
+
+  // Course verticale d'une phrase : monte de +A à -A, en ralentissant au centre (le temps de la lire)
+  const TRAVEL = 330;
+  window.render = (t) => {
+    const top = document.getElementById('top');
+    top.style.opacity = smooth((t - 0.2) / 0.8);
+    // Le voile suit la présence du texte
+    let presence = 0;
+    for (const s of els) {
+      if (s.end) presence = Math.max(presence, smooth((t - s.t) / 1.1));
+      else presence = Math.max(presence, 1 - smooth((Math.abs((t - s.t) / s.dur * 2 - 1) - 0.7) / 0.3));
+    }
+    document.getElementById('veil').style.opacity = (presence * (CFG.veil ?? 1)).toFixed(3);
+    for (const s of els) {
+      if (s.end) {
+        const u = t - s.t;
+        const k = smooth(u / 1.1);
+        s.el.style.opacity = k;
+        s.el.style.transform = `translateY(calc(-50% + ${(1 - k) * 90}px))`;
+        s.el.style.filter = `blur(${(1 - k) * 8}px)`;
+        continue;
+      }
+      const u = (t - s.t) / s.dur * 2 - 1; // -1 à l'entrée, 0 au centre, 1 à la sortie
+      if (u < -1 || u > 1) { s.el.style.opacity = 0; continue; }
+      const y = TRAVEL * (0.3 * u + 0.7 * u * u * u) * (s.final ? 0.45 : 1);
+      const far = Math.abs(u);
+      // Gris (35 %) loin du centre, blanc au centre ; fondu complet aux extrémités
+      const bright = 0.35 + 0.65 * (1 - smooth((far - 0.22) / 0.5));
+      const edge = 1 - smooth((far - 0.78) / 0.22);
+      s.el.style.opacity = (bright * edge).toFixed(3);
+      s.el.style.transform = `translateY(calc(-50% + ${(-y).toFixed(2)}px))`;
+      s.el.style.filter = `blur(${(smooth((far - 0.6) / 0.4) * 3).toFixed(2)}px)`;
+    }
+  };
+</script>
+</body>
+</html>

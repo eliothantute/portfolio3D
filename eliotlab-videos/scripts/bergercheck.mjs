@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ channel: 'chrome' });
+const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.goto('http://localhost:3017/projets', { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
+await p.waitForTimeout(1200);
+const card = p.locator('a[href="/projets/atelier-berger"]').first();
+await card.scrollIntoViewIfNeeded(); await p.waitForTimeout(1500);
+await card.screenshot({ path: 'probe/berger-card.png' });
+await card.hover(); await p.waitForTimeout(1200);
+await card.screenshot({ path: 'probe/berger-card-hover.png' });
+console.log('erreurs :', errs.length ? errs.join(' | ') : 'aucune');
+await b.close();

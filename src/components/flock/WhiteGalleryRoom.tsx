@@ -8,6 +8,7 @@ import { RoomContactShading } from './ContactShading';
 
 interface WhiteGalleryRoomProps {
   audioSampleRef: React.MutableRefObject<AudioSample>;
+  clarityRef: React.MutableRefObject<number>;
 }
 
 const BEAM_VERTEX = `
@@ -100,7 +101,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${wash.r.toFixed(3)}, ${wash.g.toF
  * - sol mat et deux murs en angle (béton architectural PBR lavé de bleu), comme l'image de référence ;
  * - faisceau de lumière du jour discret dont l'intensité respire avec la musique.
  */
-export const WhiteGalleryRoom: React.FC<WhiteGalleryRoomProps> = ({ audioSampleRef }) => {
+export const WhiteGalleryRoom: React.FC<WhiteGalleryRoomProps> = ({ audioSampleRef, clarityRef }) => {
   const { gl } = useThree();
   const maxAnisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
   const wallCenterY = ROOM.floorY + ROOM.height / 2;
@@ -162,7 +163,7 @@ export const WhiteGalleryRoom: React.FC<WhiteGalleryRoomProps> = ({ audioSampleR
 
   useFrame(() => {
     const audio = audioSampleRef.current;
-    beamMat.uniforms.uEnergy.value = audio.energy;
+    beamMat.uniforms.uEnergy.value = audio.energy * 0.45 + clarityRef.current * 0.95;
     beamMat.uniforms.uBeat.value = audio.beatPulse;
   });
 

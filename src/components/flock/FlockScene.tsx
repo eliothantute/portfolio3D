@@ -223,7 +223,7 @@ export const FlockScene: React.FC<{
           pointerActiveRef={pointerActiveRef}
           pulseRef={pulseRef}
         />
-        <WhiteGalleryRoom audioSampleRef={audioSampleRef} />
+        <WhiteGalleryRoom audioSampleRef={audioSampleRef} clarityRef={clarityRef} />
         <FlockStatue audioSampleRef={audioSampleRef} clarityRef={clarityRef} />
         <OrigamiFlock
           count={birdCount}

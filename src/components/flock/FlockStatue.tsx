@@ -323,11 +323,11 @@ export const FlockStatue: React.FC<FlockStatueProps> = ({ audioSampleRef, clarit
     shownClarity.current += (clarityRef.current - shownClarity.current) * (1 - Math.exp(-Math.min(delta, 0.1) * 3));
     const clarity = shownClarity.current;
     inkUniforms.uInk.value = 1 - clarity;
-    inkUniforms.uGlow.value = clarity * clarity * 0.1; // la lueur n'apparaît qu'une fois l'encre bien lavée
+    inkUniforms.uGlow.value = clarity * clarity * 0.24; // la lueur blanche éclot une fois l'encre bien lavée
 
     if (haloLightRef.current) {
-      // Esprit sombre : halo faible ; esprit clair : la statue s'illumine
-      haloLightRef.current.intensity = (1.6 + audio.bass * 3.8 + audio.beatPulse * 2.5) * (0.35 + 0.9 * clarity);
+      // Esprit sombre : halo faible ; esprit clair : la statue redevient blanche et lumineuse
+      haloLightRef.current.intensity = (1.6 + audio.bass * 3.8 + audio.beatPulse * 2.5) * (0.3 + 1.45 * clarity);
     }
   });
 

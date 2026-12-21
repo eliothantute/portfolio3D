@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ channel: 'chrome' });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await p.goto('http://localhost:3017/projets', { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
+await p.waitForTimeout(1500);
+await p.screenshot({ path: 'probe/menu-bar.png', clip: { x: 0, y: 0, width: 1440, height: 80 } });
+await p.click('button[aria-label="Ouvrir le menu"]');
+await p.waitForTimeout(1500);
+console.log('menu ouvert :', await p.locator('#site-menu').isVisible().catch(() => false));
+await p.screenshot({ path: 'probe/menu-open.png' });
+await b.close();
