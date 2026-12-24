@@ -10,6 +10,7 @@ import { NIGHT_CHANGED, TOGGLE_NIGHT, ambience } from "@/src/diorama/lib/ambienc
 import { SCENE_READY, loadState } from "@/src/diorama/lib/loading";
 import Loader from "./Loader";
 import Hint from "./Hint";
+import ScrollSpy from "./ScrollSpy";
 import { HALO_DAY, HALO_NIGHT } from "@/src/diorama/lib/ui";
 import { SOUND_CHANGED, isSoundOn, setSound, stopSoundEngine } from "@/src/diorama/lib/sound";
 
@@ -50,6 +51,7 @@ class SceneBoundary extends Component<{ onError: () => void; children: ReactNode
 export default function Diorama({ onReveal, onDone }: { onReveal: () => void; onDone: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
   const [nbOpen, setNbOpen] = useState(false);
   const [entering, setEntering] = useState(false); // plongée dans l'écran en cours
   const [leaving, setLeaving] = useState(false); // fondu de sortie vers le site
@@ -84,6 +86,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
     const wrapper = root.current!, inner = content.current!;
     gsap.registerPlugin(ScrollTrigger);
     const lenis = new Lenis({ wrapper, content: inner, lerp: 0.09, smoothWheel: true });
+    lenisRef.current = lenis;
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(tick);
@@ -149,6 +152,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       st.kill();
       gsap.ticker.remove(tick);
       lenis.destroy();
+      lenisRef.current = null;
       scroll.progress = 0;
       document.body.style.cursor = "";
     };
@@ -156,6 +160,12 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
 
   const tone = night ? `text-zinc-100 ${HALO_NIGHT}` : `text-zinc-900 ${HALO_DAY}`;
   const busy = nbOpen || entering;
+  // repère de chapitres : un clic emmène la caméra au plan voulu (défilement doux du calque)
+  const jump = (p: number) => {
+    const l = lenisRef.current, w = root.current;
+    if (!l || !w) return;
+    l.scrollTo(p * (w.scrollHeight - w.clientHeight), { duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 3) });
+  };
 
   return createPortal(
     <div
@@ -178,6 +188,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       </div>
       <Loader ready={ready} />
       <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} />
+      <ScrollSpy visible={ready && !busy && !leaving} night={night} onJump={jump} />
 
       {/* CTA : entrer directement sur le site, toujours à portée */}
       <button
