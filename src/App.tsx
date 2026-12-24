@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { MotionConfig, animate, useMotionValue } from 'framer-motion';
 import { loadExperiment, loadFlock, loadHome, loadKarma, loadLab, loadSections } from './routes/pageLoaders';
@@ -12,6 +12,7 @@ import { OFFRES } from './content/offres';
 import { OffrePage } from './pages/OffrePage';
 import { ProjetPage } from './pages/ProjetPage';
 import { useParams } from 'react-router';
+import { introActive, revealSite } from './diorama/intro';
 
 // The home page (animations, carousel, video) is its own chunk so the small offer and case study
 // pages never download it. The build-time prerender waits for it, so the HTML is complete either way.
@@ -50,6 +51,8 @@ const ExperimentRoute = ({ lang }: { lang: Language }) => <ExperimentPage id={us
 const CustomCursor = lazy(() => import('./components/CustomCursor').then((m) => ({ default: m.CustomCursor })));
 const Background3D = lazy(() => import('./components/Background3D').then((m) => ({ default: m.Background3D })));
 const AudioPlayer = lazy(() => import('./components/AudioPlayer').then((m) => ({ default: m.AudioPlayer })));
+// Intro « bureau 3D » (src/diorama) : son propre chunk, téléchargé seulement quand l'intro est jouée.
+const DioramaIntro = lazy(() => import('./diorama/components/Diorama'));
 const TechInspectorHUD = lazy(() => import('./components/TechInspectorHUD').then((m) => ({ default: m.TechInspectorHUD })));
 
 export default function App() {
@@ -63,6 +66,9 @@ export default function App() {
     if (localStorage.getItem('theme') === 'light') setTheme('light');
   }, []);
   const analyserRef = useRef<AnalyserNode | null>(null);
+  // Intro « bureau 3D » en cours (décidée par index.html). Faux au rendu serveur ; ne sert qu'à du contenu
+  // client (ClientOnly), donc aucun écart à l'hydratation.
+  const [intro, setIntro] = useState(introActive);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -165,6 +171,16 @@ export default function App() {
     };
   }, []);
 
+  // Fin de l'intro : le site réapparaît (début du fondu), en haut de page ; puis l'intro est démontée.
+  const handleIntroReveal = useCallback(() => {
+    revealSite();
+    if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true, force: true });
+    else window.scrollTo(0, 0);
+    // la barre de défilement réapparaît : les animations au scroll recalculent leurs positions
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+  }, []);
+  const handleIntroDone = useCallback(() => setIntro(false), []);
+
   const handleHoverItem = (text: string) => {
     setCursorText(text);
     setIsHovered(true);
@@ -184,8 +200,10 @@ export default function App() {
       {/* Curseur Magnétique Custom */}
       <ClientOnly>
         <Suspense fallback={null}>
-          <CustomCursor cursorText={cursorText} isHovered={isHovered} />
-          <Background3D analyserRef={analyserRef} isIntroActive={false} />
+          {/* pendant l'intro : curseur système et une seule scène WebGL à la fois */}
+          {!intro && <CustomCursor cursorText={cursorText} isHovered={isHovered} />}
+          {!intro && <Background3D analyserRef={analyserRef} isIntroActive={false} />}
+          {intro && <DioramaIntro onReveal={handleIntroReveal} onDone={handleIntroDone} />}
         </Suspense>
       </ClientOnly>
 
@@ -251,14 +269,15 @@ export default function App() {
 
         <ClientOnly>
           <Suspense fallback={null}>
-            <AudioPlayer
+            {/* pas de musique pendant l'intro (on n'y entend que le ventilateur) */}
+            {!intro && <AudioPlayer
               isMuted={isMuted}
               toggleAudio={() => setIsMuted(!isMuted)}
               lang={lang}
               analyserRef={analyserRef}
               onHoverItem={handleHoverItem}
               onLeaveItem={handleLeaveItem}
-            />
+            />}
             {/* Outil de mesure (FPS…) : seulement en développement local, jamais en ligne */}
             {import.meta.env.DEV && <TechInspectorHUD lang={lang} />}
           </Suspense>

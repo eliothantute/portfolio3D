@@ -8,6 +8,7 @@ import { SliceText } from './SliceText';
 import { Link } from 'react-router';
 import { prefetchPath } from '../routes/pageLoaders';
 import { HeroLoader, loaderAlreadyShown } from './HeroLoader';
+import { useIntroDone } from '../diorama/intro';
 
 const PortfolioHero3D = lazy(() =>
   import('./PortfolioHero3D').then((m) => ({ default: m.PortfolioHero3D }))
@@ -53,7 +54,9 @@ interface HeroProps {
 export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, textStyle }) => {
   const roleLabel =
     lang === 'fr' ? 'Développeur front-end créatif — Paris' : 'Creative front-end developer — Paris';
-  const load3D = useIdleReady();
+  // l'arbre 3D attend aussi la fin de l'intro « bureau 3D » (une seule scène WebGL à la fois)
+  const introDone = useIntroDone();
+  const load3D = useIdleReady() && introDone;
   const [ready3D, setReady3D] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
   const handleReady = useCallback(() => setReady3D(true), []);

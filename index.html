@@ -7,6 +7,27 @@
     <script>
       try { if (localStorage.getItem('theme') !== 'light') document.documentElement.classList.add('dark'); } catch (e) { document.documentElement.classList.add('dark'); }
     </script>
+    <script>
+      // Intro « bureau 3D » (src/diorama) : jouée à la première arrivée sur l'accueil de la session (pas pour les
+      // robots d'indexation). ?intro=1 la force, ?intro=0 la saute. La classe masque le site en dessous (index.css)
+      // et les modèles 3D partent tout de suite, en parallèle du JS (repris par la scène via window.__glb).
+      (function () {
+        try {
+          var q = new URLSearchParams(location.search).get('intro');
+          var home = location.pathname === '/' || location.pathname === '/index.html';
+          var bot = /bot|crawl|spider|slurp|lighthouse|headless|preview/i.test(navigator.userAgent);
+          var seen = false;
+          try { seen = sessionStorage.getItem('diorama-intro-seen') === '1'; } catch (e) {}
+          if (!(q === '1' || (q !== '0' && home && !seen && !bot))) return;
+          document.documentElement.classList.add('diorama-intro');
+          window.__glb = {};
+          ['macbook', 'noodles_bowl_sf', 'lays_bag', 'mini_figurine'].forEach(function (n) {
+            var u = '/diorama/models/' + n + '.glb';
+            window.__glb[u] = fetch(u).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).catch(function () { return null; });
+          });
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&family=Newsreader:ital,opsz,wght@1,6..72,300;1,6..72,400&display=swap" onload="this.onload=null;this.rel='stylesheet'">

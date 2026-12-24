@@ -1,0 +1,231 @@
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { GRAB_CHANGED, SITE_FULL, deskCursor, notebook, scroll, site } from "@/src/diorama/lib/scroll";
+import { CLOSE_NOTEBOOK, OPEN_NOTEBOOK } from "@/src/diorama/lib/notebook";
+import { ENTER } from "@/src/diorama/lib/enter";
+import { NIGHT_CHANGED, TOGGLE_NIGHT, ambience } from "@/src/diorama/lib/ambience";
+import { SCENE_READY, loadState } from "@/src/diorama/lib/loading";
+import Loader from "./Loader";
+import Hint from "./Hint";
+import { HALO_DAY, HALO_NIGHT } from "@/src/diorama/lib/ui";
+import { SOUND_CHANGED, isSoundOn, setSound, stopSoundEngine } from "@/src/diorama/lib/sound";
+
+// Intro du portfolio : le bureau 3D en plein écran, par-dessus l'accueil (qui reste en dessous, dans le HTML).
+// On s'y promène au scroll, on clique les objets ; au bout, l'écran du MacBook affiche « Entrer » : la caméra plonge
+// dans l'écran (qui montre l'accueil du site) et l'intro s'efface sur le vrai site. Bouton « Entrer directement »
+// toujours visible. Son : uniquement le ventilateur.
+//
+// Le calque a SON PROPRE défilement (conteneur overflow + Lenis dédié) : le scroll de l'accueil n'est jamais touché.
+// data-lenis-prevent : le Lenis du portfolio (sur la fenêtre) ignore la molette et le doigt à l'intérieur du calque.
+const DioramaScene = lazy(() => import("./DioramaScene"));
+
+const FADE_MS = 700;
+const ICON_BTN = "flex h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center opacity-70 transition hover:scale-110 hover:opacity-100";
+const Svg = ({ children }: { children: ReactNode }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+);
+const MoonIcon = () => <Svg><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" /></Svg>;
+const SunIcon = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+  </Svg>
+);
+const Speaker = () => <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />;
+const SoundOnIcon = () => <Svg><Speaker /><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10" /></Svg>;
+const SoundOffIcon = () => <Svg><Speaker /><path d="M16 9.5l5 5M21 9.5l-5 5" /></Svg>;
+
+// WebGL indisponible ou erreur dans la scène : on ne bloque jamais le visiteur, l'intro s'efface sur le site
+class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onError(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+// onReveal : début du fondu de sortie (le site réapparaît en dessous) ; onDone : fin du fondu (l'intro peut être démontée)
+export default function Diorama({ onReveal, onDone }: { onReveal: () => void; onDone: () => void }) {
+  const root = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const [nbOpen, setNbOpen] = useState(false);
+  const [entering, setEntering] = useState(false); // plongée dans l'écran en cours
+  const [leaving, setLeaving] = useState(false); // fondu de sortie vers le site
+  const [grabbed, setGrabbed] = useState(false);
+  const [night, setNight] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const [ready, setReady] = useState(false); // scène chargée + shaders compilés : l'écran de chargement s'efface
+  const done = useRef(onDone);
+  done.current = onDone;
+  const reveal = useRef(onReveal);
+  reveal.current = onReveal;
+
+  // sortie (une seule fois) : fondu du calque, puis le portfolio reprend la main (App démonte l'intro)
+  const left = useRef(false);
+  const leave = useRef(() => {
+    if (left.current) return;
+    left.current = true;
+    reveal.current();
+    setLeaving(true);
+    window.setTimeout(() => done.current(), FADE_MS);
+  });
+
+  useEffect(() => {
+    if (loadState.ready) { setReady(true); return; }
+    const on = () => setReady(true);
+    window.addEventListener(SCENE_READY, on);
+    const safety = window.setTimeout(on, 30000); // filet : ne jamais rester bloqué derrière l'écran de chargement
+    return () => { window.removeEventListener(SCENE_READY, on); clearTimeout(safety); };
+  }, []);
+
+  useEffect(() => {
+    const wrapper = root.current!, inner = content.current!;
+    gsap.registerPlugin(ScrollTrigger);
+    const lenis = new Lenis({ wrapper, content: inner, lerp: 0.09, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+
+    // carnet : ouvert = scroll figé, caméra sur la page (CameraRig) ; Échap / clic sur la page / bouton pour refermer
+    const open = () => { notebook.open = true; setNbOpen(true); lenis.stop(); };
+    const close = () => { notebook.open = false; setNbOpen(false); lenis.start(); document.body.style.cursor = ""; };
+    // « Entrer » cliqué sur l'écran : la caméra plonge (CameraRig, site.index ≥ 0) ; arrivée = SITE_FULL → sortie
+    const enter = () => {
+      if (site.index >= 0) return;
+      if (notebook.open) close();
+      site.index = 0;
+      setEntering(true);
+      lenis.stop();
+      document.body.style.cursor = "";
+    };
+    const arrived = () => leave.current();
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && notebook.open) close(); };
+    window.addEventListener(OPEN_NOTEBOOK, open);
+    window.addEventListener(CLOSE_NOTEBOOK, close);
+    window.addEventListener(ENTER, enter);
+    window.addEventListener(SITE_FULL, arrived);
+    const grab = () => setGrabbed(deskCursor.grabbed);
+    window.addEventListener(GRAB_CHANGED, grab);
+    const nightChanged = () => setNight(ambience.target > 0.5);
+    window.addEventListener(NIGHT_CHANGED, nightChanged);
+    window.addEventListener("keydown", key);
+    // son du ventilateur : démarré au premier geste (exigence des navigateurs), sauf si le visiteur l'a coupé
+    const soundChanged = () => setSoundOn(isSoundOn());
+    window.addEventListener(SOUND_CHANGED, soundChanged);
+    let muted = false;
+    try { muted = localStorage.getItem("diorama-sound") === "0"; } catch {}
+    const firstGesture = (e: Event) => {
+      if (muted || (e.target as HTMLElement | null)?.closest?.("[data-sound-toggle]")) return;
+      setSound(true);
+    };
+    // iOS n'accorde l'audio qu'à la fin d'un toucher (touchend), pas au pointerdown
+    const gestureEvt = matchMedia("(pointer: coarse)").matches ? "touchend" : "pointerdown";
+    window.addEventListener(gestureEvt, firstGesture, { once: true });
+
+    const st = ScrollTrigger.create({
+      trigger: inner,
+      scroller: wrapper,
+      start: "top top",
+      end: "bottom bottom",
+      onUpdate: (self) => { scroll.progress = self.progress; },
+    });
+    return () => {
+      window.removeEventListener(OPEN_NOTEBOOK, open);
+      window.removeEventListener(CLOSE_NOTEBOOK, close);
+      window.removeEventListener(ENTER, enter);
+      window.removeEventListener(SITE_FULL, arrived);
+      window.removeEventListener(GRAB_CHANGED, grab);
+      window.removeEventListener(NIGHT_CHANGED, nightChanged);
+      window.removeEventListener(SOUND_CHANGED, soundChanged);
+      window.removeEventListener(gestureEvt, firstGesture);
+      window.removeEventListener("keydown", key);
+      stopSoundEngine();
+      notebook.open = false;
+      site.index = -1;
+      site.full = false;
+      st.kill();
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+      scroll.progress = 0;
+      document.body.style.cursor = "";
+    };
+  }, []);
+
+  const tone = night ? `text-zinc-100 ${HALO_NIGHT}` : `text-zinc-900 ${HALO_DAY}`;
+  const busy = nbOpen || entering;
+
+  return createPortal(
+    <div
+      ref={root}
+      data-lenis-prevent=""
+      data-diorama-intro=""
+      aria-label="Intro : bureau 3D interactif"
+      className={`fixed inset-0 z-[200] overflow-y-auto overscroll-contain bg-[#eae6df] font-mono text-zinc-900 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-opacity ease-out motion-reduce:transition-none ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      style={{ transitionDuration: `${FADE_MS}ms` }}
+    >
+      {/* longueur du parcours au scroll */}
+      <div ref={content} className="relative" style={{ height: "700vh" }} />
+      {/* pas de transform CSS ici : R3F mesure le canvas avec getBoundingClientRect (transform compris) */}
+      <div className="fixed inset-0">
+        <SceneBoundary onError={() => leave.current()}>
+          <Suspense fallback={null}>
+            <DioramaScene />
+          </Suspense>
+        </SceneBoundary>
+      </div>
+      <Loader ready={ready} />
+      <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} />
+
+      {/* CTA : entrer directement sur le site, toujours à portée */}
+      <button
+        type="button"
+        onClick={() => leave.current()}
+        className={`fixed right-5 top-6 z-20 flex h-10 items-center gap-2 px-1 text-xs uppercase tracking-[0.2em] underline-offset-4 transition-[opacity,color] duration-700 hover:underline pointer-coarse:right-4 pointer-coarse:top-4 pointer-coarse:h-11 ${tone} ${busy ? "pointer-events-none opacity-0" : "opacity-90 hover:opacity-100"}`}
+      >
+        Entrer sur le site <span aria-hidden="true">→</span>
+      </button>
+
+      {/* jour / nuit + son du ventilateur */}
+      <div className={`fixed left-4 top-4 z-20 flex gap-1 transition-[opacity,color] duration-700 ${tone} ${entering ? "pointer-events-none opacity-0" : ""}`}>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(TOGGLE_NIGHT))}
+          aria-label={night ? "Passer en mode jour" : "Passer en mode nuit"}
+          title={night ? "Mode jour" : "Mode nuit"}
+          className={ICON_BTN}
+        >
+          {night ? <SunIcon /> : <MoonIcon />}
+        </button>
+        <button
+          type="button"
+          data-sound-toggle=""
+          onClick={() => setSound(!soundOn)}
+          aria-pressed={soundOn}
+          aria-label={soundOn ? "Couper le son" : "Activer le son"}
+          title={soundOn ? "Couper le son" : "Activer le son"}
+          className={ICON_BTN}
+        >
+          {soundOn ? <SoundOnIcon /> : <SoundOffIcon />}
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new Event(CLOSE_NOTEBOOK))}
+        className={`fixed right-6 top-6 z-20 rounded-full border border-zinc-900/30 bg-[#eae6df]/70 px-4 py-2 text-xs uppercase tracking-wider text-zinc-900 backdrop-blur transition hover:bg-zinc-900 hover:text-white ${nbOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      >
+        Fermer le carnet ✕
+      </button>
+
+      {/* souris saisie : rappel discret */}
+      <div className={`pointer-events-none fixed bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full border border-zinc-900/20 bg-[#eae6df]/80 px-4 py-2 text-xs uppercase tracking-wider text-zinc-900 backdrop-blur transition pointer-coarse:bottom-[max(1.5rem,env(safe-area-inset-bottom))] pointer-coarse:w-max pointer-coarse:max-w-[calc(100vw-32px)] pointer-coarse:text-center pointer-coarse:text-[11px] pointer-coarse:leading-relaxed ${grabbed && !entering ? "opacity-100" : "opacity-0"}`}>
+        <span className="pointer-coarse:hidden">Souris en main — pointe « Entrer » sur l’écran et clique · clic ailleurs pour la lâcher</span>
+        <span className="hidden pointer-coarse:inline">Glisse sur l’écran pour viser<br />tape la souris pour cliquer</span>
+      </div>
+    </div>,
+    document.body,
+  );
+}

@@ -1,9 +1,27 @@
 @import "tailwindcss";
 
 @media (pointer: fine) {
-  body, a, button, [role='button'] {
+  html:not(.diorama-intro) body,
+  html:not(.diorama-intro) a,
+  html:not(.diorama-intro) button,
+  html:not(.diorama-intro) [role='button'] {
     cursor: none !important;
   }
+}
+
+/* Intro « bureau 3D » (src/diorama, classe posée par index.html) : le site attend, invisible, sous la scène.
+   Le curseur personnalisé n'est pas monté pendant l'intro : on garde le curseur système (la scène s'en sert). */
+html.diorama-intro {
+  overflow: hidden;
+  background: #eae6df;
+}
+html.diorama-intro #root {
+  visibility: hidden;
+}
+/* indice « scroll pour explorer » de l'intro : trait qui descend en boucle */
+@keyframes hint-drop {
+  0% { transform: translateY(-100%); }
+  70%, 100% { transform: translateY(260%); }
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
