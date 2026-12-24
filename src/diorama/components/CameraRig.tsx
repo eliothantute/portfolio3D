@@ -27,12 +27,18 @@ function coverDistance(fovDeg: number, aspect: number) {
 export default function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const s = useMemo(
-    () => ({ p: 0, pos: new THREE.Vector3(), target: new THREE.Vector3(), look: new THREE.Vector3(), hx: 0, hy: 0 }),
+    () => ({ p: 0, v: 0, pos: new THREE.Vector3(), target: new THREE.Vector3(), look: new THREE.Vector3(), hx: 0, hy: 0 }),
     []
   );
 
   useFrame((state, dt) => {
-    s.p += (scroll.progress - s.p) * (1 - Math.exp(-dt * 7));
+    if (COARSE) {
+      // tactile : le défilement natif avance par à-coups (lancer, inertie, arrêt net) → ressort critiquement amorti :
+      // la caméra accélère et freine en douceur, sans dépasser ; pas de temps borné (images lentes, onglet repris)
+      const h = Math.min(dt, 1 / 20), w = 6.5;
+      s.v += (w * w * (scroll.progress - s.p) - 2 * w * s.v) * h;
+      s.p += s.v * h;
+    } else s.p += (scroll.progress - s.p) * (1 - Math.exp(-dt * 7));
     // fenêtre plus étroite que 16:9 : on garde le champ HORIZONTAL des keyframes (sinon les objets au bord de la table
     // — ventilateur, PQ — sortent du cadre), plafonné pour ne pas déformer en portrait
     const aspect = state.size.width / state.size.height;

@@ -7,8 +7,8 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { SliceText } from './SliceText';
 import { Link } from 'react-router';
 import { prefetchPath } from '../routes/pageLoaders';
-import { HeroLoader, loaderAlreadyShown } from './HeroLoader';
-import { useIntroDone } from '../diorama/intro';
+import { HeroLoader, loaderAlreadyShown, markLoaderShown } from './HeroLoader';
+import { introActive, useIntroDone } from '../diorama/intro';
 
 const PortfolioHero3D = lazy(() =>
   import('./PortfolioHero3D').then((m) => ({ default: m.PortfolioHero3D }))
@@ -64,6 +64,14 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
   // qu'au moment où l'écran s'ouvre ; avant cela il est simplement présent, caché sous l'écran blanc.
   const [showLoader, setShowLoader] = useState(() => !loaderAlreadyShown());
   const [revealed, setRevealed] = useState(() => loaderAlreadyShown());
+  // Intro « bureau 3D » jouée : elle sert d'entrée, pas d'écran de chargement en plus (ni de 2e scène WebGL —
+  // le sablier 3D — qui tournerait, invisible, sous l'intro : risque de crash mémoire sur mobile)
+  useEffect(() => {
+    if (!introActive()) return;
+    markLoaderShown();
+    setShowLoader(false);
+    setRevealed(true);
+  }, []);
   const heroIn = revealed ? 'hero-in ' : '';
   // Intensité du voile : 100 % avec le texte, 30 % une fois le texte sorti (1 en dehors de l'accueil)
   const fullOpacity = useMotionValue(1);

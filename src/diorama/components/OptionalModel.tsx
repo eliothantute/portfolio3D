@@ -1,4 +1,5 @@
 import { useGLTF } from "@react-three/drei";
+import { modelUrl } from "@/src/diorama/lib/loading";
 import { Component, useEffect, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 
@@ -32,7 +33,7 @@ type Props = {
 };
 
 export default function OptionalModel({ name, placeholder, position = [0, 0, 0], rotationY = 0, onLoad }: Props) {
-  const url = `/diorama/models/${name}.glb`;
+  const url = modelUrl(name);
   const box = placeholder ? (
     <mesh position={[0, placeholder.size[1] / 2, 0]}>
       <boxGeometry args={placeholder.size} />

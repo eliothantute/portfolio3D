@@ -20,9 +20,12 @@
           try { seen = sessionStorage.getItem('diorama-intro-seen') === '1'; } catch (e) {}
           if (!(q === '1' || (q !== '0' && home && !seen && !bot))) return;
           document.documentElement.classList.add('diorama-intro');
+          // mobile (même règle que src/diorama/lib/device.ts) : modèles allégés
+          var lq = new URLSearchParams(location.search).get('lite');
+          var lite = lq === '1' || (lq !== '0' && (matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600));
           window.__glb = {};
           ['macbook', 'noodles_bowl_sf', 'lays_bag', 'mini_figurine'].forEach(function (n) {
-            var u = '/diorama/models/' + n + '.glb';
+            var u = '/diorama/models/' + (lite ? 'mobile/' : '') + n + '.glb';
             window.__glb[u] = fetch(u).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).catch(function () { return null; });
           });
         } catch (e) {}

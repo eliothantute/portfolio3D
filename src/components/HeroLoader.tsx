@@ -25,6 +25,10 @@ const LoaderHourglass3D = lazy(() => import('./LoaderHourglass3D'));
 let alreadyShown = false;
 /** Vrai si l'écran de chargement a déjà été joué pendant cette visite. */
 export const loaderAlreadyShown = () => alreadyShown;
+/** L'intro « bureau 3D » sert d'entrée : l'écran de chargement de l'accueil n'est alors pas joué. */
+export const markLoaderShown = () => {
+  alreadyShown = true;
+};
 
 const MIN_DURATION = 2400; // ms : durée minimale, même si tout est déjà en cache
 const MAX_WAIT = 6000; // ms : on n'attend jamais plus longtemps la fin du chargement

@@ -128,6 +128,17 @@ function DevHandle() {
   return null;
 }
 
+// Mobile : les ombres de contact rendent toute la scène une 2e fois (vue de dessus + flou) à chaque image — le poste le
+// plus cher pour un GPU de téléphone. Ici, une mise à jour toutes les `every` images (≈ 15 / s) : invisible à l'œil
+// (les ombres bougent peu), et le GPU respire. Astuce : ContactShadows recompte ses images à chaque rendu React,
+// donc frames={1} + un re-rendu périodique = une mise à jour par période.
+function ThrottledContactShadows({ every }: { every: number }) {
+  const [, setTick] = useState(0);
+  const n = useRef(0);
+  useFrame(() => { if (++n.current % every === 0) setTick((t) => (t + 1) % 1000); }); // re-rendu = 1 mise à jour
+  return <ContactShadows frames={1} position={[0, 0.002, 0]} scale={3.5} far={0.4} blur={1.8} opacity={SCENE_CONFIG.contactShadowOpacity} color="#1e1b18" resolution={512} />;
+}
+
 function AutoClear({ on }: { on: boolean }) {
   const gl = useThree((st) => st.gl);
   useFrame(() => {
@@ -248,7 +259,11 @@ function Scene({ quality, mobile }: { quality: 0 | 1 | 2; mobile: boolean }) {
 
       {/* ombres de contact douces sous chaque objet (en plus de l'ombre portée de la clé) */}
       <AutoClear on />
-      <ContactShadows position={[0, 0.002, 0]} scale={3.5} far={0.4} blur={1.8} opacity={SCENE_CONFIG.contactShadowOpacity} color="#1e1b18" resolution={mobile ? 512 : 1024} />
+      {mobile ? (
+        <ThrottledContactShadows every={4} />
+      ) : (
+        <ContactShadows position={[0, 0.002, 0]} scale={3.5} far={0.4} blur={1.8} opacity={SCENE_CONFIG.contactShadowOpacity} color="#1e1b18" resolution={1024} />
+      )}
       <AutoClear on={false} />
 
       <CameraRig />
@@ -294,6 +309,9 @@ export default function DioramaScene() {
   });
   // contexte WebGL perdu (mémoire GPU saturée sur mobile) : message + rechargement plutôt qu'un écran vide
   const [lost, setLost] = useState(false);
+  // mobile : résolution adaptative — 2× (net) au départ ; si le téléphone peine (PerformanceMonitor), on descend
+  // par paliers jusqu'à 1,3× plutôt que de saccader (sur ordinateur, c'est le niveau d'effets qui baisse)
+  const [dpr, setDpr] = useState(() => (LITE ? Math.min(2, window.devicePixelRatio || 1) : 2));
   if (lost)
     return (
       <div className="flex h-full items-center justify-center p-8 text-center font-mono text-xs uppercase tracking-wider text-zinc-700">
@@ -303,15 +321,19 @@ export default function DioramaScene() {
   return (
     <Canvas
       shadows={LITE ? false : "percentage"} // lite : ombres de contact seulement
-      dpr={[1, 2]} // mobile en lite : sans post-traitement, on peut rendre en vraie résolution 2× (net) ; DPR 3 plafonné
-      gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: SCENE_CONFIG.exposure }}
+      dpr={LITE ? dpr : [1, 2]} // DPR 3 plafonné à 2
+      // mobile : pas d'anticrénelage MSAA (le rendu 2× lisse déjà les bords ; ses tampons ×4 pèsent sur la mémoire GPU)
+      gl={{ antialias: !LITE, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: SCENE_CONFIG.exposure }}
       onCreated={({ gl, scene }) => {
         gl.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setLost(true); });
         if (import.meta.env.DEV) (globalThis as { __three?: unknown }).__three = { gl, scene }; // inspection mémoire (dev)
       }}
       camera={{ fov: SCENE_CONFIG.fov, near: 0.02, far: 10, position: [0, 0.2, 0.09] }} // position réelle : CameraRig (scroll)
     >
-      <PerformanceMonitor flipflops={3} onDecline={() => setQuality((q) => (Math.max(0, q - 1) as 0 | 1 | 2))} />
+      <PerformanceMonitor
+        flipflops={3}
+        onDecline={() => (LITE ? setDpr((d) => Math.max(1.3, Math.round((d - 0.35) * 100) / 100)) : setQuality((q) => (Math.max(0, q - 1) as 0 | 1 | 2)))}
+      />
       <Progress />
       <DevHandle />
       <Suspense fallback={null}>
