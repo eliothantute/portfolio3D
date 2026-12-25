@@ -13,7 +13,7 @@ import { introActive, useIntroDone } from '../diorama/intro';
 const PortfolioHero3D = lazy(() =>
   import('./PortfolioHero3D').then((m) => ({ default: m.PortfolioHero3D }))
 );
-const PetalBurst = lazy(() => import('./PetalBurst').then((m) => ({ default: m.PetalBurst })));
+const RainBurst = lazy(() => import('./RainBurst').then((m) => ({ default: m.RainBurst })));
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -131,10 +131,10 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
       {/* Grain de papier : la matière du bureau de l'intro, et il efface les bandes du dégradé sur les grands aplats */}
       <div aria-hidden="true" className="paper-grain pointer-events-none absolute inset-0" />
 
-      {/* Pluie de pétales à chaque clic, uniquement dans le hero */}
+      {/* Pluie à chaque clic, uniquement dans le hero : elle ruisselle sur les lettres du grand titre (data-rain) */}
       <ClientOnly>
         <Suspense fallback={null}>
-          <PetalBurst />
+          <RainBurst />
         </Suspense>
       </ClientOnly>
 
@@ -207,6 +207,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
           </div>
 
           <p
+            data-rain
             className={`${heroIn}-ml-1 mt-1 select-none whitespace-nowrap font-title font-bold uppercase leading-none text-ink`}
             style={{ fontSize: '18.5cqw', letterSpacing: '-0.02em', animationDelay: '0.35s' }}
           >
