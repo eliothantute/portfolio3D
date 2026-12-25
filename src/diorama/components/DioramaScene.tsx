@@ -25,6 +25,8 @@ import { deskCursor, scroll, site } from "@/src/diorama/lib/scroll";
 import Steam from "./Steam";
 import { PLACEMENT, POCARI_TARGET, TABLE_POSE } from "@/src/diorama/lib/cameraKeyframes";
 import { normalizer } from "@/src/diorama/lib/tuneModel";
+import { STAND } from "@/src/diorama/lib/stand";
+import { LaptopStand } from "./LaptopStand";
 import { attachScreenVideo } from "@/src/diorama/lib/screenVideo";
 import { LITE } from "@/src/diorama/lib/device";
 import { play } from "@/src/diorama/lib/sound";
@@ -193,7 +195,12 @@ function Scene({ quality, mobile }: { quality: 0 | 1 | 2; mobile: boolean }) {
         shadow-camera-near={0.5}
         shadow-camera-far={5}
       />
-      <ScreenGlow lightRef={refs.glow} />
+      {/* halo de l'écran : suit le MacBook sur son support */}
+      <group position={[0, STAND.lift, STAND.z]} rotation={[STAND.angle, 0, 0]}>
+        <group position={[0, 0, -STAND.z]}>
+          <ScreenGlow lightRef={refs.glow} />
+        </group>
+      </group>
       {/* soleil filtré par des palmes (ombres de feuilles qui bougent) — desktop seulement (ombres coupées en lite) */}
       {!mobile && <Sunlight />}
       {/* jour ↔ nuit (bouton de Diorama.tsx) */}
@@ -212,16 +219,23 @@ function Scene({ quality, mobile }: { quality: 0 | 1 | 2; mobile: boolean }) {
           <meshStandardMaterial color={SCENE_CONFIG.tableColor} roughness={0.85} metalness={0} />
         </RoundedBox>
       </group>
-      {/* MacBook : clic sur le châssis (hors écran) = fermer / ouvrir l'écran */}
-      <group
-        {...laptopTap}
-        onPointerOver={(e) => { if (deskCursor.grabbed || isScreenHit(e.object)) return; e.stopPropagation(); document.body.style.cursor = "pointer"; }}
-        onPointerOut={() => { if (!deskCursor.grabbed) document.body.style.cursor = ""; }}
-      >
-        <OptionalModel name="macbook" onLoad={(sc) => { normalizer("macbook")(sc); attachScreenVideo(sc); laptop.pivot = sc.getObjectByName("MacBook_LidPivot") ?? null; }} />
+      <LaptopStand />
+      {/* MacBook sur son support : tout pivote d'un bloc autour de l'arête avant (voir lib/stand.ts) ; les éléments
+          gardent leurs coordonnées d'origine (le groupe intérieur annule le décalage du pivot) */}
+      <group position={[0, STAND.lift, STAND.z]} rotation={[STAND.angle, 0, 0]}>
+        <group position={[0, 0, -STAND.z]}>
+        {/* MacBook : clic sur le châssis (hors écran) = fermer / ouvrir l'écran */}
+        <group
+          {...laptopTap}
+          onPointerOver={(e) => { if (deskCursor.grabbed || isScreenHit(e.object)) return; e.stopPropagation(); document.body.style.cursor = "pointer"; }}
+          onPointerOut={() => { if (!deskCursor.grabbed) document.body.style.cursor = ""; }}
+        >
+          <OptionalModel name="macbook" onLoad={(sc) => { normalizer("macbook")(sc); attachScreenVideo(sc); laptop.pivot = sc.getObjectByName("MacBook_LidPivot") ?? null; }} />
+        </group>
+        <LaptopLid />
+        <ScreenUI />
+        </group>
       </group>
-      <LaptopLid />
-      <ScreenUI />
       <KeyCard />
       <Leaflet />
       {/* carnet Campus : fermé, s'ouvre au clic (couverture sur charnière) */}
