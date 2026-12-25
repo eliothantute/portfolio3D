@@ -62,7 +62,8 @@ export default function App() {
   // Always start dark to match the pre-rendered HTML; the saved choice is applied right after hydration.
   const [theme, setTheme] = useState<Theme>('dark');
   useEffect(() => {
-    if (localStorage.getItem('theme') === 'light') setTheme('light');
+    // clé « v2 » : les choix enregistrés avec l'ancien bouton (libellé inversé) sont oubliés, tout le monde repart du beige
+    if (localStorage.getItem('theme-v2') === 'light') setTheme('light');
   }, []);
   const analyserRef = useRef<AnalyserNode | null>(null);
   // Intro « bureau 3D » en cours (décidée par index.html). Faux au rendu serveur ; ne sert qu'à du contenu
@@ -73,10 +74,10 @@ export default function App() {
     const root = document.documentElement;
     if (theme === 'dark') {
       root.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
+      localStorage.setItem('theme-v2', 'dark');
     } else {
       root.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
+      localStorage.setItem('theme-v2', 'light');
     }
   }, [theme]);
 
