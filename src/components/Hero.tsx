@@ -170,6 +170,17 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
                 <ScrambleText text={roleLabel} />
               </span>
             </h1>
+            {/* Statut : visible dès la première seconde pour un recruteur ou un client (ordinateur et tablette) */}
+            <p
+              style={{ animationDelay: '0.25s' }}
+              className={`${heroIn}hidden w-fit items-center gap-2 rounded-full border border-ink/25 px-3 py-1.5 font-ui text-[10px] uppercase tracking-[0.12em] text-ink sm:inline-flex sm:text-label sm:tracking-label`}
+            >
+              <span aria-hidden="true" className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60 motion-reduce:animate-none" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+              </span>
+              {lang === 'fr' ? 'Disponible pour missions freelance' : 'Available for freelance work'}
+            </p>
             <p
               style={{ animationDelay: '0.3s' }}
               className={`${heroIn}max-w-[20ch] font-accent text-2xl font-light italic leading-[1.12] text-ink sm:text-subtitle lg:text-[40px]`}
