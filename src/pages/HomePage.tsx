@@ -1,8 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { useMotionValueEvent, useScroll, useTransform } from 'framer-motion';
+import React from 'react';
 import { usePinnedExit } from '../components/usePinnedExit';
-import { BandWipe } from '../components/BandWipe';
-import { sfx } from '../components/sfx';
+import { LabNotebook } from '../components/LabNotebook';
 import { Project, Language } from '../types';
 import { Hero } from '../components/Hero';
 import { HomeExperiments } from '../components/HomeExperiments';
@@ -26,42 +24,15 @@ interface HomePageProps {
  * 1. l'arbre reste collé ; ELIOT LAB et l'étiquette montent en devenant transparents ;
  * 2. une fois le texte sorti, l'arbre se décolle et remonte avec la page, enchaîné à la section suivante
  *    (même fond, aucune démarcation) ; sa 3D se met en pause d'elle-même une fois hors de l'écran ;
- * 3. un rideau de bandes passe entre les projets et les expériences, et dévoile la première scène.
+ * 3. entre les projets et les expériences, le « carnet de labo » (LabNotebook) : une transition racontée en 3D
+ *    qui finit en plein écran sur la première expérience ; la section des expériences remonte d'un écran dessous
+ *    pour prendre le relais au même cadrage.
  */
 export default function HomePage({ lang, projects, analyserRef, onHoverItem, onLeaveItem }: HomePageProps) {
   // ELIOT LAB traverse l'écran jusqu'en haut, par-dessus l'arbre, en devenant transparent
   // (course = 85 % d'écran, à la vitesse du défilement). Pas de phase de relais : dès que le texte est sorti,
   // l'arbre se décolle et remonte avec la page, comme s'il faisait partie de la section suivante.
   const pin = usePinnedExit({ exitVh: 85, handoffVh: 0, liftVh: 85 });
-
-  // Rideau entre les projets et les expériences : piloté par le défilement, exprimé en hauteurs d'écran par rapport
-  // au haut de la section des expériences (0 = son haut touche le haut de l'écran, c.-à-d. le moment où elle se colle).
-  // Les bandes montent 55 % d'écran avant, couvrent tout à −23 %, puis repartent et dévoilent la première carte.
-  const { scrollY } = useScroll();
-  const expRef = React.useRef<HTMLDivElement>(null);
-  const [geo, setGeo] = useState({ vh: 800, top: 1e6 });
-  useEffect(() => {
-    const el = expRef.current;
-    const update = () => {
-      if (!el) return;
-      setGeo({ vh: window.innerHeight, top: el.getBoundingClientRect().top + window.scrollY });
-    };
-    update();
-    const observer = new ResizeObserver(update); // la page change de hauteur (images, polices) : on remesure
-    observer.observe(document.body);
-    window.addEventListener('resize', update);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', update);
-    };
-  }, []);
-  const screens = useTransform(scrollY, (y) => ((y - geo.top) / geo.vh) * 100);
-  // Souffle au départ du rideau (dans les deux sens de défilement)
-  const lastScreens = React.useRef(-1e6);
-  useMotionValueEvent(screens, 'change', (v) => {
-    if ((lastScreens.current < -55) !== (v < -55)) sfx.whoosh();
-    lastScreens.current = v;
-  });
 
   return (
     <main className="relative bg-paper text-ink">
@@ -82,18 +53,15 @@ export default function HomePage({ lang, projects, analyserRef, onHoverItem, onL
         </div>
       </div>
 
-      {/* Rideau vertical (au-dessus de tout, fixé à l'écran) : la transition entre les projets et les expériences */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-30 overflow-hidden">
-        <BandWipe progress={screens} center={-23} half={32} bandLen={16} count={9} axis="y" />
-      </div>
-
       {/* Sections suivantes : sans fond propre (on voit le papier de la page), remontées de 45 % d'écran sur le bas
           du hero (vide une fois le texte sorti) : l'arbre remonte pendant que « Projets sélectionnés » s'écrit. */}
       <div className="relative -mt-[45vh] supports-[height:100svh]:-mt-[45svh]">
         {/* stack={false} : les expériences, qui suivent, n'ont pas de fond — les projets ne doivent pas rester dessous */}
         <HomeSelectedWork lang={lang} projects={projects} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} stack={false} />
-        <div ref={expRef}>
-          <HomeExperiments lang={lang} />
+        <LabNotebook lang={lang} />
+        {/* remontée d'un écran sous le carnet (qui passe au-dessus, z-10) : relais au même cadrage, sans coupure */}
+        <div className="relative -mt-[100vh] supports-[height:100svh]:-mt-[100svh]">
+          <HomeExperiments lang={lang} continuous />
         </div>
         <HomeContact lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
       </div>

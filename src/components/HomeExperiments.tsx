@@ -77,7 +77,9 @@ const Scene: React.FC<{
   vp: { w: number; h: number };
   pitch: string;
   cta: string;
-}> = ({ demo, k, progress, reduced, vp, pitch, cta }) => {
+  /** Scène déjà en plein écran au départ (relais du carnet de labo) : pas d'approche depuis le lointain. */
+  full?: boolean;
+}> = ({ demo, k, progress, reduced, vp, pitch, cta, full = false }) => {
   // Fenêtre « au loin » : format 2,39:1 (16:9 sur mobile), réduite à 38 % (72 % sur mobile)
   const mobile = vp.w < 640;
   const aspect = mobile ? 16 / 9 : 2.39;
@@ -86,10 +88,10 @@ const Scene: React.FC<{
   const insetY = Math.max(0, (1 - vp.w / aspect / vp.h) / 2) * 100;
 
   // 0 → 1 pendant l'apparition et l'approche
-  const t = useTransform(progress, [at(k, 0), at(k, APPROACH_END)], [0, 1], { ease: easeInOut });
+  const t = useTransform(progress, (p) => (full ? 1 : easeInOut(Math.min(1, Math.max(0, (p - at(k, 0)) / (at(k, APPROACH_END) - at(k, 0)))))));
   // Chaque carte apparaît en fondu une fois sa transition passée (rideau vertical pour la première,
   // bandes horizontales pour les suivantes) : on ne la voit jamais avant ni pendant la transition
-  const appear = useTransform(progress, [at(k, 0.01), at(k, 0.06)], [0, 1]);
+  const appear = useTransform(progress, (p) => (full ? 1 : Math.min(1, Math.max(0, (p - at(k, 0.01)) / (at(k, 0.06) - at(k, 0.01))))));
   const scale = useTransform(t, (v) => (reduced ? 1 : farScale + (1 - farScale) * v));
   const rotateX = useTransform(t, (v) => (reduced ? 0 : 6 * (1 - v)));
   const edge = useTransform(t, (v) => (reduced ? 0 : insetY * (1 - v)));
@@ -129,7 +131,7 @@ const Scene: React.FC<{
   useMotionValueEvent(progress, 'change', (p) => setActive(isOn(p)));
 
   return (
-    <motion.div style={{ visibility }} className="absolute inset-0">
+    <motion.div style={{ visibility }} className="absolute inset-0" data-lab-first={full ? '' : undefined}>
       {/* La carte : un calque plein écran, réduit et découpé en fenêtre large au loin, qui grandit et s'ouvre */}
       <motion.div
         style={{ scale, rotateX, opacity: appear, transformPerspective: 1400 }}
@@ -209,7 +211,11 @@ const Scene: React.FC<{
  * Tout découle d'une seule valeur : la progression du défilement dans la section (0 → 1). En remontant,
  * tout se rembobine.
  */
-export const HomeExperiments: React.FC<{ lang: Language }> = ({ lang }) => {
+export const HomeExperiments: React.FC<{
+  lang: Language;
+  /** La première scène démarre en plein écran (elle prend le relais du carnet de labo, voir LabNotebook). */
+  continuous?: boolean;
+}> = ({ lang, continuous = false }) => {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion() ?? false;
   const vp = useViewport();
@@ -266,6 +272,7 @@ export const HomeExperiments: React.FC<{ lang: Language }> = ({ lang }) => {
             vp={vp}
             pitch={pitches[demo.id]}
             cta={t.demo}
+            full={continuous && k === 0}
           />
         ))}
 
