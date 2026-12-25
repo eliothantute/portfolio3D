@@ -12,7 +12,6 @@ import { ArrowUpRight } from 'lucide-react';
 import { Language } from '../types';
 import { DEMOS, DEMO_PITCH, LoopVideo } from './LabDemos';
 import { useRiseAndFade } from './usePinnedExit';
-import { BandWipe } from './BandWipe';
 import { Reveal } from './ScrollReveal';
 import { setAmbience, sfx } from './sfx';
 
@@ -46,15 +45,23 @@ const TEXT_OUT: [number, number] = [0.76, 0.98];
 /** Zoom de la traversée (modéré : l'image HD reste nette même agrandie). */
 const ZOOM = 1.3;
 
-/** Transition entre deux scènes : nombre de bandes, durée de chaque moitié et d'une bande (en progression totale). */
-const BANDS = 7;
+/** Transition entre deux scènes : fondu au papier, durée de chaque moitié (en progression totale). */
 const HALF = 0.05;
-const BAND_LEN = 0.026;
 
 /** Point de la progression totale (0 → 1) correspondant à l'instant `q` de la scène `k`. */
 const at = (k: number, q: number) => (k + q) / N;
 /** Courbe douce au départ et à l'arrivée : la carte reste un moment au loin, puis se rapproche et se pose. */
 const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+/** Fondu au papier entre deux scènes : le papier monte jusqu'à couvrir l'écran à `center`, puis se retire. */
+const PaperFade: React.FC<{ progress: MotionValue<number>; center: number }> = ({ progress, center }) => {
+  const opacity = useTransform(progress, [center - HALF, center, center + HALF], [0, 1, 0]);
+  return (
+    <motion.div aria-hidden="true" style={{ opacity }} className="pointer-events-none absolute inset-0 bg-paper">
+      <div className="paper-grain absolute inset-0" />
+    </motion.div>
+  );
+};
 
 /** Taille de la fenêtre du navigateur (pour calculer la fenêtre « au loin » au bon format). */
 function useViewport() {
@@ -276,11 +283,9 @@ export const HomeExperiments: React.FC<{
           />
         ))}
 
-        {/* Les transitions : une série de bandes au début de chaque scène, sauf la première */}
+        {/* Les transitions : la scène qui finit se fond dans le papier, la suivante en ressort (au loin, puis approche) */}
         {SCENES.slice(1).map((demo, j) => (
-          <div key={demo.id} aria-hidden="true" className="pointer-events-none absolute inset-0">
-            <BandWipe progress={scrollYProgress} center={at(j + 1, 0)} half={HALF} bandLen={BAND_LEN} count={BANDS} axis="x" />
-          </div>
+          <PaperFade key={demo.id} progress={scrollYProgress} center={at(j + 1, 0)} />
         ))}
       </div>
     </section>

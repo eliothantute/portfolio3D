@@ -105,8 +105,8 @@ export const HomeSelectedWork: React.FC<{
         </div>
       </div>
 
-      {/* Les cartes : 2 colonnes, plus grandes ; la page remonte au-dessus du titre sorti */}
-      <div className={`${DA_CONTAINER} -mt-[30vh]`}>
+      {/* Les cartes : 2 colonnes ; elles remontent pendant que le titre s'en va (pas d'écran vide entre les deux) */}
+      <div className={`${DA_CONTAINER} -mt-[60vh]`}>
         <ProjectCardGrid projects={selection} columns={2} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
         <div className="mt-14 flex justify-end font-ui text-label uppercase tracking-label text-ink sm:text-xs">
           <Link to="/projets" className="underline decoration-1 underline-offset-4 transition-opacity hover:opacity-60">

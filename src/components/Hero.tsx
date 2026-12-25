@@ -92,7 +92,8 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
         <HeroLoader lang={lang} onReveal={() => setRevealed(true)} onDone={() => setShowLoader(false)} />
       )}
 
-      <div className="absolute inset-0">
+      {/* mobile : l'arbre remonte un peu, pour que son socle ne passe pas sous le texte du bas */}
+      <div className="absolute inset-0 max-sm:-translate-y-[9svh]">
         {/* Poster : rendu statique de l'arbre, au même cadrage que la caméra 3D (carré centré, hauteur du hero).
             Présent dans le HTML pré-rendu, il s'affiche tout de suite puis s'efface quand la 3D est prête. */}
         <img
@@ -162,7 +163,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
             <div className="flex min-w-0 flex-col gap-2 sm:gap-3">
             <h1
               style={{ animationDelay: '0.2s' }}
-              className={`${heroIn}flex items-center gap-2 font-ui text-label font-normal uppercase tracking-label text-ink/80`}
+              className={`${heroIn}flex items-center gap-2 whitespace-nowrap font-ui text-[10px] font-normal uppercase tracking-[0.12em] text-ink/80 sm:text-label sm:tracking-label`}
             >
               <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
               <span className="sr-only">{roleLabel}</span>

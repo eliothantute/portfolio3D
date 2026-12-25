@@ -1,8 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
-import { MotionConfig, animate, useMotionValue } from 'framer-motion';
+import { MotionConfig, animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import { loadExperiment, loadFlock, loadHome, loadKarma, loadLab, loadSections } from './routes/pageLoaders';
-import { BandWipe } from './components/BandWipe';
 import { projectsData } from './data/projects';
 import { Language, Theme } from './types';
 import { Navbar } from './components/Navbar';
@@ -32,12 +31,12 @@ const PortraitPage = sectionPage('PortraitPage');
 const ContactPage = sectionPage('ContactPage');
 
 /**
- * Transition entre deux pages : les bandes de l'accueil (BandWipe, couleur du texte : noires en thème clair).
- * 9 bandes verticales montent depuis le bas et couvrent l'écran ; on change de page pendant que tout est couvert
- * (l'ancienne page reste affichée jusque-là) ; puis les bandes repartent par le haut et dévoilent la nouvelle page.
+ * Transition entre deux pages : fondu au papier (la matière du site, comme entre les scènes du Labo).
+ * Le papier monte jusqu'à couvrir l'écran ; on change de page pendant que tout est couvert (l'ancienne page reste
+ * affichée jusque-là) ; puis il se retire et dévoile la nouvelle page.
  *
- * BandWipe est d'habitude piloté par le défilement. Ici, on lui donne une valeur animée dans le temps
- * (useMotionValue + animate) : 0 → 0,5 les bandes arrivent, 0,5 elles couvrent tout, 0,5 → 1 elles repartent.
+ * Valeur animée dans le temps (useMotionValue + animate) : 0 → 0,5 le papier arrive, 0,5 il couvre tout,
+ * 0,5 → 1 il se retire.
  */
 const BANDS_DURATION = 1.5; // secondes, aller et retour compris
 const BANDS_TIMES = [0, 0.38, 0.55, 1]; // arrivée, écran couvert (on change de page ici), départ
@@ -90,6 +89,7 @@ export default function App() {
   const shownPath = useRef(location.pathname);
   const [pageChanges, setPageChanges] = useState(0);
   const bands = useMotionValue(0);
+  const paperVeil = useTransform(bands, [0.08, 0.5, 0.92], [0, 1, 0]);
   useLayoutEffect(() => {
     // Même page (seule l'ancre ou les paramètres changent) : pas de transition
     if (location.pathname === shownPath.current) {
@@ -225,10 +225,10 @@ export default function App() {
         />
         )}
 
-        {/* Transition entre les pages : bandes verticales (hors écran au repos) */}
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[45] overflow-hidden">
-          <BandWipe progress={bands} center={0.5} half={0.4} bandLen={0.2} count={9} axis="y" />
-        </div>
+        {/* Transition entre les pages : fondu au papier (transparent au repos) */}
+        <motion.div aria-hidden="true" style={{ opacity: paperVeil }} className="pointer-events-none fixed inset-0 z-[45] bg-paper">
+          <div className="paper-grain absolute inset-0" />
+        </motion.div>
 
         {/* Recréé à chaque page : la classe page-enter rejoue l'apparition progressive (index.css) */}
         <div key={shown.pathname} className={pageChanges > 0 ? 'page-enter' : undefined}>
