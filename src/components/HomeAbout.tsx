@@ -13,12 +13,12 @@ export const HomeAbout: React.FC<{ lang: Language }> = ({ lang }) => {
     ? [
         { h: 'Ce que je fais', t: 'Sites et interfaces web sur mesure : direction visuelle, intégration fidèle au pixel, animation et 3D quand elle sert le propos.' },
         { h: 'Avec quoi', t: 'React, Next.js, TypeScript, Tailwind, GSAP, Three.js, GLSL.' },
-        { h: 'Mon parcours', t: 'Cinq ans de cuisine pro, puis la musique électronique : producteur, DJ et sound designer. Deux métiers de rythme et de détail, avant le front-end.' },
+        { h: 'Mon parcours', t: 'Musique depuis 2018 : producteur electro, DJ, sound designer. Cinq ans de cuisine, chef de ramen. Aujourd’hui développeur front-end autodidacte : OpenClassrooms, tutoriels et pratique.' },
       ]
     : [
         { h: 'What I do', t: 'Custom websites and interfaces: art direction, pixel-perfect integration, animation and 3D when it serves the idea.' },
         { h: 'With', t: 'React, Next.js, TypeScript, Tailwind, GSAP, Three.js, GLSL.' },
-        { h: 'Background', t: 'Five years in professional kitchens, then electronic music: producer, DJ and sound designer. Two crafts of rhythm and detail, before front-end.' },
+        { h: 'Background', t: 'Music since 2018: electro producer, DJ, sound designer. Five years in kitchens, as a ramen chef. Today a self-taught front-end developer: OpenClassrooms, tutorials and practice.' },
       ];
   return (
     <section aria-labelledby="home-about-title" className="relative z-10 bg-paper pb-section pt-8 text-ink sm:pt-12">
