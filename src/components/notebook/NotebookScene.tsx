@@ -5,11 +5,11 @@ import type { MotionValue } from 'framer-motion';
 import * as THREE from 'three';
 import { BOOK, disposePages, type BookPages } from './draw';
 import { T, pageRectToWorld, type Key, type Story } from './book';
-import { Language, Project } from '../../types';
-import { labStory, projectsStory } from './stories';
+import { Language } from '../../types';
+import { labStory } from './stories';
 
 /**
- * Scène d'un carnet de l'accueil, pilotée par le défilement (progress 0 → 1, voir NotebookStory.tsx).
+ * Scène d'un carnet de l'accueil, pilotée par le défilement (progress 0 → 1, voir LabNotebook.tsx).
  * Le carnet est générique : sa couverture, ses feuillets et la caméra viennent de la « story » (projets ou labo).
  *
  * Repère : le dos (spirale) du carnet est en x = 0, la page de droite s'étend vers +x ; haut de page vers −z.
@@ -301,15 +301,9 @@ function Scene({ story, progress, playing }: { story: Story; progress: MotionVal
   );
 }
 
-export type NotebookKind = { kind: 'projects'; lang: Language; projects: Project[] } | { kind: 'lab'; lang: Language };
-
-export default function NotebookScene({ book, progress, playing }: { book: NotebookKind; progress: MotionValue<number>; playing: boolean }) {
+export default function NotebookScene({ lang, progress, playing }: { lang: Language; progress: MotionValue<number>; playing: boolean }) {
   // la configuration du carnet est construite ici, dans le chunk de la scène (Three.js reste hors du code de départ)
-  const projects = book.kind === 'projects' ? book.projects : null;
-  const story = useMemo(
-    () => (projects ? projectsStory(book.lang, projects) : labStory(book.lang)),
-    [book.lang, projects] // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  const story = useMemo(() => labStory(lang), [lang]);
   const coarse = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
   return (
     <Canvas

@@ -304,6 +304,25 @@ const ProjectCard: React.FC<{
   );
 };
 
+/**
+ * Média animé d'un projet seul (vidéos enchaînées, diaporama ou image en mouvement), sans la carte autour :
+ * réutilisé par l'index des projets de l'accueil (le grand « écran »).
+ */
+export const ProjectMedia: React.FC<{ project: Project; index: number }> = ({ project, index }) => {
+  const motionStyle = motionFor(project.id, index);
+  return (
+    <span className={`thumb-motion ${motionStyle.wrap}`} style={motionStyle.origin ? { transformOrigin: motionStyle.origin } : undefined}>
+      {motionStyle.videos ? (
+        <ThumbVideos videos={motionStyle.videos} />
+      ) : motionStyle.slides ? (
+        <ThumbSlideshow slides={motionStyle.slides} />
+      ) : (
+        <ProjectArtwork project={project} mode="card" className={motionStyle.img ?? ''} />
+      )}
+    </span>
+  );
+};
+
 /** Grille de projets : les cartes du Labo (même style), 1 colonne sur mobile, 2 sur tablette, 3 sur desktop. */
 export const ProjectCardGrid: React.FC<ProjectCardGridProps> = ({ projects, columns = 3, onHoverItem, onLeaveItem }) => {
   if (projects.length === 0) return null;
