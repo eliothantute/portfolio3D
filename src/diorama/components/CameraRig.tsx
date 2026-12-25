@@ -51,6 +51,31 @@ function startGyro() {
   else attach();
   return () => { stopAsking(); window.removeEventListener("deviceorientation", onOrient); };
 }
+// tactile : glisser le doigt vers la droite fait tourner la caméra vers la droite (et inversement). Le glissement vertical
+// reste le défilement natif (touch-action: pan-y sur le calque). Au lâcher, le regard revient doucement au centre.
+const touchLook = { down: false, id: -1, lastX: 0, target: 0, cur: 0 };
+const TOUCH_SPAN = 0.55; // part de la largeur d'écran à parcourir pour atteindre l'amplitude maximale
+function startTouchLook() {
+  const down = (e: PointerEvent) => {
+    if (e.pointerType !== "touch" || (e.target as HTMLElement | null)?.closest?.("button, a, [data-sound-toggle]")) return;
+    touchLook.down = true; touchLook.id = e.pointerId; touchLook.lastX = e.clientX;
+  };
+  const move = (e: PointerEvent) => {
+    if (!touchLook.down || e.pointerId !== touchLook.id) return;
+    const dx = e.clientX - touchLook.lastX;
+    touchLook.lastX = e.clientX;
+    touchLook.target = THREE.MathUtils.clamp(touchLook.target + dx / (window.innerWidth * TOUCH_SPAN), -1, 1);
+  };
+  const up = (e: PointerEvent) => { if (e.pointerId === touchLook.id) touchLook.down = false; };
+  window.addEventListener("pointerdown", down, { passive: true });
+  window.addEventListener("pointermove", move, { passive: true });
+  window.addEventListener("pointerup", up, { passive: true });
+  window.addEventListener("pointercancel", up, { passive: true });
+  return () => {
+    window.removeEventListener("pointerdown", down); window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+  };
+}
 const hDir = new THREE.Vector3(), hRight = new THREE.Vector3(), hLook = new THREE.Vector3();
 const SITE_FOV = 34, SITE_FOV_PORTRAIT = 52;
 function coverDistance(fovDeg: number, aspect: number) {
@@ -65,13 +90,17 @@ export default function CameraRig() {
     []
   );
 
-  useEffect(() => (COARSE ? startGyro() : undefined), []);
+  useEffect(() => {
+    if (!COARSE) return;
+    const stopGyro = startGyro(), stopTouch = startTouchLook();
+    return () => { stopGyro(); stopTouch(); };
+  }, []);
 
   useFrame((state, dt) => {
     if (COARSE) {
       // tactile : le défilement natif avance par à-coups (lancer, inertie, arrêt net) → ressort critiquement amorti :
       // la caméra accélère et freine en douceur, sans dépasser ; pas de temps borné (images lentes, onglet repris)
-      const h = Math.min(dt, 1 / 20), w = 10;
+      const h = Math.min(dt, 1 / 20), w = 14;
       s.v += (w * w * (scroll.progress - s.p) - 2 * w * s.v) * h;
       s.p += s.v * h;
     } else s.p += (scroll.progress - s.p) * (1 - Math.exp(-dt * 7));
@@ -86,7 +115,12 @@ export default function CameraRig() {
     // tactile : la tête réagit dès le plan d'ouverture (plus discrète en plan serré : 0,45), sinon l'inclinaison semblait « ne rien faire »
     const headOn = (COARSE && !gyro.on) || deskCursor.grabbed ? 0
       : (COARSE ? THREE.MathUtils.lerp(0.45, 1, THREE.MathUtils.smoothstep(s.p, 0.2, 0.4)) : THREE.MathUtils.smoothstep(s.p, 0.2, 0.4)) * (1 - notebook.e) * (1 - site.e);
-    s.hx = THREE.MathUtils.damp(s.hx, THREE.MathUtils.clamp(COARSE ? gyro.x : state.pointer.x, -1, 1) * headOn, 3, dt);
+    // glissement du doigt : suivi direct pendant le geste, retour au centre en douceur au lâcher
+    if (!touchLook.down) touchLook.target = THREE.MathUtils.damp(touchLook.target, 0, 2.2, dt);
+    touchLook.cur = THREE.MathUtils.damp(touchLook.cur, touchLook.target, 26, dt);
+    const touchGate = (1 - notebook.e) * (1 - site.e) * (deskCursor.grabbed ? 0 : 1);
+    const hxGoal = THREE.MathUtils.clamp(COARSE ? gyro.x : state.pointer.x, -1, 1) * headOn + touchLook.cur * touchGate;
+    s.hx = THREE.MathUtils.damp(s.hx, THREE.MathUtils.clamp(hxGoal, -1.2, 1.2), touchLook.down ? 18 : 4, dt);
     s.hy = THREE.MathUtils.damp(s.hy, THREE.MathUtils.clamp(COARSE ? gyro.y : state.pointer.y, -1, 1) * headOn, 3, dt);
 
     // carnet ouvert : vol vers une vue penchée sur la double page (NOTEBOOK_FOCUS = spirale)

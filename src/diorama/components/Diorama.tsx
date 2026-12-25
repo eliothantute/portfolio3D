@@ -175,7 +175,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       data-lenis-prevent=""
       data-diorama-intro=""
       aria-label="Intro : bureau 3D interactif"
-      className={`fixed inset-0 z-[200] overflow-y-auto overscroll-contain bg-[#eae6df] font-mono text-zinc-900 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-opacity ease-out motion-reduce:transition-none ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      className={`fixed inset-0 z-[200] touch-pan-y overflow-y-auto overscroll-contain bg-[#eae6df] font-mono text-zinc-900 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-opacity ease-out motion-reduce:transition-none ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
       style={{ transitionDuration: `${FADE_MS}ms` }}
     >
       {/* longueur du parcours au scroll */}
