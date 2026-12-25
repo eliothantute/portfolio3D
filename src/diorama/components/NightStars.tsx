@@ -17,7 +17,7 @@ import { LITE } from "@/src/diorama/lib/device";
  */
 const R = 8;
 // le champ de la caméra ne couvre qu'une petite part du ciel, et la table en cache une autre : il faut beaucoup d'étoiles
-const N_STARS = LITE ? 900 : 2000;
+const N_STARS = LITE ? 4500 : 2000;
 const N_TRAIL = 44;
 
 const STAR_VERT = /* glsl */ `
@@ -77,7 +77,7 @@ export function NightStars() {
       v.normalize().multiplyScalar(R);
       pos.set([v.x, v.y, v.z], i * 3);
       const k = Math.pow(Math.random(), 3.2); // surtout de petites étoiles faibles ; quelques-unes brillantes
-      size[i] = 1.6 + k * 2.8;
+      size[i] = (LITE ? 2.1 : 1.6) + k * 2.8;
       base[i] = 0.4 + k * 0.6 + Math.random() * 0.15;
       amp[i] = Math.random() < 0.45 ? rand(0.35, 0.8) : rand(0.05, 0.2); // seule une partie scintille franchement
       speed[i] = rand(0.8, 3.6);
