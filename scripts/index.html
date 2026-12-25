@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Viewports — iPhone 11 et MacBook 14″</title>
+  <title>Viewports — iPhone 17 et MacBook 14″</title>
   <!--
-    Page d'outil (développement uniquement, pas publiée avec le site) : l'iPhone 11 et le MacBook 14″ côte à côte, chacun
+    Page d'outil (développement uniquement, pas publiée avec le site) : l'iPhone 17 et le MacBook 14″ côte à côte, chacun
     dans un cadre à sa taille réelle (en pixels CSS), réduit pour tenir dans la fenêtre. Les deux cadres chargent le
     serveur de développement du site (port 3005, `npm run dev`). Lancer cette page : `npm run viewports`, puis ouvrir http://localhost:3020.
     Limite : un cadre n'émule pas le tactile ; le cadre iPhone passe en « mode mobile allégé » avec ?lite=1.
@@ -45,13 +45,13 @@
     <button id="reload">Recharger les deux</button>
   </header>
   <main>
-    <figure class="phone"><figcaption><span>iPhone 11</span><span>414 × 896</span></figcaption><div class="stage" id="s1"><iframe class="frame" id="f1" width="414" height="896" title="iPhone 11"></iframe></div></figure>
+    <figure class="phone"><figcaption><span>iPhone 17</span><span>402 × 874</span></figcaption><div class="stage" id="s1"><iframe class="frame" id="f1" width="402" height="874" title="iPhone 17"></iframe></div></figure>
     <figure class="desk"><figcaption><span>MacBook Pro 14″</span><span>1512 × 982</span></figcaption><div class="stage" id="s2"><iframe class="frame" id="f2" width="1512" height="982" title="MacBook 14 pouces"></iframe></div></figure>
   </main>
   <script>
     const DEV = 3005; // `npm run dev`
     const f1 = document.getElementById('f1'), f2 = document.getElementById('f2');
-    const sizes = [[f1, document.getElementById('s1'), 414, 896], [f2, document.getElementById('s2'), 1512, 982]];
+    const sizes = [[f1, document.getElementById('s1'), 402, 874], [f2, document.getElementById('s2'), 1512, 982]];
     const url = (host, extra) => {
       const q = new URLSearchParams(extra);
       if (document.getElementById('intro').checked) q.set('intro', '1');
@@ -64,7 +64,7 @@
     function layout() {
       const mode = document.getElementById('scale').value;
       const availW = innerWidth - 32 - 40, availH = innerHeight - 140;
-      const fit = Math.min(1, availW / (414 + 1512), availH / 982);
+      const fit = Math.min(1, availW / (402 + 1512), availH / 982);
       const k = mode === 'fit' ? fit : parseFloat(mode);
       for (const [f, stage, w, h] of sizes) {
         f.style.transform = `scale(${k})`;
