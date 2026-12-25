@@ -21,10 +21,17 @@ const TEXT = {
   en: { title: 'Work', all: 'All projects' },
 } as const;
 
+/** Liste des projets de l'accueil, dans l'ordre : les phares d'abord, puis le reste de la sélection (sans les projets masqués). */
+export const homeProjectList = (projects: Project[]) => {
+  const byId = new Map(projects.map((p) => [p.id, p]));
+  const ids = [...FEATURED, ...SELECTED.filter((id) => !FEATURED.includes(id))].filter((id) => !HOME_HIDDEN.includes(id));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+};
+
 const pad = (i: number) => String(i + 1).padStart(2, '0');
 
 /** Type de projet (client, proposition…) puis ses étiquettes, comme dans l'index de la page Projets. */
-const typeLine = (p: Project) => {
+export const typeLine = (p: Project) => {
   const c = contentFor(p.id);
   return c ? [KIND_LABELS[c.kind], ...c.tags.map((t) => TAG_LABELS[t])].join(' · ') : p.category;
 };
@@ -108,11 +115,7 @@ export const HomeProjectsIndex: React.FC<{
 }> = ({ lang, projects, onHoverItem, onLeaveItem }) => {
   const t = TEXT[lang === 'fr' ? 'fr' : 'en'];
   const reduced = useReducedMotion();
-  const list = useMemo(() => {
-    const byId = new Map(projects.map((p) => [p.id, p]));
-    const ids = [...FEATURED, ...SELECTED.filter((id) => !FEATURED.includes(id))].filter((id) => !HOME_HIDDEN.includes(id));
-    return ids.flatMap((id) => byId.get(id) ?? []);
-  }, [projects]);
+  const list = useMemo(() => homeProjectList(projects), [projects]);
 
   const [active, setActive] = useState<number | null>(null);
   // la miniature n'existe qu'une fois la page affichée côté navigateur (portail dans <body>)
@@ -152,6 +155,7 @@ export const HomeProjectsIndex: React.FC<{
   return (
     <section
       id="projets"
+      data-projects-anchor
       aria-labelledby="home-projects-title"
       // z-10 + fond papier : la section glisse par-dessus l'arbre du haut de page, comme une feuille posée dessus
       className="relative z-10 bg-paper py-section text-ink"

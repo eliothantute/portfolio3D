@@ -187,7 +187,8 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
                 href="#projets"
                 onClick={(e) => {
                   e.preventDefault();
-                  document.getElementById('projets')?.scrollIntoView({ behavior: 'smooth' });
+                  // deux sections portent l'ancre (liste mobile, grille ordinateur) : on prend celle qui est affichée
+                  [...document.querySelectorAll<HTMLElement>('[data-projects-anchor]')].find((el) => el.offsetParent)?.scrollIntoView({ behavior: 'smooth' });
                 }}
                 onMouseEnter={() => onHoverItem?.(lang === 'fr' ? 'PROJETS' : 'WORK')}
                 onMouseLeave={onLeaveItem}

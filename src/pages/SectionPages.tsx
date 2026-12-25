@@ -62,7 +62,7 @@ export const ProjetsPage: React.FC<PageProps> = ({ lang, projects, onHoverItem, 
     <PageShell id="projets" lang={lang} projects={projects}>
       {/* dès 768 px : le menu du site en barre latérale (projets dépliés) à gauche, les projets à droite */}
       <div className={`${DA_CONTAINER} md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 xl:gap-14`}>
-        <ProjectsSidebar lang={lang} projects={projects} />
+        <ProjectsSidebar lang={lang} projects={projects} className="md:sticky md:top-24 md:max-h-[calc(100svh-8rem)] md:self-start md:mt-24 lg:mt-28" />
         <SectionsHub
           projects={projects}
           lang={lang}
