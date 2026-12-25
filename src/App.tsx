@@ -12,7 +12,7 @@ import { OFFRES } from './content/offres';
 import { OffrePage } from './pages/OffrePage';
 import { ProjetPage } from './pages/ProjetPage';
 import { useParams } from 'react-router';
-import { introActive, revealSite, markIntroEntry, useBackToIntro } from './diorama/intro';
+import { introActive, revealSite, markIntroEntry, useBackToIntro, landing } from './diorama/intro';
 
 // The home page (animations, carousel, video) is its own chunk so the small offer and case study
 // pages never download it. The build-time prerender waits for it, so the HTML is complete either way.
@@ -188,6 +188,17 @@ export default function App() {
     markIntroEntry();
     if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true, force: true });
     else window.scrollTo(0, 0);
+    if (landing.projects) {
+      landing.projects = false;
+      // « Voir les projets » : on atterrit sur la liste (la section visible : bandeaux sur mobile, grille sur ordinateur)
+      requestAnimationFrame(() => {
+        const el = Array.from(document.querySelectorAll<HTMLElement>('[data-projects-anchor]')).find((e) => e.offsetParent !== null);
+        if (!el) return;
+        const y = el.getBoundingClientRect().top + window.scrollY - 56;
+        if (lenisRef.current) lenisRef.current.scrollTo(y, { immediate: true, force: true });
+        else window.scrollTo(0, y);
+      });
+    }
     // la barre de défilement réapparaît : les animations au scroll recalculent leurs positions
     requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
   }, []);

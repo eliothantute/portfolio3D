@@ -63,7 +63,7 @@ export default function Hint({ ready, night, hidden, onEnter, onExplore }: { rea
             onClick={onEnter}
             className={`pointer-events-auto flex h-11 items-center justify-center gap-2 rounded-full px-6 tracking-[0.18em] ${night ? "bg-zinc-100 text-zinc-950" : "bg-zinc-950 text-white"}`}
           >
-            Voir le portfolio <span aria-hidden="true">→</span>
+            Voir les projets <span aria-hidden="true">→</span>
           </button>
           <button
             type="button"

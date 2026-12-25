@@ -77,3 +77,6 @@ export function useBackToIntro() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 }
+
+/** Les boutons « Voir les projets » de l'intro demandent d'atterrir sur la liste des projets (et non en haut de l'accueil). */
+export const landing = { projects: false };

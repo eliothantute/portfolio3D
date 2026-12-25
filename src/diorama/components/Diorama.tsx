@@ -8,6 +8,7 @@ import { CLOSE_NOTEBOOK, OPEN_NOTEBOOK } from "@/src/diorama/lib/notebook";
 import { ENTER } from "@/src/diorama/lib/enter";
 import { NIGHT_CHANGED, TOGGLE_NIGHT, ambience } from "@/src/diorama/lib/ambience";
 import { SCENE_READY, loadState } from "@/src/diorama/lib/loading";
+import { landing } from "../intro";
 import Loader from "./Loader";
 import Hint from "./Hint";
 import ScrollSpy from "./ScrollSpy";
@@ -161,6 +162,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
   const tone = night ? `text-zinc-100 ${HALO_NIGHT}` : `text-zinc-900 ${HALO_DAY}`;
   const busy = nbOpen || entering;
   // repère de chapitres : un clic emmène la caméra au plan voulu (défilement doux du calque)
+  const toProjects = () => { landing.projects = true; leave.current(); };
   const jump = (p: number) => {
     const l = lenisRef.current, w = root.current;
     if (!l || !w) return;
@@ -186,17 +188,17 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
           </Suspense>
         </SceneBoundary>
       </div>
-      <Loader ready={ready} onSkip={() => leave.current()} />
-      <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} onEnter={() => leave.current()} onExplore={() => jump(0.4)} />
+      <Loader ready={ready} onSkip={toProjects} />
+      <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} onEnter={toProjects} onExplore={() => jump(0.4)} />
       <ScrollSpy visible={ready && !busy && !leaving} night={night} onJump={jump} />
 
       {/* CTA : entrer directement sur le site, toujours à portée */}
       <button
         type="button"
-        onClick={() => leave.current()}
+        onClick={toProjects}
         className={`fixed right-5 top-6 z-20 flex h-10 items-center gap-2 px-1 text-xs uppercase tracking-[0.2em] underline-offset-4 transition-[opacity,color] duration-700 hover:underline pointer-coarse:right-4 pointer-coarse:top-4 pointer-coarse:h-11 ${tone} ${busy ? "pointer-events-none opacity-0" : "opacity-90 hover:opacity-100"}`}
       >
-        Voir le portfolio <span aria-hidden="true">→</span>
+        Voir les projets <span aria-hidden="true">→</span>
       </button>
 
       {/* jour / nuit + son du ventilateur */}

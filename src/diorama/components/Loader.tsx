@@ -100,7 +100,7 @@ export default function Loader({ ready, onSkip }: { ready: boolean; onSkip?: () 
             onClick={onSkip}
             className="absolute right-5 top-6 flex h-10 items-center gap-2 px-1 text-xs uppercase tracking-[0.2em] text-zinc-700 underline-offset-4 hover:text-zinc-950 hover:underline pointer-coarse:right-4 pointer-coarse:top-4 pointer-coarse:h-11"
           >
-            Voir le portfolio <span aria-hidden="true">→</span>
+            Voir les projets <span aria-hidden="true">→</span>
           </button>
         )}
         <div className="flex items-center gap-2.5 text-sm font-extrabold tracking-[0.2em]">
