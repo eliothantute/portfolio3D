@@ -103,16 +103,16 @@ export const SCENE_CONFIG = {
 } as const;
 
 // Halo de l'écran : le MacBook est la source de lumière « froide » de la scène (rebond bleu/rose sur clavier, carnet, bouteille).
-// Position/normale de la dalle : voir cameraKeyframes.ts (centre ≈ (0, 0.114, -0.237), normale ≈ (0, 0.31, 0.95)).
+// Position/normale de la dalle : voir cameraKeyframes.ts (centre ≈ (0, 0.107, -0.255), normale ≈ (0, 0.47, 0.88)).
 function ScreenGlow({ lightRef }: { lightRef: React.RefObject<THREE.RectAreaLight | null> }) {
   const ref = lightRef;
   useLayoutEffect(() => {
     RectAreaLightUniformsLib.init();
   }, []);
   useLayoutEffect(() => {
-    ref.current?.lookAt(0, 0.114 + 0.31, -0.237 + 0.95);
+    ref.current?.lookAt(0, 0.107 + 0.47, -0.255 + 0.88);
   }, []);
-  return <rectAreaLight ref={ref} position={[0, 0.114, -0.232]} args={["#d9defa", SCENE_CONFIG.screenGlow, 0.27, 0.17]} />;
+  return <rectAreaLight ref={ref} position={[0, 0.107, -0.25]} args={["#d9defa", SCENE_CONFIG.screenGlow, 0.27, 0.17]} />;
 }
 
 // Le composer de post-traitement met renderer.autoClear à false : ContactShadows rend alors sa carte de profondeur

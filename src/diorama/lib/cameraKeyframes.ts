@@ -1,12 +1,12 @@
 import * as THREE from "three";
 
 // Repère : y vers le haut, dessus du verre à y = 0, caméra côté +z. Unités : mètres.
-// L'écran du MacBook est centré vers (0, 0.114, -0.237) et regarde vers (0, 0.31, 0.95).
+// L'écran du MacBook (incliné de 28° vers l'arrière) est centré vers (0, 0.107, -0.255) et regarde vers (0, 0.47, 0.88).
 export type Keyframe = { t: number; pos: THREE.Vector3; target: THREE.Vector3; fov: number };
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-const SCREEN_CENTER = v(0, 0.114, -0.237);
-const SCREEN: Keyframe = { t: 0, pos: v(0, 0.2, 0.09), target: SCREEN_CENTER, fov: 34 };
+const SCREEN_CENTER = v(0, 0.107, -0.255);
+const SCREEN: Keyframe = { t: 0, pos: v(0, 0.25, 0.051), target: SCREEN_CENTER, fov: 34 };
 
 export const KEYFRAMES: Keyframe[] = [
   SCREEN,                                                                                    // 0–25 %  l'illusion : plan serré sur l'écran
@@ -20,7 +20,7 @@ export const KEYFRAMES: Keyframe[] = [
 
 // Portrait (téléphone) : la table (1,24 m) ne tient pas en largeur sans rendre les objets minuscules → parcours vertical
 // dédié, plans plus plongeants et champ plus large (vfov 55–62 ≈ hfov 28–32° sur un écran 9:19,5).
-const S_NORMAL = v(0, 0.309, 0.951);
+const S_NORMAL = v(0, 0.47, 0.883);
 const P_INTRO_TARGET = v(0, 0.075, -0.2);
 export const KEYFRAMES_PORTRAIT: Keyframe[] = [
   // écran pleine largeur, visée un peu sous l'écran : il remonte vers le haut du cadre (plus de vide en haut, le bol respire)
