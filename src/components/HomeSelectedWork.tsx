@@ -32,7 +32,12 @@ export const HomeSelectedWork: React.FC<{
   projects: Project[];
   onHoverItem?: (text: string) => void;
   onLeaveItem?: (text?: string) => void;
-}> = ({ lang, projects, onHoverItem, onLeaveItem }) => {
+  /**
+   * Pile avec la section suivante (par défaut) : la section reste collée et la suivante monte par-dessus.
+   * À désactiver si la section suivante n'a pas de fond propre (les cartes se verraient au travers).
+   */
+  stack?: boolean;
+}> = ({ lang, projects, onHoverItem, onLeaveItem, stack = true }) => {
   const fr = lang === 'fr';
   const selection = SELECTED.slice(0, HOME_COUNT).flatMap((id) => projects.filter((p) => p.id === id));
   const ref = useRef<HTMLDivElement>(null);
@@ -50,7 +55,7 @@ export const HomeSelectedWork: React.FC<{
   const [stickTop, setStickTop] = useState<number | null>(null);
   useEffect(() => {
     const el = sectionRef.current;
-    if (!el) return;
+    if (!el || !stack) return;
     const update = () => setStickTop(window.innerHeight - el.offsetHeight);
     update();
     const observer = new ResizeObserver(update);
@@ -60,7 +65,7 @@ export const HomeSelectedWork: React.FC<{
       observer.disconnect();
       window.removeEventListener('resize', update);
     };
-  }, []);
+  }, [stack]);
 
   return (
     <section

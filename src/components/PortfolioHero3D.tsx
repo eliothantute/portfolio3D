@@ -24,7 +24,8 @@ const pickModelUrl = () =>
 // Dégradés à 3 couleurs appliqués aux bulles (un nouveau à chaque survol), définis dans content/bubbleGradients.
 // Les couleurs s'enchaînent du bas vers le haut de l'arbre, et l'angle de vue les fait glisser (effet irisé).
 const BUBBLE_PALETTES = BUBBLE_GRADIENTS.map((stops) => stops.map((hex) => new THREE.Color(hex)));
-const DEFAULT_BOIL_COLOR = new THREE.Color('#2dd4bf');
+// vert émeraude : l'accent du site et de l'intro (--color-accent, pastilles vertes du bureau)
+const DEFAULT_BOIL_COLOR = new THREE.Color('#34d399');
 const WHITE_COLOR = new THREE.Color('#ffffff');
 
 type BubbleUniforms = {
@@ -33,6 +34,8 @@ type BubbleUniforms = {
   uTime: { value: number };
   uBoilIntensity: { value: number };
   uCanopyY: { value: THREE.Vector2 };
+  /** Teinte des bulles au repos (la texture du modèle est turquoise ; le site est vert émeraude) */
+  uRestColor: { value: THREE.Color };
 };
 
 // Injecte un dégradé et une ébullition chimique dans le shader du matériau, uniquement sur les
@@ -73,6 +76,7 @@ vBubbleY = (modelMatrix * vec4(transformed, 1.0)).y;`
       .replace(
         'void main() {',
         `uniform vec3 uBubbleColors[3];
+uniform vec3 uRestColor;
 uniform float uBubbleMix;
 uniform float uTime;
 uniform float uBoilIntensity;
@@ -86,7 +90,9 @@ void main() {`
         '#include <map_fragment>',
         `#include <map_fragment>
 float bubbleMask = smoothstep(0.05, 0.25, min(diffuseColor.g, diffuseColor.b) - diffuseColor.r);
-float bubbleLight = clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.75, 0.7, 1.15);`
+float bubbleLight = clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.75, 0.7, 1.15);
+// au repos : les bulles passent du turquoise de la texture au vert du site, en gardant leur modelé (luminosité)
+diffuseColor.rgb = mix(diffuseColor.rgb, uRestColor * bubbleLight, bubbleMask);`
       )
       // 2) Dégradé 3 couleurs + mousse d'effervescence sur la partie haute en ébullition
       .replace(
@@ -279,6 +285,7 @@ const OrganicCore: React.FC<{ url: string; onReady?: () => void }> = ({ url, onR
       uTime: { value: 0 },
       uBoilIntensity: { value: allowMotion ? 1 : 0 },
       uCanopyY: { value: new THREE.Vector2(-0.05, 0.35) },
+      uRestColor: { value: DEFAULT_BOIL_COLOR.clone() },
     }),
     [allowMotion]
   );

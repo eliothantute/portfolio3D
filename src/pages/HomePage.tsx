@@ -18,14 +18,15 @@ interface HomePageProps {
 }
 
 /**
- * Accueil : le hero, puis les expériences du Labo en vidéo (elles servent d'accroche),
- * puis une sélection de projets (la preuve qu'on sait livrer). Chaque section a sa propre page (Offres, Projets, Labo, Portrait, Contact),
+ * Accueil : le hero, puis la sélection de projets (ce que les visiteurs viennent voir en premier : la preuve qu'on
+ * sait livrer), puis les expériences du Labo en vidéo (la signature créative), puis le contact. Chaque section a sa propre page (Offres, Projets, Labo, Portrait, Contact),
  * accessible depuis le menu accordéon de la navbar (aussi ouvrable depuis le bouton « Menu + » du hero).
  *
  * Défilement (mécanique commune : usePinnedExit) :
  * 1. l'arbre reste collé ; ELIOT LAB et l'étiquette montent en devenant transparents ;
  * 2. une fois le texte sorti, l'arbre se décolle et remonte avec la page, enchaîné à la section suivante
- *    (même fond, aucune démarcation) ; sa 3D se met en pause d'elle-même une fois hors de l'écran.
+ *    (même fond, aucune démarcation) ; sa 3D se met en pause d'elle-même une fois hors de l'écran ;
+ * 3. un rideau de bandes passe entre les projets et les expériences, et dévoile la première scène.
  */
 export default function HomePage({ lang, projects, analyserRef, onHoverItem, onLeaveItem }: HomePageProps) {
   // ELIOT LAB traverse l'écran jusqu'en haut, par-dessus l'arbre, en devenant transparent
@@ -33,22 +34,32 @@ export default function HomePage({ lang, projects, analyserRef, onHoverItem, onL
   // l'arbre se décolle et remonte avec la page, comme s'il faisait partie de la section suivante.
   const pin = usePinnedExit({ exitVh: 85, handoffVh: 0, liftVh: 85 });
 
-  // Rideau entre le hero et les expériences : piloté par le défilement de la page, exprimé en hauteurs d'écran.
-  // Les bandes montent dès que le texte du hero est sorti (85 % d'écran), couvrent tout à ~117 %,
-  // puis repartent vers le haut et dévoilent la première carte, juste avant que sa section se colle (~140 %).
+  // Rideau entre les projets et les expériences : piloté par le défilement, exprimé en hauteurs d'écran par rapport
+  // au haut de la section des expériences (0 = son haut touche le haut de l'écran, c.-à-d. le moment où elle se colle).
+  // Les bandes montent 55 % d'écran avant, couvrent tout à −23 %, puis repartent et dévoilent la première carte.
   const { scrollY } = useScroll();
-  const [vh, setVh] = useState(800);
+  const expRef = React.useRef<HTMLDivElement>(null);
+  const [geo, setGeo] = useState({ vh: 800, top: 1e6 });
   useEffect(() => {
-    const update = () => setVh(window.innerHeight);
+    const el = expRef.current;
+    const update = () => {
+      if (!el) return;
+      setGeo({ vh: window.innerHeight, top: el.getBoundingClientRect().top + window.scrollY });
+    };
     update();
+    const observer = new ResizeObserver(update); // la page change de hauteur (images, polices) : on remesure
+    observer.observe(document.body);
     window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', update);
+    };
   }, []);
-  const screens = useTransform(scrollY, (y) => (y / vh) * 100);
+  const screens = useTransform(scrollY, (y) => ((y - geo.top) / geo.vh) * 100);
   // Souffle au départ du rideau (dans les deux sens de défilement)
-  const lastScreens = React.useRef(0);
+  const lastScreens = React.useRef(-1e6);
   useMotionValueEvent(screens, 'change', (v) => {
-    if ((lastScreens.current < 85) !== (v < 85)) sfx.whoosh();
+    if ((lastScreens.current < -55) !== (v < -55)) sfx.whoosh();
     lastScreens.current = v;
   });
 
@@ -71,17 +82,19 @@ export default function HomePage({ lang, projects, analyserRef, onHoverItem, onL
         </div>
       </div>
 
-      {/* Rideau vertical (au-dessus de tout, fixé à l'écran) : la transition entre le hero et les expériences */}
+      {/* Rideau vertical (au-dessus de tout, fixé à l'écran) : la transition entre les projets et les expériences */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-30 overflow-hidden">
-        <BandWipe progress={screens} center={117} half={32} bandLen={16} count={9} axis="y" />
+        <BandWipe progress={screens} center={-23} half={32} bandLen={16} count={9} axis="y" />
       </div>
 
-      {/* Section suivante : sans fond propre (on voit le papier de la page), sans bord ni ombre, et remontée de
-          45 % d'écran sur le bas du hero (vide une fois le texte sorti). L'arbre et la première carte défilent
-          ensemble, dans le même plan : la transition entre les deux sections ne se voit pas. */}
+      {/* Sections suivantes : sans fond propre (on voit le papier de la page), remontées de 45 % d'écran sur le bas
+          du hero (vide une fois le texte sorti) : l'arbre remonte pendant que « Projets sélectionnés » s'écrit. */}
       <div className="relative -mt-[45vh] supports-[height:100svh]:-mt-[45svh]">
-        <HomeExperiments lang={lang} />
-        <HomeSelectedWork lang={lang} projects={projects} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
+        {/* stack={false} : les expériences, qui suivent, n'ont pas de fond — les projets ne doivent pas rester dessous */}
+        <HomeSelectedWork lang={lang} projects={projects} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} stack={false} />
+        <div ref={expRef}>
+          <HomeExperiments lang={lang} />
+        </div>
         <HomeContact lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
       </div>
     </main>
