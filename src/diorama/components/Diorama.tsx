@@ -187,7 +187,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
         </SceneBoundary>
       </div>
       <Loader ready={ready} onSkip={() => leave.current()} />
-      <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} />
+      <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} onEnter={() => leave.current()} onExplore={() => jump(0.4)} />
       <ScrollSpy visible={ready && !busy && !leaving} night={night} onJump={jump} />
 
       {/* CTA : entrer directement sur le site, toujours à portée */}
@@ -196,7 +196,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
         onClick={() => leave.current()}
         className={`fixed right-5 top-6 z-20 flex h-10 items-center gap-2 px-1 text-xs uppercase tracking-[0.2em] underline-offset-4 transition-[opacity,color] duration-700 hover:underline pointer-coarse:right-4 pointer-coarse:top-4 pointer-coarse:h-11 ${tone} ${busy ? "pointer-events-none opacity-0" : "opacity-90 hover:opacity-100"}`}
       >
-        Entrer sur le site <span aria-hidden="true">→</span>
+        Voir le portfolio <span aria-hidden="true">→</span>
       </button>
 
       {/* jour / nuit + son du ventilateur */}

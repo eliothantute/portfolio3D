@@ -7,6 +7,7 @@ import { Language, Project } from '../types';
 import { DA_CONTAINER, DA_EASE } from './da';
 import { ProjectMedia } from './ProjectCardGrid';
 import { useHoverColor } from './ColorRow';
+import { BandItem, BandList, BandSub, BandTitle, useBandSurface } from './Bands';
 import { SELECTED } from '../content/siteMenu';
 import { KIND_LABELS, TAG_LABELS, contentFor } from '../content/projets';
 import { prefetchPath } from '../routes/pageLoaders';
@@ -28,8 +29,6 @@ export const homeProjectList = (projects: Project[]) => {
   return ids.flatMap((id) => byId.get(id) ?? []);
 };
 
-const pad = (i: number) => String(i + 1).padStart(2, '0');
-
 /** Type de projet (client, proposition…) puis ses étiquettes, comme dans l'index de la page Projets. */
 export const typeLine = (p: Project) => {
   const c = contentFor(p.id);
@@ -40,8 +39,8 @@ const PREVIEW_W = 400; // largeur de la miniature (px)
 const GAP = 36; // écart entre le curseur et la miniature
 
 /**
- * Une barre de la liste, au gabarit des grandes barres du menu : numéro, nom du projet, type de projet, flèche.
- * Au survol : l'aplat de couleur de l'arbre (même effet que le menu) et la miniature animée. Clic = étude de cas.
+ * Un projet = une bande grise, comme les offres (voir Bands) : type de projet en petit, nom en grand ; au survol,
+ * l'aplat de couleur de l'arbre et la miniature animée. Clic = étude de cas.
  */
 const Row: React.FC<{
   project: Project;
@@ -50,18 +49,12 @@ const Row: React.FC<{
   onHoverItem?: (text: string) => void;
   onLeaveItem?: () => void;
 }> = ({ project, index, onActive, onHoverItem, onLeaveItem }) => {
-  const { handlers, textClass, layer } = useHoverColor(
+  const { handlers, className, layer } = useBandSurface(
     () => onHoverItem?.(project.title.toUpperCase()),
     () => onLeaveItem?.()
   );
   return (
-    <motion.li
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      transition={{ duration: 0.6, delay: (index % 4) * 0.05, ease: DA_EASE }}
-      className="border-t border-line"
-    >
+    <BandItem index={index}>
       <Link
         to={`/projets/${project.id}`}
         onPointerEnter={() => prefetchPath(`/projets/${project.id}`)}
@@ -81,20 +74,13 @@ const Row: React.FC<{
           handlers.onBlur();
           onActive(null);
         }}
-        className={`group relative isolate flex w-full items-baseline gap-4 overflow-hidden px-3 py-5 transition-colors duration-500 sm:gap-8 sm:py-6 ${textClass}`}
+        className={className}
       >
         {layer}
-        <span className="shrink-0 font-ui text-label uppercase tracking-label opacity-40">{pad(index)}</span>
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8">
-          <span className="font-title text-[clamp(1.5rem,4.6vw,3.75rem)] font-bold uppercase leading-[0.98] tracking-title">{project.title}</span>
-          <span className="font-ui text-label uppercase leading-snug tracking-label opacity-60 sm:max-w-[38ch] sm:shrink-0 sm:text-right">{typeLine(project)}</span>
-        </span>
-        <ArrowUpRight
-          className="h-6 w-6 shrink-0 self-center transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1 sm:h-8 sm:w-8"
-          aria-hidden="true"
-        />
+        <BandSub>{typeLine(project)}</BandSub>
+        <BandTitle text={project.title} />
       </Link>
-    </motion.li>
+    </BandItem>
   );
 };
 
@@ -168,11 +154,13 @@ export const HomeProjectsIndex: React.FC<{
           01 — {t.title}
         </h2>
 
-        <ul onMouseMove={(e) => active !== null && place(e.clientX, e.clientY)}>
+        <div onMouseMove={(e) => active !== null && place(e.clientX, e.clientY)}>
+          <BandList>
           {list.map((p, i) => (
             <Row key={p.id} project={p} index={i} onActive={onActive} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
           ))}
-        </ul>
+          </BandList>
+        </div>
 
         {/* dernière barre : la page Projets complète */}
         <Link

@@ -6,6 +6,7 @@ import { Reveal } from './ScrollReveal';
 import { ContactForm, EMAIL, GITHUB, LINKEDIN, PHONE, PHONE_TEL } from './Contact';
 import { useHoverColor } from './ColorRow';
 import { ContactCard } from './ContactCard';
+import { replayIntro } from '../diorama/intro';
 
 /**
  * Une coordonnée écrite en clair et cliquable (e-mail, téléphone, GitHub). Au survol, le bloc se remplit
@@ -86,6 +87,17 @@ export const HomeContact: React.FC<{
         </h2>
         {variant === 'footer' && <ContactCard lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} className="flex" />}
         </div>
+        {variant === 'footer' && (
+          <p className="mt-10 text-center sm:mt-14 md:text-left">
+            <button
+              type="button"
+              onClick={replayIntro}
+              className="min-h-11 font-ui text-label uppercase tracking-label text-ink/70 underline-offset-4 transition-colors hover:text-ink hover:underline"
+            >
+              {fr ? '↺ Revoir le bureau en 3D' : '↺ Back to the 3D desk'}
+            </button>
+          </p>
+        )}
         {/* Formulaire, bouton et coordonnées : page Contact seulement (sur l'accueil, la carte les remplace) */}
         {variant !== 'footer' && (
         <div>

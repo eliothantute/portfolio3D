@@ -10,7 +10,7 @@ type Phase = "wait" | "scroll" | "between" | "objects" | "done" | "projects" | "
 const OVERVIEW = 0.35; // progression du scroll où toute la table est visible (objets cliquables)
 const PROJECTS_AT = 0.88; // le bouton « Entrer » est à l'écran
 
-export default function Hint({ ready, night, hidden }: { ready: boolean; night: boolean; hidden: boolean }) {
+export default function Hint({ ready, night, hidden, onEnter, onExplore }: { ready: boolean; night: boolean; hidden: boolean; onEnter: () => void; onExplore: () => void }) {
   const [phase, setPhase] = useState<Phase>("wait");
   const ref = useRef<Phase>("wait");
   const [touch, setTouch] = useState(false);
@@ -55,12 +55,26 @@ export default function Hint({ ready, night, hidden }: { ready: boolean; night: 
       aria-live="polite"
       className={`pointer-events-none fixed bottom-7 left-1/2 z-20 flex w-max max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col items-center gap-3 text-center font-mono text-[11px] font-medium uppercase tracking-[0.22em] transition-[opacity,color] duration-700 motion-reduce:transition-none ${night ? `text-zinc-200 ${HALO_NIGHT} pointer-coarse:bg-[#0b0d14]/55` : `text-zinc-800 ${HALO_DAY} pointer-coarse:bg-[#eae6df]/70`} pointer-coarse:bottom-[max(1.75rem,env(safe-area-inset-bottom))] pointer-coarse:rounded-2xl pointer-coarse:px-4 pointer-coarse:py-2.5 pointer-coarse:backdrop-blur-md ${visible ? "opacity-100" : "opacity-0"}`}
     >
-      <span>{text}</span>
-      {/* petit trait qui « coule » vers le bas : invite au défilement */}
-      {phase === "scroll" && (
-        <span className={`relative h-7 w-px overflow-hidden ${night ? "bg-zinc-200/25" : "bg-zinc-900/15"}`}>
-          <span className={`absolute inset-x-0 top-0 h-3 animate-[hint-drop_1.8s_ease-in-out_infinite] motion-reduce:animate-none ${night ? "bg-zinc-200" : "bg-zinc-800"}`} />
+      {phase === "scroll" ? (
+        // deux chemins dès la première vue : le site directement (par défaut) ou la visite du bureau
+        <span className="flex flex-col items-stretch gap-2.5 sm:flex-row">
+          <button
+            type="button"
+            onClick={onEnter}
+            className={`pointer-events-auto flex h-11 items-center justify-center gap-2 rounded-full px-6 tracking-[0.18em] ${night ? "bg-zinc-100 text-zinc-950" : "bg-zinc-950 text-white"}`}
+          >
+            Voir le portfolio <span aria-hidden="true">→</span>
+          </button>
+          <button
+            type="button"
+            onClick={onExplore}
+            className={`pointer-events-auto flex h-11 items-center justify-center gap-2 rounded-full border px-6 tracking-[0.18em] ${night ? "border-zinc-200/50 text-zinc-100" : "border-zinc-900/40 text-zinc-900"}`}
+          >
+            Explorer le bureau <span aria-hidden="true">↓</span>
+          </button>
         </span>
+      ) : (
+        <span>{text}</span>
       )}
     </div>
   );
