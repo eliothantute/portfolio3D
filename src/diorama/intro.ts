@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 /**
  * Intro « bureau 3D » (src/diorama) : état partagé entre index.html, App et le Hero.
  *
- * Le petit script de index.html décide AVANT l'affichage s'il faut jouer l'intro (accueil, première arrivée de la
- * session, pas un robot d'indexation ; ?intro=1 pour la forcer, ?intro=0 pour la sauter) et pose alors la classe
+ * Le petit script de index.html décide AVANT l'affichage s'il faut jouer l'intro (accueil, à chaque arrivée sur le site
+ * (chargement de la page), pas un robot d'indexation ; ?intro=1 pour la forcer, ?intro=0 pour la sauter) et pose alors la classe
  * `diorama-intro` sur <html> : le site reste masqué en dessous (index.css) le temps de l'intro, sans flash.
  * Le HTML pré-rendu de l'accueil ne change pas : Google et les aperçus de liens voient toujours le vrai site.
  */
@@ -19,6 +19,8 @@ export function revealSite() {
   document.documentElement.classList.remove(INTRO_CLASS);
   try {
     sessionStorage.setItem('diorama-intro-seen', '1');
+    // visite mémorisée 7 jours : au retour, l'accueil s'ouvre directement (voir index.html) ; le logo rejoue l'intro
+    localStorage.setItem('diorama-intro-visited', String(Date.now()));
   } catch {}
   window.dispatchEvent(new Event(INTRO_DONE));
 }

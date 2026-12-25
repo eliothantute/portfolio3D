@@ -16,7 +16,7 @@ const GONE_AFTER = 1500; // ms : retiré du DOM une fois la rafale passée
 // pale en goutte, dessinée vers le haut depuis le moyeu (centre 0,0), puis tournée de 72° en 72°
 const BLADE = "M0,-9 C13,-18 19,-44 6,-55 C-6,-57 -15,-38 -9,-20 C-7,-14 -4,-11 0,-9Z";
 
-export default function Loader({ ready }: { ready: boolean }) {
+export default function Loader({ ready, onSkip }: { ready: boolean; onSkip?: () => void }) {
   const [p, setP] = useState(0);
   const [gust, setGust] = useState(false);
   const [gone, setGone] = useState(false);
@@ -93,6 +93,16 @@ export default function Loader({ ready }: { ready: boolean }) {
               }
         }
       >
+        {/* accès direct au site pendant le chargement : on n'attend jamais la 3D pour entrer */}
+        {onSkip && (
+          <button
+            type="button"
+            onClick={onSkip}
+            className="absolute right-5 top-6 flex h-10 items-center gap-2 px-1 text-xs uppercase tracking-[0.2em] text-zinc-700 underline-offset-4 hover:text-zinc-950 hover:underline pointer-coarse:right-4 pointer-coarse:top-4 pointer-coarse:h-11"
+          >
+            Entrer sur le site <span aria-hidden="true">→</span>
+          </button>
+        )}
         <div className="flex items-center gap-2.5 text-sm font-extrabold tracking-[0.2em]">
           <span className="h-2 w-2 rounded-full bg-emerald-400" />
           ELIOT LAB

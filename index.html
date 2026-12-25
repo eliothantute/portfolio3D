@@ -17,9 +17,10 @@
           var q = new URLSearchParams(location.search).get('intro');
           var home = location.pathname === '/' || location.pathname === '/index.html';
           var bot = /bot|crawl|spider|slurp|lighthouse|headless|preview/i.test(navigator.userAgent);
-          var seen = false;
-          try { seen = sessionStorage.getItem('diorama-intro-seen') === '1'; } catch (e) {}
-          if (!(q === '1' || (q !== '0' && home && !seen && !bot))) return;
+          // visiteur de retour (intro vue il y a moins de 7 jours) : accès direct au site, sans attente
+          var back = false;
+          try { back = Date.now() - Number(localStorage.getItem('diorama-intro-visited')) < 7 * 864e5; } catch (e) {}
+          if (!(q === '1' || (q !== '0' && home && !bot && !back))) return;
           document.documentElement.classList.add('diorama-intro');
           // mobile (même règle que src/diorama/lib/device.ts) : modèles allégés
           var lq = new URLSearchParams(location.search).get('lite');

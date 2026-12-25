@@ -186,7 +186,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
           </Suspense>
         </SceneBoundary>
       </div>
-      <Loader ready={ready} />
+      <Loader ready={ready} onSkip={() => leave.current()} />
       <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} />
       <ScrollSpy visible={ready && !busy && !leaving} night={night} onJump={jump} />
 
