@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { Github, Linkedin, Mail } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Language } from '../types';
 import { DA_EASE } from './da';
@@ -61,8 +62,9 @@ export const ContactCard: React.FC<{
     timer.current = setTimeout(() => setCopied(false), 2000);
   };
 
-  const pill =
-    'inline-flex min-h-11 items-center rounded-full border border-zinc-950/35 px-4 font-title text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-950 transition-colors hover:bg-zinc-950 hover:text-[#f6f2e8]';
+  // pastilles rondes (comme celles de la barre latérale) : le logo seul se reconnaît ; le nom est dans aria-label et en infobulle
+  const dot =
+    'inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-950/35 text-zinc-950 transition-colors hover:bg-zinc-950 hover:text-[#f6f2e8]';
 
   return (
     <div className={`flex-col items-center ${className}`}>
@@ -114,12 +116,16 @@ export const ContactCard: React.FC<{
             >
               {EMAIL}
             </button>
-            <div className="flex flex-wrap gap-2">
-              <a href={`mailto:${EMAIL}`} className="inline-flex min-h-11 items-center rounded-full bg-zinc-950 px-4 font-title text-[11px] font-bold uppercase tracking-[0.12em] text-[#f6f2e8] transition-opacity hover:opacity-80">
-                {fr ? 'Écrire' : 'Email'}
+            <div className="flex gap-2">
+              <a href={`mailto:${EMAIL}`} aria-label={fr ? 'Écrire un e-mail' : 'Send an email'} title={fr ? 'Écrire' : 'Email'} className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-zinc-950 text-[#f6f2e8] transition-opacity hover:opacity-80">
+                <Mail className="h-5 w-5" aria-hidden="true" />
               </a>
-              <a href={LINKEDIN} target="_blank" rel="noreferrer" className={pill}>LinkedIn</a>
-              <a href={GITHUB} target="_blank" rel="noreferrer" className={pill}>GitHub</a>
+              <a href={LINKEDIN} target="_blank" rel="noreferrer" aria-label="LinkedIn" title="LinkedIn" className={dot}>
+                <Linkedin className="h-5 w-5" aria-hidden="true" />
+              </a>
+              <a href={GITHUB} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub" className={dot}>
+                <Github className="h-5 w-5" aria-hidden="true" />
+              </a>
             </div>
           </div>
         </div>
