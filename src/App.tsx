@@ -1,3 +1,4 @@
+import { NIGHT_CHANGED, ambience } from './diorama/lib/ambience';
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { MotionConfig, animate, motion, useMotionValue, useTransform } from 'framer-motion';
@@ -69,6 +70,14 @@ export default function App() {
   // Intro « bureau 3D » en cours (décidée par index.html). Faux au rendu serveur ; ne sert qu'à du contenu
   // client (ClientOnly), donc aucun écart à l'hydratation.
   const [intro, setIntro] = useState(introActive);
+
+  // La lune / le soleil de l'intro « bureau 3D » change aussi le thème du site (une seule ambiance, de l'intro au site).
+  // Convention du site : thème « dark » = bureau de jour (beige), thème « light » = nuit.
+  useEffect(() => {
+    const onNight = () => setTheme(ambience.target > 0.5 ? 'light' : 'dark');
+    window.addEventListener(NIGHT_CHANGED, onNight);
+    return () => window.removeEventListener(NIGHT_CHANGED, onNight);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;

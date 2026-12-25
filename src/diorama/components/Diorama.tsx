@@ -56,7 +56,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
   const [entering, setEntering] = useState(false); // plongée dans l'écran en cours
   const [leaving, setLeaving] = useState(false); // fondu de sortie vers le site
   const [grabbed, setGrabbed] = useState(false);
-  const [night, setNight] = useState(false);
+  const [night, setNight] = useState(() => ambience.target > 0.5); // même thème que le site dès le départ
   const [soundOn, setSoundOn] = useState(false);
   const [ready, setReady] = useState(false); // scène chargée + shaders compilés : l'écran de chargement s'efface
   const done = useRef(onDone);

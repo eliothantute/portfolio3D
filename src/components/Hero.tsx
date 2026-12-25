@@ -164,23 +164,17 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
               style={{ animationDelay: '0.2s' }}
               className={`${heroIn}flex items-center gap-2 whitespace-nowrap font-ui text-[10px] font-normal uppercase tracking-[0.12em] text-ink/80 sm:text-label sm:tracking-label`}
             >
-              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+              {/* le point pulse sur ordinateur et tablette, où le statut freelance est affiché à côté du titre */}
+              <span aria-hidden="true" className="relative flex h-1.5 w-1.5 shrink-0">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60 max-sm:hidden motion-reduce:animate-none" />
+                <span className="relative h-1.5 w-1.5 rounded-full bg-accent" />
+              </span>
               <span className="sr-only">{roleLabel}</span>
               <span aria-hidden="true">
                 <ScrambleText text={roleLabel} />
               </span>
+              <span className="text-ink/55 max-sm:hidden">· {lang === 'fr' ? 'Disponible freelance' : 'Available for freelance'}</span>
             </h1>
-            {/* Statut : visible dès la première seconde pour un recruteur ou un client (ordinateur et tablette) */}
-            <p
-              style={{ animationDelay: '0.25s' }}
-              className={`${heroIn}hidden w-fit items-center gap-2 rounded-full border border-ink/25 px-3 py-1.5 font-ui text-[10px] uppercase tracking-[0.12em] text-ink sm:inline-flex sm:text-label sm:tracking-label`}
-            >
-              <span aria-hidden="true" className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60 motion-reduce:animate-none" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-              </span>
-              {lang === 'fr' ? 'Disponible pour missions freelance' : 'Available for freelance work'}
-            </p>
             <p
               style={{ animationDelay: '0.3s' }}
               className={`${heroIn}max-w-[20ch] font-accent text-2xl font-light italic leading-[1.12] text-ink sm:text-subtitle lg:text-[40px]`}
