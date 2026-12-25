@@ -7,7 +7,7 @@ import * as THREE from "three";
  * d'origine. Seules les caméras qui visent l'écran doivent être recalées : `toDesk` / `dirToDesk` le font.
  */
 export const STAND = {
-  angle: (7 * Math.PI) / 180, // inclinaison du plan du clavier (l'arrière monte)
+  angle: (15 * Math.PI) / 180, // inclinaison du plan du clavier (l'arrière monte) ; l'écran suit, il pivote avec le châssis
   lift: 0.016, // hauteur de l'arête avant du MacBook au-dessus de la table (épaisseur du support à l'avant)
   z: 0.007, // z de l'arête avant du MacBook (bord de sa base)
   thickness: 0.007, // épaisseur du plateau du support
