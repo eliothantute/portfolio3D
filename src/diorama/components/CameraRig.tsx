@@ -8,11 +8,11 @@ import { SITE_FULL, deskCursor, focus, notebook, scroll, site } from "@/src/dior
 // (le scroll Lenis est déjà lissé ; l'amortissement ici lisse les à-coups de ScrollTrigger).
 const Y = new THREE.Vector3(0, 1, 0);
 const nbOff = new THREE.Vector3(), nbPos = new THREE.Vector3(), nbTarget = new THREE.Vector3();
-// site en direct : face à l'écran (centre de la dalle + 0,34 m le long de sa normale (0, 0.47, 0.88))
-const SITE_TARGET = new THREE.Vector3(0, 0.115, -0.257);
+// site en direct : face à l'écran (centre de la dalle + 0,34 m le long de sa normale (0, 0.31, 0.95))
+const SITE_TARGET = new THREE.Vector3(0, 0.122, -0.24);
 // plongée dans l'écran : la caméra s'arrête à la distance où la dalle (0,286 × 0,186 m) COUVRE exactement la fenêtre,
 // puis la page prend le relais en plein écran (événement SITE_FULL)
-const SITE_N = new THREE.Vector3(0, 0.47, 0.883);
+const SITE_N = new THREE.Vector3(0, 0.309, 0.951);
 const SITE_POS = new THREE.Vector3();
 // « tourner la tête » : la souris fait pivoter le regard (lacet ± 24°, tangage ± 11°) et décale un peu la tête
 const HEAD_YAW = 0.42, HEAD_PITCH = 0.2, HEAD_SHIFT = 0.06;
