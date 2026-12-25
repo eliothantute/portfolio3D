@@ -63,7 +63,7 @@ export default function HomePage({ lang, projects, analyserRef, onHoverItem, onL
           <HomeProjectsIndex lang={lang} projects={projects} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
         </div>
         <HomeWork lang={lang} projects={projects} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
-        <HomeAbout lang={lang} />
+        <HomeAbout lang={lang} projects={projects} />
         <HomeContact lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
       </div>
     </main>

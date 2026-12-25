@@ -1,14 +1,23 @@
 import React from 'react';
 import { Link } from 'react-router';
-import { Language } from '../types';
+import { Language, Project } from '../types';
+import { contentFor } from '../content/projets';
+import { HIDDEN_FROM_SELECTION } from '../content/siteMenu';
 import { DA_CONTAINER } from './da';
 
 /**
  * « En bref » : de quoi décider en dix secondes (ce que je fais, avec quoi, d'où je viens). Uniquement des faits déjà
  * publiés sur le site (pages Offres et Projets) ; aucun statut de disponibilité tant qu'il n'est pas décidé.
  */
-export const HomeAbout: React.FC<{ lang: Language }> = ({ lang }) => {
+export const HomeAbout: React.FC<{ lang: Language; projects: Project[] }> = ({ lang, projects }) => {
   const fr = lang === 'fr';
+  // Chiffres calculés depuis les données du site (jamais écrits à la main) : un projet compte s'il a un site en ligne.
+  const live = projects.filter((p) => p.liveUrl && contentFor(p.id) && !HIDDEN_FROM_SELECTION.includes(p.id));
+  const clients = live.filter((p) => contentFor(p.id)?.kind === 'client').length;
+  const stats = [
+    { n: live.length, label: fr ? 'projets en ligne' : 'projects online' },
+    ...(clients > 0 ? [{ n: clients, label: fr ? (clients > 1 ? 'projets clients' : 'projet client') : clients > 1 ? 'client projects' : 'client project' }] : []),
+  ];
   const cols = fr
     ? [
         { h: 'Ce que je fais', t: 'Sites et interfaces web sur mesure : direction visuelle, intégration fidèle au pixel, animation et 3D quand elle sert le propos.' },
@@ -27,6 +36,15 @@ export const HomeAbout: React.FC<{ lang: Language }> = ({ lang }) => {
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />
           02 — {fr ? 'En bref' : 'In short'}
         </h2>
+        {/* chiffres vérifiables : le nombre de sites réellement en ligne, et combien sont pour des clients */}
+        <ul className="mb-10 flex gap-10 sm:gap-16">
+          {stats.map((st) => (
+            <li key={st.label}>
+              <span className="block font-title text-[clamp(3rem,6vw,5rem)] font-bold leading-none tracking-title">{st.n}</span>
+              <span className="mt-2 block font-ui text-label uppercase tracking-label text-ink/60 sm:text-xs">{st.label}</span>
+            </li>
+          ))}
+        </ul>
         <div className="grid gap-8 border-t border-ink pt-8 sm:grid-cols-3 sm:gap-10">
           {cols.map((c) => (
             <div key={c.h} className="flex flex-col gap-3">
