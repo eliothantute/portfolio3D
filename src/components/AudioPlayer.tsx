@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Language } from '../types';
 import { WavSpectrumIcon } from './WavSpectrumIcon';
+import { LITE } from '../diorama/lib/device';
 
 export interface PlaylistTrack {
   id: string;
@@ -181,10 +182,26 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     analyserRef.current = null;
   }, [analyserRef]);
 
+  // Mobile : le lecteur YouTube pèse ~4 Mo (player + vidéo) et concurrençait l'affichage de la page.
+  // On le charge donc seulement une fois la page installée (6 s après le chargement) ou dès le premier geste.
+  // Ordinateur : inchangé (chargé tout de suite).
+  const [armed, setArmed] = useState(() => !LITE);
+  useEffect(() => {
+    if (armed) return;
+    const arm = () => setArmed(true);
+    const timer = window.setTimeout(arm, 6000);
+    const events = ['pointerdown', 'touchend', 'keydown'] as const;
+    events.forEach((name) => window.addEventListener(name, arm, { once: true, passive: true }));
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((name) => window.removeEventListener(name, arm));
+    };
+  }, [armed]);
+
   useEffect(() => {
     let cancelled = false;
     const host = playerHostRef.current;
-    if (!host || YOUTUBE_PLAYLIST.length === 0) return;
+    if (!armed || !host || YOUTUBE_PLAYLIST.length === 0) return;
 
     const mountTarget = document.createElement('div');
     host.appendChild(mountTarget);
@@ -274,7 +291,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       playerRef.current = null;
       host.innerHTML = '';
     };
-  }, []);
+  }, [armed]);
 
   useEffect(() => {
     const player = playerRef.current;
@@ -318,6 +335,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   }, [isPlaying]);
 
   const togglePlay = () => {
+    setArmed(true);
     if (isMuted) {
       toggleAudio();
     }
