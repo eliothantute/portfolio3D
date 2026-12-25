@@ -16,9 +16,12 @@ const MONO = `"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monosp
 // bouton « Entrer » : grande zone cliquable au centre de la dalle
 const BX0 = 96, BX1 = CW - 96, BY0 = 380, BY1 = 980;
 
+// même papier que le site (index.css, --paper) : on plonge dans l'écran et on arrive sur la même matière
+const PAPER = "#eae6df";
+
 function draw(ctx: CanvasRenderingContext2D, hover: number) {
   const on = hover === 0;
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, CW, CH);
   ctx.textBaseline = "alphabetic";
   // en-tête
@@ -33,12 +36,12 @@ function draw(ctx: CanvasRenderingContext2D, hover: number) {
   ctx.textAlign = "right";
   ctx.fillText("P O R T F O L I O", CW - 96, 150);
   // bouton (inversé au survol)
-  ctx.fillStyle = on ? "#0a0a0c" : "#fff";
+  ctx.fillStyle = on ? "#0a0a0c" : PAPER;
   ctx.fillRect(BX0, BY0, BX1 - BX0, BY1 - BY0);
   ctx.strokeStyle = "#0a0a0c"; ctx.lineWidth = 6;
   ctx.strokeRect(BX0 + 3, BY0 + 3, BX1 - BX0 - 6, BY1 - BY0 - 6);
   ctx.textAlign = "center";
-  ctx.fillStyle = on ? "#fff" : "#0a0a0c";
+  ctx.fillStyle = on ? PAPER : "#0a0a0c";
   ctx.font = `800 220px ${MONO}`;
   ctx.fillText("ENTRER ↗", CW / 2, (BY0 + BY1) / 2 + 30);
   ctx.fillStyle = on ? "#a3a3a3" : "#737373";

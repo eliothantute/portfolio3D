@@ -26,15 +26,16 @@ html.diorama-intro #root {
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ===== Direction artistique « hero » : papier & encre =====
-   Comme le hero : encre noire sur papier blanc dans le thème par défaut (.dark),
-   et tout s'inverse avec le bouton de thème. Utilisable en Tailwind : bg-paper, text-ink, border-ink/15… */
+/* ===== Direction artistique : le bureau (papier & encre) =====
+   Le site prolonge l'intro « bureau 3D » : mêmes couleurs que sa scène. Thème par défaut (.dark) = le bureau de
+   jour (papier beige, encre noire) ; le bouton de thème passe au bureau de nuit (bleu nuit, encre crème).
+   Utilisable en Tailwind : bg-paper, text-ink, border-ink/15… */
 :root {
-  --paper: #09090b;
-  --ink: #ffffff;
+  --paper: #0b0d14;
+  --ink: #f4f1ea;
 }
 :root.dark {
-  --paper: #ffffff;
+  --paper: #eae6df;
   --ink: #09090b;
 }
 /* Karma (/lab/karma) : la scène est un cosmos noir, la navigation passe en encre claire quel que soit le thème */
@@ -205,6 +206,12 @@ html.diorama-intro #root {
 }
 .hero-in {
   animation: hero-in 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Grain de papier (bruit SVG en ligne, aucun fichier à charger) */
+.paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.09;
 }
 
 /* ---------- Écran de chargement de l'accueil (HeroLoader.tsx) ---------- */

@@ -54,6 +54,9 @@ interface HeroProps {
 export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, textStyle }) => {
   const roleLabel =
     lang === 'fr' ? 'Développeur front-end créatif — Paris' : 'Creative front-end developer — Paris';
+  // Le concept du site, hérité de l'intro « bureau 3D » : des interfaces qu'on prend en main comme des objets
+  const pitch =
+    lang === 'fr' ? 'Des sites qui se manipulent comme des objets.' : 'Websites you can handle like objects.';
   // l'arbre 3D attend aussi la fin de l'intro « bureau 3D » (une seule scène WebGL à la fois)
   const introDone = useIntroDone();
   const load3D = useIdleReady() && introDone;
@@ -121,8 +124,11 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
           pour que l'arbre ne paraisse pas trop sombre une fois le texte sorti */}
       <motion.div
         style={{ opacity: veil }}
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/40 dark:from-white/75 dark:via-white/10 dark:to-white/40"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-paper/80 via-paper/10 to-paper/40"
       />
+
+      {/* Grain de papier : la matière du bureau de l'intro, et il efface les bandes du dégradé sur les grands aplats */}
+      <div aria-hidden="true" className="paper-grain pointer-events-none absolute inset-0" />
 
       {/* Pluie de pétales à chaque clic, uniquement dans le hero */}
       <ClientOnly>
@@ -130,6 +136,40 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
           <PetalBurst />
         </Suspense>
       </ClientOnly>
+
+      {/* Étiquette posée à côté de l'arbre, comme les objets du bureau de l'intro : un numéro, un nom, ce qu'on
+          peut en faire (un clic fait pleuvoir des pétales). Masquée sur mobile, où l'arbre occupe toute la largeur. */}
+      {/* (deux niveaux : l'animation d'apparition, figée à la fin, écraserait l'opacité liée au défilement) */}
+      <motion.div
+        aria-hidden="true"
+        style={{ opacity: textStyle?.opacity }}
+        className="pointer-events-none absolute left-[calc(50%+min(19vh,30vw))] top-[24%] hidden sm:block"
+      >
+        <div style={{ animationDelay: '0.8s' }} className={`${heroIn}flex items-center gap-3 font-ui text-label uppercase tracking-label text-ink`}>
+        <span className="block h-px w-10 bg-ink/40" />
+        <span className="flex flex-col gap-1">
+          <span className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+            <span className="font-semibold">N° 01 — {lang === 'fr' ? 'Arbre génératif' : 'Generative tree'}</span>
+          </span>
+          <span className="text-ink-muted">{lang === 'fr' ? 'Clique : il fleurit' : 'Click: it blooms'}</span>
+        </span>
+        </div>
+      </motion.div>
+
+      {/* Indice de défilement : le même trait qui descend que dans l'intro */}
+      <motion.div
+        aria-hidden="true"
+        style={{ opacity: textStyle?.opacity }}
+        className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 sm:right-6 sm:block lg:right-10"
+      >
+        <div style={{ animationDelay: '1.1s' }} className={`${heroIn}flex flex-col items-center gap-3 font-ui text-label uppercase tracking-label text-ink`}>
+        <span className="[writing-mode:vertical-rl]">{lang === 'fr' ? 'Défile' : 'Scroll'}</span>
+        <span className="relative h-10 w-px overflow-hidden bg-ink/15">
+          <span className="absolute inset-x-0 top-0 h-4 animate-[hint-drop_1.8s_ease-in-out_infinite] bg-ink motion-reduce:animate-none" />
+        </span>
+        </div>
+      </motion.div>
 
       {/* Ancré au bas de la zone visible (svh) même quand la barre d'adresse mobile est affichée */}
       <motion.div
@@ -139,15 +179,24 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
         <div>
           {/* Au-dessus du grand titre : sa zone de survol déborde vers le haut et capterait le clic du bouton */}
           <div className="relative z-10 flex items-end justify-between gap-4 px-1">
+            <div className="flex min-w-0 flex-col gap-2 sm:gap-3">
             <h1
               style={{ animationDelay: '0.2s' }}
-              className={`${heroIn}block font-title text-xs font-normal uppercase tracking-title text-ink/80 sm:text-base`}
+              className={`${heroIn}flex items-center gap-2 font-ui text-label font-normal uppercase tracking-label text-ink/80`}
             >
+              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
               <span className="sr-only">{roleLabel}</span>
               <span aria-hidden="true">
                 <ScrambleText text={roleLabel} />
               </span>
             </h1>
+            <p
+              style={{ animationDelay: '0.3s' }}
+              className={`${heroIn}max-w-[20ch] font-accent text-2xl font-light italic leading-[1.12] text-ink sm:text-subtitle lg:text-[40px]`}
+            >
+              {pitch}
+            </p>
+            </div>
             {/* Les deux portes d'entrée mises en avant : Projets et Labo */}
             <nav
               aria-label={lang === 'fr' ? 'Pages principales' : 'Main pages'}
