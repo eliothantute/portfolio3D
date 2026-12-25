@@ -5,6 +5,7 @@ import { DA_CONTAINER } from './da';
 import { Reveal } from './ScrollReveal';
 import { ContactForm, EMAIL, GITHUB, LINKEDIN, PHONE, PHONE_TEL } from './Contact';
 import { useHoverColor } from './ColorRow';
+import { ContactCard } from './ContactCard';
 
 /**
  * Une coordonnée écrite en clair et cliquable (e-mail, téléphone, GitHub). Au survol, le bloc se remplit
@@ -46,8 +47,8 @@ export const HomeContact: React.FC<{
 }> = ({ lang, onHoverItem, onLeaveItem, variant = 'footer' }) => {
   const fr = lang === 'fr';
   const ref = useRef<HTMLElement>(null);
-  // 0 quand le haut de la section entre en bas de l'écran, 1 quand il atteint le tiers haut
-  const { scrollYProgress: raw } = useScroll({ target: ref, offset: ['start end', 'start 0.3'] });
+  // 0 quand le haut de la section entre en bas de l'écran, 1 quand il atteint le milieu de l'écran (le pied de page est court : il ne monte jamais plus haut en bas de page)
+  const { scrollYProgress: raw } = useScroll({ target: ref, offset: ['start end', 'start 0.55'] });
   // Calcul fait par Framer Motion (pas délégué au navigateur, qui fausse les plages d'opacité)
   const progress = useTransform(raw, (v) => v);
   const lines = fr ? ['Un projet ?', 'Écrivons-nous.'] : ['A project?', 'Let’s talk.'];
@@ -64,9 +65,11 @@ export const HomeContact: React.FC<{
       }
     >
       <div className={DA_CONTAINER}>
+        {/* Accueil, dès 768 px : le titre à gauche, la carte de visite à droite. Sous 768 px (et page Contact) : le titre seul, puis le formulaire. */}
+        <div className={variant === 'footer' ? 'md:grid md:grid-cols-[1.1fr_1fr] md:items-center md:gap-10 lg:gap-20' : ''}>
         <h2
           style={{ containerType: 'inline-size' }}
-          className="mb-12 font-title font-bold uppercase leading-[0.95] tracking-title text-ink sm:mb-16"
+          className={`mb-12 font-title font-bold uppercase leading-[0.95] tracking-title text-ink sm:mb-16 ${variant === 'footer' ? 'md:mb-0' : ''}`}
         >
           {lines.map((line, i) => {
             const before = lines.slice(0, i).join('').length;
@@ -81,6 +84,10 @@ export const HomeContact: React.FC<{
             );
           })}
         </h2>
+        {variant === 'footer' && <ContactCard lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} className="hidden md:flex" />}
+        </div>
+        {/* Formulaire, bouton et coordonnées : partout sauf sur l'accueil ordinateur, où la carte les remplace */}
+        <div className={variant === 'footer' ? 'md:hidden' : ''}>
         {/* Chemin le plus court pour un recruteur : un bouton, un e-mail */}
         <a
           href={`mailto:${EMAIL}`}
@@ -100,6 +107,7 @@ export const HomeContact: React.FC<{
           <ContactLine label="GitHub" value="github.com/eliothantute" href={GITHUB} external />
           <ContactLine label="LinkedIn" value="in/eliot-hantute" href={LINKEDIN} external />
         </address>
+        </div>
       </div>
     </footer>
   );
