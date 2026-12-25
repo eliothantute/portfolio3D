@@ -128,12 +128,13 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
             <button
               type="button"
               onClick={toggleTheme}
-              onMouseEnter={hover(theme === 'dark' ? (fr ? 'MODE JOUR' : 'LIGHT MODE') : fr ? 'MODE NUIT' : 'DARK MODE')}
+              onMouseEnter={hover(theme === 'dark' ? (fr ? 'MODE NUIT' : 'DARK MODE') : fr ? 'MODE JOUR' : 'LIGHT MODE')}
               onMouseLeave={onLeaveItem}
               aria-label={fr ? 'Changer de thème' : 'Toggle theme'}
               className="flex h-8 w-8 items-center justify-center transition-opacity hover:opacity-60"
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+              {/* le thème « dark » est le bureau de jour (beige) : le bouton propose donc l'autre, la nuit (lune) ; et inversement */}
+              {theme === 'dark' ? <Moon className="h-4 w-4" aria-hidden="true" /> : <Sun className="h-4 w-4" aria-hidden="true" />}
             </button>
 
             <Link
