@@ -6,6 +6,7 @@ import { Reveal } from './ScrollReveal';
 import { ContactForm, EMAIL, GITHUB, LINKEDIN, PHONE, PHONE_TEL } from './Contact';
 import { useHoverColor } from './ColorRow';
 import { ContactCard } from './ContactCard';
+import { NightSky } from './NightSky';
 
 /**
  * Une coordonnée écrite en clair et cliquable (e-mail, téléphone, GitHub). Au survol, le bloc se remplit
@@ -60,10 +61,11 @@ export const HomeContact: React.FC<{
       aria-label="Contact"
       className={
         variant === 'footer'
-          ? 'relative z-10 rounded-t-[20px] bg-paper pb-12 pt-14 shadow-[0_-30px_60px_-20px_rgba(0,0,0,0.25)] sm:rounded-t-[28px] sm:pb-16 sm:pt-20'
+          ? 'relative z-10 overflow-hidden rounded-t-[20px] bg-paper pb-12 pt-14 shadow-[0_-30px_60px_-20px_rgba(0,0,0,0.25)] sm:rounded-t-[28px] sm:pb-16 sm:pt-20'
           : 'relative pb-12 pt-24 sm:pb-16 sm:pt-32'
       }
     >
+      {variant === 'footer' && <NightSky className="absolute inset-0 -z-10" />}
       <div className={DA_CONTAINER}>
         {/* Accueil : le titre et la carte de visite (côte à côte dès 768 px, l'un sous l'autre sur téléphone). Page Contact : le titre seul, puis le formulaire. */}
         <div className={variant === 'footer' ? 'md:grid md:grid-cols-[1.1fr_1fr] md:items-center md:gap-10 lg:gap-20' : ''}>
