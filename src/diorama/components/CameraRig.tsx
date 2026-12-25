@@ -71,7 +71,7 @@ export default function CameraRig() {
     if (COARSE) {
       // tactile : le défilement natif avance par à-coups (lancer, inertie, arrêt net) → ressort critiquement amorti :
       // la caméra accélère et freine en douceur, sans dépasser ; pas de temps borné (images lentes, onglet repris)
-      const h = Math.min(dt, 1 / 20), w = 6.5;
+      const h = Math.min(dt, 1 / 20), w = 10;
       s.v += (w * w * (scroll.progress - s.p) - 2 * w * s.v) * h;
       s.p += s.v * h;
     } else s.p += (scroll.progress - s.p) * (1 - Math.exp(-dt * 7));
