@@ -8,7 +8,6 @@ import { SliceText } from './SliceText';
 import { EMAIL } from './Contact';
 import { HeroLoader, loaderAlreadyShown, markLoaderShown } from './HeroLoader';
 import { introActive, useIntroDone } from '../diorama/intro';
-import { NightSky } from './NightSky';
 
 const PortfolioHero3D = lazy(() =>
   import('./PortfolioHero3D').then((m) => ({ default: m.PortfolioHero3D }))
@@ -91,9 +90,6 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
       {showLoader && (
         <HeroLoader lang={lang} onReveal={() => setRevealed(true)} onDone={() => setShowLoader(false)} />
       )}
-
-      {/* Mode nuit : étoiles qui scintillent et étoile filante de temps en temps, derrière l'arbre */}
-      <NightSky className="absolute inset-0" />
 
       {/* mobile : l'arbre remonte un peu, pour que son socle ne passe pas sous le texte du bas */}
       <div className="absolute inset-0 max-sm:-translate-y-[9svh]">
