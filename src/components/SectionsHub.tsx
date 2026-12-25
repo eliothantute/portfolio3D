@@ -13,6 +13,8 @@ interface SectionsHubProps {
   onOpenContact?: () => void;
   onHoverItem?: (text: string) => void;
   onLeaveItem?: () => void;
+  /** Affichée à droite de la barre latérale (page Projets, grand écran) : pas de conteneur propre. */
+  embedded?: boolean;
 }
 
 export const SectionsHub: React.FC<SectionsHubProps> = ({
@@ -21,6 +23,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
   onOpenContact,
   onHoverItem,
   onLeaveItem,
+  embedded,
 }) => {
   const fr = lang === 'fr';
   const [tagFilter, setTagFilter] = useState<ProjectTag | 'all'>('all');
@@ -98,7 +101,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
   const filters = allFilters.filter((f) => f.count > 0); // pas de filtre qui mènerait à une grille vide
 
   return (
-    <section id="projects" aria-labelledby="projects-title" className={`relative z-10 scroll-mt-24 pt-20 sm:pt-28 ${DA_CONTAINER}`}>
+    <section id="projects" aria-labelledby="projects-title" className={`relative z-10 scroll-mt-24 pt-20 sm:pt-28 ${embedded ? '' : DA_CONTAINER}`}>
       <div onMouseEnter={() => onHoverItem?.(fr ? 'PROJETS' : 'WORK')} onMouseLeave={onLeaveItem}>
         <PageIntro
           id="projects-title"
@@ -106,6 +109,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
           label={fr ? 'Sélection de travaux' : 'Selected works'}
           aside={`${tagged.length} ${fr ? 'projets' : 'projects'}`}
           size="lg"
+          compact={embedded}
           showSectionHead={false}
           title={<InteractiveTitle text={fr ? 'Projets' : 'Work'} />}
           lead={
@@ -148,6 +152,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
       <ProjectCardGrid
         key={tagFilter}
         projects={filteredProjects}
+        columns={embedded ? 'sidebar' : 3}
         onHoverItem={onHoverItem}
         onLeaveItem={onLeaveItem}
       />

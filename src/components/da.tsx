@@ -148,12 +148,14 @@ export const PageIntro: React.FC<{
   showSectionHead?: boolean;
   as?: 'h1' | 'h2';
   id?: string;
-}> = ({ num, label, aside, title, lead, size = 'xl', showSectionHead = true, as = 'h2', id }) => {
+  /** Colonne étroite (page Projets avec barre latérale) : le texte passe sous le titre jusqu'au très grand écran. */
+  compact?: boolean;
+}> = ({ num, label, aside, title, lead, size = 'xl', showSectionHead = true, as = 'h2', id, compact }) => {
   const Title = as === 'h1' ? motion.h1 : motion.h2;
   return (
     <div className="mb-12 sm:mb-16">
       {showSectionHead && <SectionHead as="p" num={num} label={label} aside={aside} />}
-      <div className={`${showSectionHead ? 'mt-8 ' : ''}grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(16rem,0.42fr)] sm:items-end sm:gap-10`}>
+      <div className={`${showSectionHead ? 'mt-8 ' : ''}grid gap-4 sm:items-end sm:gap-10 ${compact ? 'xl:grid-cols-[minmax(0,1fr)_minmax(16rem,0.42fr)]' : 'sm:grid-cols-[minmax(0,1fr)_minmax(16rem,0.42fr)]'}`}>
         <Title id={id} {...daReveal()} className={`min-w-0 break-words text-ink ${INTRO_SIZE[size]} ${DA_DISPLAY}`}>
           {title}
         </Title>

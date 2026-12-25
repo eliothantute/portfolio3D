@@ -5,6 +5,7 @@ import { Language, Project } from '../types';
 import { buildMenu, MenuSection, SECTION_NUM } from '../content/siteMenu';
 import { NicheBands } from '../components/NicheBands';
 import { SectionsHub } from '../components/SectionsHub';
+import { ProjectsSidebar } from '../components/ProjectsSidebar';
 import { LabSection } from '../components/LabSection';
 import { CollageSpread } from '../components/CollageSpread';
 import { HomeContact } from '../components/HomeContact';
@@ -59,13 +60,18 @@ export const ProjetsPage: React.FC<PageProps> = ({ lang, projects, onHoverItem, 
   const navigate = useNavigate();
   return (
     <PageShell id="projets" lang={lang} projects={projects}>
-      <SectionsHub
-        projects={projects}
-        lang={lang}
-        onOpenContact={() => navigate('/contact')}
-        onHoverItem={onHoverItem}
-        onLeaveItem={onLeaveItem}
-      />
+      {/* grand écran : le menu du site en barre latérale (projets dépliés) à gauche, les projets à droite */}
+      <div className={`${DA_CONTAINER} lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 xl:gap-14`}>
+        <ProjectsSidebar lang={lang} projects={projects} />
+        <SectionsHub
+          projects={projects}
+          lang={lang}
+          onOpenContact={() => navigate('/contact')}
+          onHoverItem={onHoverItem}
+          onLeaveItem={onLeaveItem}
+          embedded
+        />
+      </div>
     </PageShell>
   );
 };
