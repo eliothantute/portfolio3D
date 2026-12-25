@@ -65,11 +65,11 @@ export const HomeContact: React.FC<{
       }
     >
       <div className={DA_CONTAINER}>
-        {/* Accueil, dès 768 px : le titre à gauche, la carte de visite à droite. Sous 768 px (et page Contact) : le titre seul, puis le formulaire. */}
+        {/* Accueil : le titre et la carte de visite (côte à côte dès 768 px, l'un sous l'autre sur téléphone). Page Contact : le titre seul, puis le formulaire. */}
         <div className={variant === 'footer' ? 'md:grid md:grid-cols-[1.1fr_1fr] md:items-center md:gap-10 lg:gap-20' : ''}>
         <h2
           style={{ containerType: 'inline-size' }}
-          className={`mb-12 font-title font-bold uppercase leading-[0.95] tracking-title text-ink sm:mb-16 ${variant === 'footer' ? 'md:mb-0' : ''}`}
+          className={`font-title font-bold uppercase leading-[0.95] tracking-title text-ink ${variant === 'footer' ? 'mb-8 sm:mb-10 md:mb-0' : 'mb-12 sm:mb-16'}`}
         >
           {lines.map((line, i) => {
             const before = lines.slice(0, i).join('').length;
@@ -84,10 +84,11 @@ export const HomeContact: React.FC<{
             );
           })}
         </h2>
-        {variant === 'footer' && <ContactCard lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} className="hidden md:flex" />}
+        {variant === 'footer' && <ContactCard lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} className="flex" />}
         </div>
-        {/* Formulaire, bouton et coordonnées : partout sauf sur l'accueil ordinateur, où la carte les remplace */}
-        <div className={variant === 'footer' ? 'md:hidden' : ''}>
+        {/* Formulaire, bouton et coordonnées : page Contact seulement (sur l'accueil, la carte les remplace) */}
+        {variant !== 'footer' && (
+        <div>
         {/* Chemin le plus court pour un recruteur : un bouton, un e-mail */}
         <a
           href={`mailto:${EMAIL}`}
@@ -108,6 +109,7 @@ export const HomeContact: React.FC<{
           <ContactLine label="LinkedIn" value="in/eliot-hantute" href={LINKEDIN} external />
         </address>
         </div>
+        )}
       </div>
     </footer>
   );

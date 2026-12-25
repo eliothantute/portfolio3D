@@ -28,9 +28,10 @@ export const ContactCard: React.FC<{
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const onMove = (e: React.MouseEvent) => {
+  const onMove = (e: React.PointerEvent) => {
     const el = card.current;
-    if (!el || reduced) return;
+    // inclinaison à la souris seulement : au doigt, la carte reste fixe (pas de carte restée de travers après un tap)
+    if (!el || reduced || e.pointerType !== 'mouse') return;
     const r = el.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
@@ -61,7 +62,7 @@ export const ContactCard: React.FC<{
   };
 
   const pill =
-    'rounded-full border border-zinc-950/35 px-3 py-2 font-title text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-950 transition-colors hover:bg-zinc-950 hover:text-[#f6f2e8]';
+    'inline-flex min-h-11 items-center rounded-full border border-zinc-950/35 px-4 font-title text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-950 transition-colors hover:bg-zinc-950 hover:text-[#f6f2e8]';
 
   return (
     <div className={`flex-col items-center ${className}`}>
@@ -75,11 +76,11 @@ export const ContactCard: React.FC<{
       >
         <div
           ref={card}
-          onMouseMove={onMove}
-          onMouseLeave={reset}
+          onPointerMove={onMove}
+          onPointerLeave={reset}
           onMouseEnter={() => onHoverItem?.(fr ? 'COPIER L’ADRESSE' : 'COPY ADDRESS')}
           style={{ transition: 'transform .25s ease-out, box-shadow .25s ease-out' }}
-          className="relative flex aspect-[7/4] w-full flex-col justify-between overflow-hidden rounded-lg bg-[#f6f2e8] p-6 text-zinc-950 shadow-[0_28px_50px_-22px_rgba(40,30,10,0.45),0_6px_14px_-6px_rgba(40,30,10,0.25)] lg:p-8"
+          className="relative flex min-h-[15.5rem] w-full flex-col justify-between gap-6 overflow-hidden rounded-lg bg-[#f6f2e8] p-5 text-zinc-950 sm:aspect-[7/4] sm:min-h-0 sm:gap-0 sm:p-6 shadow-[0_28px_50px_-22px_rgba(40,30,10,0.45),0_6px_14px_-6px_rgba(40,30,10,0.25)] lg:p-8"
         >
           {/* grain de papier + reflet qui suit la souris */}
           <div aria-hidden="true" className="paper-grain pointer-events-none absolute inset-0" />
@@ -89,7 +90,7 @@ export const ContactCard: React.FC<{
             style={{ background: 'radial-gradient(circle at var(--mx,50%) var(--my,0%), rgba(255,255,255,.65), transparent 55%)' }}
           />
 
-          <div className="relative flex items-center justify-between font-title text-xs font-bold uppercase tracking-[0.14em]">
+          <div className="relative flex items-center justify-between gap-3 font-title text-xs font-bold uppercase tracking-[0.14em]">
             <span className="flex items-center gap-2.5">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />
               Eliot Lab
@@ -109,12 +110,12 @@ export const ContactCard: React.FC<{
               type="button"
               onClick={copy}
               title={fr ? 'Copier l’adresse' : 'Copy address'}
-              className="text-left font-title text-[clamp(0.9rem,1.5vw,1.25rem)] font-bold underline decoration-accent decoration-2 underline-offset-[6px]"
+              className="min-h-11 text-left font-title text-[clamp(0.95rem,1.5vw,1.25rem)] font-bold underline decoration-accent decoration-2 underline-offset-[6px]"
             >
               {EMAIL}
             </button>
-            <div className="flex gap-2">
-              <a href={`mailto:${EMAIL}`} className="rounded-full bg-zinc-950 px-3 py-2 font-title text-[11px] font-bold uppercase tracking-[0.12em] text-[#f6f2e8] transition-opacity hover:opacity-80">
+            <div className="flex flex-wrap gap-2">
+              <a href={`mailto:${EMAIL}`} className="inline-flex min-h-11 items-center rounded-full bg-zinc-950 px-4 font-title text-[11px] font-bold uppercase tracking-[0.12em] text-[#f6f2e8] transition-opacity hover:opacity-80">
                 {fr ? 'Écrire' : 'Email'}
               </a>
               <a href={LINKEDIN} target="_blank" rel="noreferrer" className={pill}>LinkedIn</a>
