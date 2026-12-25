@@ -1,62 +1,102 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { Language, Project } from '../types';
-import { DA_CONTAINER } from './da';
+import { DA_CONTAINER, DA_EASE } from './da';
 import { ProjectMedia } from './ProjectCardGrid';
+import { useHoverColor } from './ColorRow';
 import { SELECTED } from '../content/siteMenu';
-import { KIND_LABELS, contentFor } from '../content/projets';
+import { KIND_LABELS, TAG_LABELS, contentFor } from '../content/projets';
 import { prefetchPath } from '../routes/pageLoaders';
 
-/** Projets phares de l'accueil, dans l'ordre d'affichage (les autres de SELECTED vont dans la liste compacte). */
+/** Projets mis en avant : ils ouvrent la liste, dans cet ordre (les autres de SELECTED suivent). */
 const FEATURED = ['elora', 'spirit-of-siam', 'le-7-5-club', 'chouquette'];
 
 const TEXT = {
-  fr: { featured: 'Projets phares', others: 'Autres projets', all: 'Tous les projets', caseStudy: 'Étude de cas', site: 'Voir le site', preview: 'Aperçu du site', role: 'Rôle', stack: 'Outils', status: 'Statut', goal: 'Objectif' },
-  en: { featured: 'Featured work', others: 'More projects', all: 'All projects', caseStudy: 'Case study', site: 'Visit the site', preview: 'Site preview', role: 'Role', stack: 'Tools', status: 'Status', goal: 'Goal' },
+  fr: { title: 'Projets', all: 'Tous les projets' },
+  en: { title: 'Work', all: 'All projects' },
 } as const;
 
 const pad = (i: number) => String(i + 1).padStart(2, '0');
-const host = (url?: string) => {
-  try {
-    return url ? new URL(url).host.replace(/^www\./, '') + new URL(url).pathname.replace(/\/$/, '') : '';
-  } catch {
-    return '';
-  }
+
+/** Type de projet (client, proposition…) puis ses étiquettes, comme dans l'index de la page Projets. */
+const typeLine = (p: Project) => {
+  const c = contentFor(p.id);
+  return c ? [KIND_LABELS[c.kind], ...c.tags.map((t) => TAG_LABELS[t])].join(' · ') : p.category;
 };
+
+const PREVIEW_W = 400; // largeur de la miniature (px)
+const GAP = 36; // écart entre le curseur et la miniature
+
 /**
- * Type de projet (client, proposition…), statut et outils, tels qu'écrits dans les données : un recruteur sait ce
- * qu'il regarde. Le type est omis quand le statut le dit déjà (« Projet client en ligne »).
+ * Une barre de la liste, au gabarit des grandes barres du menu : numéro, nom du projet, type de projet, flèche.
+ * Au survol : l'aplat de couleur de l'arbre (même effet que le menu) et la miniature animée. Clic = étude de cas.
  */
-const metaLine = (p: Project) => {
-  const kind = contentFor(p.id)?.kind;
-  const label = kind ? KIND_LABELS[kind] : '';
-  const showKind = label && !p.status.toLowerCase().includes(label.toLowerCase());
-  return [showKind && label, p.status, p.stack.slice(0, 3).join(' · ')].filter(Boolean).join(' · ');
+const Row: React.FC<{
+  project: Project;
+  index: number;
+  onActive: (i: number | null, el?: HTMLElement) => void;
+  onHoverItem?: (text: string) => void;
+  onLeaveItem?: () => void;
+}> = ({ project, index, onActive, onHoverItem, onLeaveItem }) => {
+  const { handlers, textClass, layer } = useHoverColor(
+    () => onHoverItem?.(project.title.toUpperCase()),
+    () => onLeaveItem?.()
+  );
+  return (
+    <motion.li
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.3 }}
+      transition={{ duration: 0.6, delay: (index % 4) * 0.05, ease: DA_EASE }}
+      className="border-t border-line"
+    >
+      <Link
+        to={`/projets/${project.id}`}
+        onPointerEnter={() => prefetchPath(`/projets/${project.id}`)}
+        onMouseEnter={(e) => {
+          handlers.onMouseEnter();
+          onActive(index, e.currentTarget);
+        }}
+        onMouseLeave={() => {
+          handlers.onMouseLeave();
+          onActive(null);
+        }}
+        onFocus={(e) => {
+          handlers.onFocus();
+          onActive(index, e.currentTarget);
+        }}
+        onBlur={() => {
+          handlers.onBlur();
+          onActive(null);
+        }}
+        className={`group relative isolate flex w-full items-baseline gap-4 overflow-hidden px-3 py-5 transition-colors duration-500 sm:gap-8 sm:py-6 ${textClass}`}
+      >
+        {layer}
+        <span className="shrink-0 font-ui text-label uppercase tracking-label opacity-40">{pad(index)}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8">
+          <span className="font-title text-[clamp(1.5rem,4.6vw,3.75rem)] font-bold uppercase leading-[0.98] tracking-title">{project.title}</span>
+          <span className="font-ui text-label uppercase leading-snug tracking-label opacity-60 sm:max-w-[38ch] sm:shrink-0 sm:text-right">{typeLine(project)}</span>
+        </span>
+        <ArrowUpRight
+          className="h-6 w-6 shrink-0 self-center transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1 sm:h-8 sm:w-8"
+          aria-hidden="true"
+        />
+      </Link>
+    </motion.li>
+  );
 };
 
-/** Cadre d'écran (bord sombre, barre d'adresse) : l'écran du MacBook de l'intro. */
-const Screen: React.FC<{ url?: string; children: React.ReactNode; compact?: boolean }> = ({ url, children, compact }) => (
-  <div className={`bg-[#0f1012] shadow-[0_40px_80px_-40px_rgba(0,0,0,0.55)] ${compact ? 'rounded-xl p-2 pb-3' : 'rounded-[20px] p-3.5 pb-5'}`}>
-    {!compact && (
-      <div className="flex items-center gap-1.5 px-1 pb-2.5">
-        {[0, 1, 2].map((i) => (
-          <span key={i} className="h-2 w-2 rounded-full bg-[#2c2d31]" />
-        ))}
-        {url && <span className="ml-2.5 truncate font-ui text-[10px] tracking-wider text-[#8a8a90]">{url}</span>}
-      </div>
-    )}
-    <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-[#1b1c20]">{children}</div>
-  </div>
-);
-
 /**
- * Accueil, section Projets « écran » (pensée pour les recruteurs : voir un projet et ouvrir le site en quelques
- * secondes, sans défilement imposé).
- * - Les projets phares en grand : nom, phrase, type et statut, et deux actions (étude de cas, site en ligne).
- * - Sur ordinateur, un grand écran fixe à droite montre le projet survolé (ses vidéos ou photos animées) et sa fiche.
- * - Les autres projets en liste compacte, avec leur lien direct ; « Tous les projets » mène à la page Projets.
- * - Sur téléphone, chaque projet phare a sa miniature (pas de survol).
+ * Accueil, section Projets : une liste de grandes barres (comme les rubriques du menu), avec sur chacune seulement
+ * le nom du projet et son type. Sur ordinateur, une miniature animée du projet (ses vidéos, photos ou images en
+ * mouvement) suit le curseur pendant le survol ; sur téléphone, il n'y a pas de survol : toucher une barre ouvre
+ * directement le projet.
+ *
+ * Pensée pour aller vite (un recruteur voit tous les projets d'un coup d'œil, sans défilement imposé) tout en gardant
+ * l'effet : la liste tient dans un écran et demi.
  */
 export const HomeProjectsIndex: React.FC<{
   lang: Language;
@@ -65,153 +105,105 @@ export const HomeProjectsIndex: React.FC<{
   onLeaveItem?: () => void;
 }> = ({ lang, projects, onHoverItem, onLeaveItem }) => {
   const t = TEXT[lang === 'fr' ? 'fr' : 'en'];
-  const byId = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
-  const featured = FEATURED.flatMap((id) => byId.get(id) ?? []);
-  const others = SELECTED.filter((id) => !FEATURED.includes(id)).flatMap((id) => byId.get(id) ?? []);
-  const [active, setActive] = useState(0);
-  const current = featured[active];
+  const reduced = useReducedMotion();
+  const list = useMemo(() => {
+    const byId = new Map(projects.map((p) => [p.id, p]));
+    const ids = [...FEATURED, ...SELECTED.filter((id) => !FEATURED.includes(id))];
+    return ids.flatMap((id) => byId.get(id) ?? []);
+  }, [projects]);
 
-  const enter = (i: number, p: Project) => {
+  const [active, setActive] = useState<number | null>(null);
+  // la miniature n'existe qu'une fois la page affichée côté navigateur (portail dans <body>)
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  // position de la miniature : suit le curseur avec un peu d'inertie
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const sx = useSpring(x, { stiffness: 260, damping: 28, mass: 0.6 });
+  const sy = useSpring(y, { stiffness: 260, damping: 28, mass: 0.6 });
+  const place = (cx: number, cy: number, jump = false) => {
+    const w = Math.min(PREVIEW_W, window.innerWidth * 0.4);
+    const h = w * 0.625;
+    // à droite du curseur ; à gauche s'il n'y a plus la place
+    const left = cx + GAP + w > window.innerWidth - 16 ? cx - GAP - w : cx + GAP;
+    const top = Math.min(Math.max(cy - h / 2, 80), window.innerHeight - h - 16);
+    x.set(left);
+    y.set(top);
+    if (jump || reduced) {
+      sx.jump(left);
+      sy.jump(top);
+    }
+  };
+  const onActive = (i: number | null, el?: HTMLElement) => {
     setActive(i);
-    prefetchPath(`/projets/${p.id}`);
-    onHoverItem?.(p.title.toUpperCase());
+    // clavier : pas de curseur, la miniature se pose vers le bord droit de la barre
+    if (i !== null && el && !el.matches(':hover')) {
+      const r = el.getBoundingClientRect();
+      place(r.right - PREVIEW_W - 140, r.top + r.height / 2, true);
+    }
   };
 
+  const current = active !== null ? list[active] : null;
+  const all = useHoverColor();
+
   return (
-    // z-10 + fond papier : la section glisse par-dessus l'arbre du haut de page, comme une feuille posée dessus
-    <section id="projets" aria-labelledby="home-projects-title" className="relative z-10 bg-paper py-section text-ink">
+    <section
+      id="projets"
+      aria-labelledby="home-projects-title"
+      // z-10 + fond papier : la section glisse par-dessus l'arbre du haut de page, comme une feuille posée dessus
+      className="relative z-10 bg-paper py-section text-ink"
+    >
       {/* bord haut fondu : l'arbre disparaît en douceur sous la feuille, sans coupure nette */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-32 h-32 bg-gradient-to-b from-transparent to-paper" />
-      <div className={`${DA_CONTAINER} grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-14`}>
-        <div className="min-w-0">
-          <h2 id="home-projects-title" className="mb-6 flex items-center gap-2.5 font-ui text-label font-normal uppercase tracking-label text-ink/80">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />
-            01 — {t.featured}
-          </h2>
+      <div className={DA_CONTAINER}>
+        <h2 id="home-projects-title" className="mb-5 flex items-center gap-2.5 font-ui text-label font-normal uppercase tracking-label text-ink/80">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />
+          01 — {t.title}
+        </h2>
 
-          <ol>
-            {featured.map((p, i) => {
-              const on = i === active;
-              return (
-                <li
-                  key={p.id}
-                  onMouseEnter={() => enter(i, p)}
-                  onMouseLeave={onLeaveItem}
-                  onFocus={() => setActive(i)}
-                  className={`grid grid-cols-1 gap-1 border-t border-line py-6 transition-opacity duration-500 lg:grid-cols-[56px_1fr] ${on ? '' : 'lg:opacity-40'}`}
-                >
-                  {/* téléphone : la miniature du projet, dans son écran */}
-                  <Link to={`/projets/${p.id}`} tabIndex={-1} aria-hidden="true" className="mb-4 block lg:hidden">
-                    <Screen compact>
-                      <ProjectMedia project={p} index={i} />
-                    </Screen>
-                  </Link>
-                  <span className={`font-title text-sm transition-colors lg:pt-3 ${on ? 'text-accent' : 'text-ink-muted'}`}>{pad(i)}</span>
-                  <div className="min-w-0">
-                    <h3 className="font-title text-[clamp(1.9rem,4.2vw,3.5rem)] font-bold uppercase leading-none tracking-title">
-                      <Link to={`/projets/${p.id}`} className="outline-none focus-visible:underline">
-                        {p.title}
-                      </Link>
-                    </h3>
-                    <p className="mt-2 font-accent text-lg font-light italic leading-snug sm:text-xl">{p.subtitle}</p>
-                    <p className="mt-3 font-ui text-label uppercase leading-relaxed tracking-[0.18em] text-ink-muted">{metaLine(p)}</p>
-                    <div className={`mt-4 flex flex-wrap items-center gap-4 font-ui text-label uppercase tracking-[0.18em] transition-opacity duration-500 ${on ? '' : 'lg:pointer-events-none lg:opacity-0'}`}>
-                      <Link to={`/projets/${p.id}`} className="border-b border-ink pb-0.5 transition-opacity hover:opacity-60">
-                        {t.caseStudy} →
-                      </Link>
-                      {p.liveUrl && (
-                        <a
-                          href={p.liveUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-paper transition-opacity hover:opacity-80"
-                        >
-                          {t.site} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+        <ul onMouseMove={(e) => active !== null && place(e.clientX, e.clientY)}>
+          {list.map((p, i) => (
+            <Row key={p.id} project={p} index={i} onActive={onActive} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
+          ))}
+        </ul>
 
-          {others.length > 0 && (
-            <div className="mt-12">
-              <h3 className="mb-3 font-ui text-label font-normal uppercase tracking-label text-ink/70">{t.others}</h3>
-              <ul>
-                {others.map((p, i) => (
-                  <li key={p.id} className="grid grid-cols-[34px_1fr_auto] items-baseline gap-3 border-t border-line py-3 text-sm sm:grid-cols-[56px_1fr_1fr_auto]">
-                    <span className="font-ui text-xs text-ink-muted">{pad(featured.length + i)}</span>
-                    <Link
-                      to={`/projets/${p.id}`}
-                      onPointerEnter={() => prefetchPath(`/projets/${p.id}`)}
-                      onMouseEnter={() => onHoverItem?.(p.title.toUpperCase())}
-                      onMouseLeave={onLeaveItem}
-                      className="truncate font-title font-bold uppercase transition-opacity hover:opacity-60"
-                    >
-                      {p.title}
-                    </Link>
-                    <span className="hidden truncate font-ui text-xs text-ink-muted sm:block">{p.subtitle}</span>
-                    {p.liveUrl ? (
-                      <a href={p.liveUrl} target="_blank" rel="noopener noreferrer" className="font-ui text-xs tracking-[0.12em] transition-opacity hover:opacity-60">
-                        {lang === 'fr' ? 'Site' : 'Site'} ↗
-                      </a>
-                    ) : (
-                      <span />
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <Link to="/projets" className="mt-6 inline-block border-b border-ink pb-0.5 font-ui text-label uppercase tracking-[0.2em] transition-opacity hover:opacity-60">
-                {t.all} →
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {/* ordinateur : le grand écran, fixe pendant qu'on parcourt la liste */}
-        {current && (
-          <aside className="hidden lg:block" aria-label={t.preview}>
-            <div className="sticky top-24">
-              <div className="mb-3.5 flex justify-between font-ui text-label uppercase tracking-[0.22em] text-ink-muted">
-                <span>{t.preview}</span>
-                <span>
-                  {pad(active)} / {pad(featured.length - 1)}
-                </span>
-              </div>
-              <Link to={`/projets/${current.id}`} aria-label={`${t.caseStudy} : ${current.title}`} className="block">
-                <Screen url={host(current.liveUrl)}>
-                  {featured.map((p, i) => (
-                    <span
-                      key={p.id}
-                      aria-hidden="true"
-                      className={`absolute inset-0 block transition-opacity duration-500 ${i === active ? 'opacity-100' : 'opacity-0'}`}
-                    >
-                      <ProjectMedia project={p} index={i} />
-                    </span>
-                  ))}
-                </Screen>
-              </Link>
-              {/* socle du portable */}
-              <div aria-hidden="true" className="-mx-6 h-3.5 rounded-b-[18px] bg-gradient-to-b from-[#cfcac1] to-[#b9b3a8]" />
-              <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 font-ui text-xs leading-relaxed">
-                {[
-                  [t.role, current.role.slice(0, 3).join(' · ')],
-                  [t.stack, current.stack.slice(0, 4).join(' · ')],
-                  [t.status, `${current.status} · ${current.year}`],
-                  [t.goal, current.objective],
-                ].map(([k, v]) => (
-                  <div key={k} className="min-w-0">
-                    <dt className="mb-1.5 text-[10px] uppercase tracking-[0.22em] text-ink-muted">{k}</dt>
-                    <dd className="line-clamp-3">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </aside>
-        )}
+        {/* dernière barre : la page Projets complète */}
+        <Link
+          to="/projets"
+          {...all.handlers}
+          onPointerEnter={() => prefetchPath('/projets')}
+          className={`group relative isolate flex items-center justify-between gap-4 overflow-hidden border-y border-line px-3 py-4 font-ui text-label uppercase tracking-label transition-colors duration-500 sm:text-xs ${all.textClass}`}
+        >
+          {all.layer}
+          {t.all}
+          <ArrowUpRight className="h-4 w-4 shrink-0 transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
       </div>
+
+      {/* la miniature animée (ordinateur seulement) : portail dans <body>, au-dessus des sections voisines */}
+      {mounted &&
+        createPortal(
+          <div aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-30 hidden pointer-fine:block">
+            <motion.div style={{ x: sx, y: sy, width: `min(${PREVIEW_W}px, 40vw)` }}>
+              <AnimatePresence>
+                {current && (
+                  <motion.div
+                    key={current.id}
+                    initial={{ opacity: 0, scale: 0.92, rotate: -1.5 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.35, ease: DA_EASE }}
+                    className="absolute left-0 top-0 aspect-[16/10] w-full overflow-hidden rounded-card bg-line shadow-[0_30px_60px_-24px_rgba(0,0,0,0.55)]"
+                  >
+                    <ProjectMedia project={current} index={active ?? 0} />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          </div>,
+          document.body
+        )}
     </section>
   );
 };
