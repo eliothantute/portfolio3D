@@ -92,7 +92,7 @@ export function wrap(g: Ctx, s: string, x: number, y: number, maxW: number, lh: 
   return y;
 }
 
-function tape(g: Ctx, cx: number, cy: number, angle: number) {
+export function tape(g: Ctx, cx: number, cy: number, angle: number) {
   g.save();
   g.translate(cx, cy);
   g.rotate(angle);
@@ -160,43 +160,6 @@ export function header(g: Ctx, n: string, title: string) {
   g.arc(124, 300, 9, 0, Math.PI * 2);
   g.fill();
   text(g, title.toUpperCase(), 146, 312, `700 40px ${TITLE}`, INK, 6);
-}
-
-/**
- * Couverture façon cahier Campus : aplat de couleur, étiquette crème avec le titre, filet en bas, pied.
- * `title` : une ligne par entrée.
- */
-export function cover(color: string, title: string[], sub: string, foot: string): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = PW;
-  c.height = PH;
-  const g = c.getContext('2d')!;
-  g.fillStyle = color;
-  g.fillRect(0, 0, PW, PH);
-  // grain discret du carton
-  for (let i = 0; i < 9000; i++) {
-    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
-    g.fillRect(Math.random() * PW, Math.random() * PH, 2, 2);
-  }
-  // étiquette
-  const lx = 112, ly = 300, lw = PW - 224, lh = 190 + title.length * 108;
-  g.fillStyle = '#f3eee2';
-  g.fillRect(lx, ly, lw, lh);
-  g.strokeStyle = 'rgba(20,20,22,0.55)';
-  g.lineWidth = 3;
-  g.strokeRect(lx + 16, ly + 16, lw - 32, lh - 32);
-  g.fillStyle = ACCENT;
-  g.beginPath();
-  g.arc(lx + 64, ly + 82, 11, 0, Math.PI * 2);
-  g.fill();
-  text(g, 'ELIOT LAB', lx + 90, ly + 94, `600 32px ${MONO}`, INK, 8);
-  title.forEach((t, i) => text(g, t.toUpperCase(), lx + 56, ly + 210 + i * 108, `700 84px ${TITLE}`, INK, -2));
-  text(g, sub, lx + 56, ly + lh - 52, `italic 300 44px ${SERIF}`, MUTED);
-  // filet + pied
-  g.fillStyle = 'rgba(243,238,226,0.9)';
-  g.fillRect(0, PH - 190, PW, 10);
-  text(g, foot, 112, PH - 100, `500 30px ${MONO}`, 'rgba(243,238,226,0.85)', 6);
-  return c;
 }
 
 export function tex(c: HTMLCanvasElement) {
