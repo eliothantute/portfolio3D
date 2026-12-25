@@ -3,7 +3,7 @@ import { useScroll, useTransform } from 'framer-motion';
 import { Language } from '../types';
 import { DA_CONTAINER } from './da';
 import { Reveal } from './ScrollReveal';
-import { ContactForm, EMAIL, GITHUB, PHONE, PHONE_TEL } from './Contact';
+import { ContactForm, EMAIL, GITHUB, LINKEDIN, PHONE, PHONE_TEL } from './Contact';
 import { useHoverColor } from './ColorRow';
 
 /**
@@ -22,7 +22,7 @@ const ContactLine: React.FC<{ label: string; value: string; href: string; extern
       href={href}
       {...handlers}
       {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
-      className={`relative isolate flex flex-col gap-2 border-line px-1 py-6 outline-none transition-colors duration-300 sm:border-l sm:px-6 sm:first:border-l-0 sm:first:pl-1 ${textClass}`}
+      className={`relative isolate flex flex-col gap-2 border-line px-1 py-6 outline-none transition-colors duration-300 sm:border-l sm:px-6 sm:odd:border-l-0 sm:odd:pl-1 lg:odd:border-l lg:odd:pl-6 lg:first:border-l-0 lg:first:pl-1 ${textClass}`}
     >
       {layer}
       <span className="font-title text-label uppercase tracking-label opacity-60 sm:text-xs">{label}</span>
@@ -84,10 +84,11 @@ export const HomeContact: React.FC<{
         <ContactForm lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} heroType reveal colorHover heading={false} />
 
         {/* Coordonnées en bas de page, écrites en clair */}
-        <address className="mt-20 grid border-t border-ink not-italic sm:mt-28 sm:grid-cols-3">
+        <address className="mt-20 grid border-t border-ink not-italic sm:mt-28 sm:grid-cols-2 lg:grid-cols-4">
           <ContactLine label="E-mail" value={EMAIL} href={`mailto:${EMAIL}`} />
           <ContactLine label={fr ? 'Téléphone' : 'Phone'} value={PHONE} href={`tel:${PHONE_TEL}`} />
           <ContactLine label="GitHub" value="github.com/eliothantute" href={GITHUB} external />
+          <ContactLine label="LinkedIn" value="in/eliot-hantute" href={LINKEDIN} external />
         </address>
       </div>
     </footer>

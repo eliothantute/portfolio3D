@@ -25,7 +25,7 @@ const LABELS = {
 } as const;
 
 /** Numéro de chaque rubrique : une seule source pour le menu, les en-têtes de section et la transition. */
-export const SECTION_NUM = { projets: '01', labo: '02', offres: '03', portrait: '04', contact: '05' } as const;
+export const SECTION_NUM = { projets: '01', labo: '02', portrait: '03', offres: '04', contact: '05' } as const;
 
 /**
  * Plan du site : une seule source pour le menu accordéon, les liens du hero
@@ -55,6 +55,7 @@ export const buildMenu = (lang: Language, projects: Project[]): MenuSection[] =>
         ...ALL_VIDEOS.map((v) => ({ to: `/lab/${v.id}`, label: v.title })),
       ],
     },
+    { id: 'portrait', num: SECTION_NUM.portrait, to: '/portrait', label: l.portrait },
     {
       id: 'offres',
       num: SECTION_NUM.offres,
@@ -62,7 +63,6 @@ export const buildMenu = (lang: Language, projects: Project[]): MenuSection[] =>
       label: l.offres,
       children: OFFRES.map((o) => ({ to: `/${o.slug}`, label: o.carte.split(' : ')[0] })),
     },
-    { id: 'portrait', num: SECTION_NUM.portrait, to: '/portrait', label: l.portrait },
     { id: 'contact', num: SECTION_NUM.contact, to: '/contact', label: l.contact },
   ];
 };

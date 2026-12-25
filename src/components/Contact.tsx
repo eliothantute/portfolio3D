@@ -57,6 +57,7 @@ export const EMAIL = 'Eliot.Hantute@gmail.com';
 export const PHONE = '+33 7 75 03 68 75';
 export const PHONE_TEL = '+33775036875';
 export const GITHUB = 'https://github.com/eliothantute';
+export const LINKEDIN = 'https://www.linkedin.com/in/eliot-hantute/';
 
 /**
  * Apparition d'un champ quand il arrive à l'écran : fondu, légère montée, flou qui se dissipe,
@@ -303,7 +304,7 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({
 
         {[
           { name: 'GitHub', url: 'https://github.com/eliothantute', meta: lang === 'fr' ? 'Code & projets' : 'Code & projects' },
-          { name: 'LinkedIn', url: 'https://www.linkedin.com/in/eliot-hantute/', meta: lang === 'fr' ? 'Parcours' : 'Background' },
+          { name: 'LinkedIn', url: LINKEDIN, meta: lang === 'fr' ? 'Parcours' : 'Background' },
         ].map((soc, i) => (
           <BandItem key={soc.name} index={i + 2}>
             <BandSurface onEnter={() => onHoverItem?.(soc.name.toUpperCase())} onLeave={onLeaveItem}>
