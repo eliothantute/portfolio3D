@@ -23,10 +23,11 @@ const RAIN_SECONDS = 5.5; // durée de la pluie après un clic (les clics suivan
 const BEAD_CHANCE = 0.26; // part des gouttes qui restent sur une lettre (les autres éclaboussent et disparaissent)
 const MAX_BEADS = 130;
 const MASK_SCALE = 0.5; // résolution du masque de collision (relatif aux px CSS)
+const SINK_TIME = 0.1; // durée pendant laquelle une goutte s'enfonce dans la surface (s)
 const GRAVITY = 1500; // chute libre d'une goutte qui se détache (px/s²)
 
 type Streak = { x: number; y: number; vx: number; vy: number; tx: number; ty: number };
-type Splash = { x: number; y: number; vx: number; vy: number; age: number; life: number; r: number };
+type Sink = { x: number; y: number; tx: number; ty: number; age: number }; // goutte qui s'enfonce dans une surface
 type Bead = {
   x: number;
   y: number;
@@ -80,7 +81,7 @@ export const RainBurst: React.FC = () => {
     let ink: [number, number, number] = [9, 9, 11];
     let paper: [number, number, number] = [234, 230, 223];
     let streaks: Streak[] = [];
-    let splashes: Splash[] = [];
+    let sinks: Sink[] = [];
     let beads: Bead[] = [];
     const pointers = new Map<number, { x: number; y: number; moved: boolean }>();
 
@@ -206,20 +207,14 @@ export const RainBurst: React.FC = () => {
     // ---------- la pluie ----------
     const spawnStreak = () => {
       const vy = rand(950, 1350);
-      const vx = -vy * rand(0.1, 0.16); // un léger vent
+      const vx = 0; // pluie bien verticale
       const len = rand(16, 40);
       const k = len / Math.hypot(vx, vy);
       streaks.push({ x: rand(-0.05, 1.2) * width, y: rand(-60, -10), vx, vy, tx: vx * k, ty: vy * k });
     };
 
-    const splash = (x: number, y: number, n: number) => {
-      for (let i = 0; i < n; i++)
-        splashes.push({ x, y, vx: rand(-110, 110), vy: -rand(80, 220), age: 0, life: rand(0.22, 0.42), r: rand(0.7, 1.4) });
-    };
-
     /** Une goutte touche une lettre en (x, y) : elle éclabousse, et parfois reste (ou rejoint une voisine). */
     const impact = (x: number, y: number, mass = 1, force = false) => {
-      splash(x, y - 1, 2 + Math.floor(Math.random() * 3));
       if (!force && Math.random() > BEAD_CHANCE) return;
       const near = beads.find((b) => b.mode === 'top' && Math.abs(b.x - x) < 7 && Math.abs(b.y - y) < 7);
       if (near) {
@@ -309,25 +304,39 @@ export const RainBurst: React.FC = () => {
 
     // ---------- dessin ----------
     const drawBead = (b: Bead) => {
-      ctx.fillStyle = rgba(paper, 0.9);
-      ctx.strokeStyle = rgba(ink, 0.55);
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
+      // forme selon l'état : posée (lentille), qui coule (allongée), suspendue (poire), qui tombe (étirée)
+      let cx = b.x, cy = b.y - b.r * 0.55, rx = b.r * 1.3, ry = b.r * 0.85;
       if (b.mode === 'fall') {
-        const stretch = Math.min(b.vy / 500, 2.2);
-        ctx.ellipse(b.x, b.y, b.r * 0.85, b.r * (1.1 + stretch), 0, 0, Math.PI * 2);
+        cy = b.y;
+        rx = b.r * 0.85;
+        ry = b.r * (1.1 + Math.min(b.vy / 500, 2.2));
       } else if (b.mode === 'wall') {
-        ctx.ellipse(b.x + b.side * b.r * 0.2, b.y, b.r * 0.9, b.r * 1.35, 0, 0, Math.PI * 2);
+        cx = b.x + b.side * b.r * 0.2;
+        cy = b.y;
+        rx = b.r * 0.9;
+        ry = b.r * 1.35;
       } else if (b.mode === 'hang') {
         const t = Math.min(b.age / b.hang, 1);
-        ctx.ellipse(b.x, b.y + b.r * (0.5 + t * 0.6), b.r * (1 - t * 0.15), b.r * (1 + t * 0.5), 0, 0, Math.PI * 2);
-      } else ctx.ellipse(b.x, b.y - b.r * 0.55, b.r * 1.3, b.r * 0.85, 0, 0, Math.PI * 2);
+        cy = b.y + b.r * (0.5 + t * 0.6);
+        rx = b.r * (1 - t * 0.15);
+        ry = b.r * (1 + t * 0.5);
+      }
+      // corps translucide : clair au centre, presque transparent sur les bords (pas de cerne)
+      const g = ctx.createRadialGradient(cx - rx * 0.25, cy - ry * 0.3, 0, cx, cy, Math.max(rx, ry));
+      g.addColorStop(0, rgba(paper, 0.85));
+      g.addColorStop(1, rgba(paper, 0.3));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
+      // bord très discret, pour qu'elle se voie aussi devant le fond clair
+      ctx.strokeStyle = rgba(ink, 0.16);
+      ctx.lineWidth = 0.8;
       ctx.stroke();
       // reflet
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.beginPath();
-      ctx.arc(b.x - b.r * 0.3, b.y - b.r * (b.mode === 'top' ? 0.8 : 0.1), Math.max(0.5, b.r * 0.22), 0, Math.PI * 2);
+      ctx.ellipse(cx - rx * 0.3, cy - ry * 0.35, Math.max(0.5, rx * 0.22), Math.max(0.4, ry * 0.16), -0.5, 0, Math.PI * 2);
       ctx.fill();
     };
 
@@ -350,6 +359,7 @@ export const RainBurst: React.FC = () => {
         const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt;
         const hit = mask ? firstSolid(s.x, s.y, nx, ny) : null;
         if (hit) {
+          sinks.push({ x: hit.x, y: hit.y, tx: s.tx, ty: s.ty, age: 0 });
           impact(hit.x, hit.y);
           return false;
         }
@@ -357,13 +367,8 @@ export const RainBurst: React.FC = () => {
         s.y = ny;
         return ny < height + 20;
       });
-      for (const p of splashes) {
-        p.age += dt;
-        p.vy += 900 * dt;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-      }
-      splashes = splashes.filter((p) => p.age < p.life);
+      for (const k of sinks) k.age += dt;
+      sinks = sinks.filter((k) => k.age < SINK_TIME);
       for (const b of beads) updateBead(b, dt);
       beads = beads.filter((b) => b.age >= 0 && b.y < height + 40);
 
@@ -393,19 +398,19 @@ export const RainBurst: React.FC = () => {
         ctx.lineTo(s.x - s.tx, s.y - s.ty);
       }
       ctx.stroke();
-
-      ctx.fillStyle = rgba(ink, 0.55);
-      for (const p of splashes) {
-        ctx.globalAlpha = 1 - p.age / p.life;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
+      // les gouttes qui s'enfoncent : la traînée se raccourcit vers le point d'impact, en blanc sur la lettre
+      ctx.strokeStyle = rgba(paper, 0.7);
+      ctx.beginPath();
+      for (const k of sinks) {
+        const f = 1 - k.age / SINK_TIME;
+        ctx.moveTo(k.x, k.y);
+        ctx.lineTo(k.x - k.tx * f, k.y - k.ty * f);
       }
-      ctx.globalAlpha = 1;
+      ctx.stroke();
       for (const b of beads) drawBead(b);
 
       // La boucle s'arrête d'elle-même quand tout est sec (zéro coût au repos)
-      const alive = raining || streaks.length || splashes.length || beads.length;
+      const alive = raining || streaks.length || sinks.length || beads.length;
       if (alive) frame = requestAnimationFrame(render);
       else {
         frame = 0;
