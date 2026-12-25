@@ -137,26 +137,6 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
         </Suspense>
       </ClientOnly>
 
-      {/* Étiquette posée à côté de l'arbre, comme les objets du bureau de l'intro : un numéro, un nom, ce qu'on
-          peut en faire (un clic fait pleuvoir des pétales). Masquée sur mobile, où l'arbre occupe toute la largeur. */}
-      {/* (deux niveaux : l'animation d'apparition, figée à la fin, écraserait l'opacité liée au défilement) */}
-      <motion.div
-        aria-hidden="true"
-        style={{ opacity: textStyle?.opacity }}
-        className="pointer-events-none absolute left-[calc(50%+min(19vh,30vw))] top-[24%] hidden sm:block"
-      >
-        <div style={{ animationDelay: '0.8s' }} className={`${heroIn}flex items-center gap-3 font-ui text-label uppercase tracking-label text-ink`}>
-        <span className="block h-px w-10 bg-ink/40" />
-        <span className="flex flex-col gap-1">
-          <span className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            <span className="font-semibold">N° 01 — {lang === 'fr' ? 'Arbre génératif' : 'Generative tree'}</span>
-          </span>
-          <span className="text-ink-muted">{lang === 'fr' ? 'Clique : il fleurit' : 'Click: it blooms'}</span>
-        </span>
-        </div>
-      </motion.div>
-
       {/* Indice de défilement : le même trait qui descend que dans l'intro */}
       <motion.div
         aria-hidden="true"
