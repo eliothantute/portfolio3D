@@ -1,6 +1,6 @@
 import React from 'react';
 import { usePinnedExit } from '../components/usePinnedExit';
-import { LabNotebook } from '../components/LabNotebook';
+import { NotebookStory } from '../components/NotebookStory';
 import { Project, Language } from '../types';
 import { Hero } from '../components/Hero';
 import { HomeExperiments } from '../components/HomeExperiments';
@@ -24,7 +24,7 @@ interface HomePageProps {
  * 1. l'arbre reste collé ; ELIOT LAB et l'étiquette montent en devenant transparents ;
  * 2. une fois le texte sorti, l'arbre se décolle et remonte avec la page, enchaîné à la section suivante
  *    (même fond, aucune démarcation) ; sa 3D se met en pause d'elle-même une fois hors de l'écran ;
- * 3. entre les projets et les expériences, le « carnet de labo » (LabNotebook) : une transition racontée en 3D
+ * 3. entre les projets et les expériences, le carnet « Labo » (NotebookStory) : une transition racontée en 3D
  *    qui finit en plein écran sur la première expérience ; la section des expériences remonte d'un écran dessous
  *    pour prendre le relais au même cadrage.
  */
@@ -58,7 +58,7 @@ export default function HomePage({ lang, projects, analyserRef, onHoverItem, onL
       <div className="relative -mt-[45vh] supports-[height:100svh]:-mt-[45svh]">
         {/* stack={false} : les expériences, qui suivent, n'ont pas de fond — les projets ne doivent pas rester dessous */}
         <HomeSelectedWork lang={lang} projects={projects} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} stack={false} />
-        <LabNotebook lang={lang} />
+        <NotebookStory book="lab" lang={lang} />
         {/* remontée d'un écran sous le carnet (qui passe au-dessus, z-10) : relais au même cadrage, sans coupure */}
         <div className="relative -mt-[100vh] supports-[height:100svh]:-mt-[100svh]">
           <HomeExperiments lang={lang} continuous />

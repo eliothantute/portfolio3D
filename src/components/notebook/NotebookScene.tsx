@@ -3,23 +3,20 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import type { MotionValue } from 'framer-motion';
 import * as THREE from 'three';
-import { Language } from '../../types';
-import { BOOK, PHOTO, PW, PH, drawPages, type BookPages } from './pages';
+import { BOOK, disposePages, type BookPages } from './draw';
+import { T, pageRectToWorld, type Key, type Story } from './book';
+import { Language, Project } from '../../types';
+import { labStory, projectsStory } from './stories';
 
 /**
- * Scène du « carnet de labo » : la transition racontée entre les Projets et le Labo de l'accueil.
- * Tout est piloté par le défilement (progress 0 → 1, voir LabNotebook.tsx) :
- *   0    → 0,12  le carnet fermé, vu de loin, de trois quarts ;
- *   0,12 → 0,38  la caméra s'approche, la couverture s'ouvre (page de garde « Carnet d'expériences ») ;
- *   0,42 → 0,66  on feuillette : N°03 Karma, puis N°02 Aquarium — un compte à rebours ;
- *   0,66 → 0,93  N°01 Whispers : la caméra plonge dans la photo (une vraie vidéo) jusqu'à ce qu'elle remplisse
- *                l'écran, au cadrage exact de la première scène du Labo qui prend le relais.
+ * Scène d'un carnet de l'accueil, pilotée par le défilement (progress 0 → 1, voir NotebookStory.tsx).
+ * Le carnet est générique : sa couverture, ses feuillets et la caméra viennent de la « story » (projets ou labo).
  *
  * Repère : le dos (spirale) du carnet est en x = 0, la page de droite s'étend vers +x ; haut de page vers −z.
  */
 const { W, D } = BOOK;
-const T = 0.008; // épaisseur du bloc de pages
 const COVER_T = 0.0012;
+const STEP = 0.0005; // écart vertical entre deux feuillets empilés
 const PAPER_MAT = { metalness: 0, roughness: 0.88 } as const;
 
 // verso d'une feuille : une fois tournée de π autour de z, elle doit se lire à l'endroit (même base que le carnet de l'intro)
@@ -27,17 +24,12 @@ const BACK_FACE_Q = new THREE.Quaternion().setFromRotationMatrix(
   new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -1, 0))
 );
 
-/** Centre et taille de la photo de Whispers sur la page du dessous, en coordonnées du monde. */
-const PHOTO_W = (PHOTO.w / PW) * W;
-const PHOTO_H = (PHOTO.h / PH) * D;
-const PHOTO_C = new THREE.Vector3(((PHOTO.x + PHOTO.w / 2) / PW) * W, T + 0.0004, -D / 2 + ((PHOTO.y + PHOTO.h / 2) / PH) * D);
-
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const range = (p: number, a: number, b: number) => clamp01((p - a) / (b - a));
 const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
-/** Progression lissée partagée par la scène (inertie : la caméra glisse au lieu de suivre la molette au cran près). */
+/** Progression lissée (inertie : la caméra glisse au lieu de suivre la molette au cran près). */
 function useSmoothed(progress: MotionValue<number>) {
   const s = useRef({ p: progress.get() });
   useFrame((_, dt) => {
@@ -53,16 +45,17 @@ function Leaf({
   amount,
   yRight,
   yLeft,
-  cover = false,
+  coverColor,
 }: {
   front: THREE.Texture;
   back: THREE.Texture;
   amount: () => number;
   yRight: number;
   yLeft: number;
-  cover?: boolean;
+  coverColor?: string;
 }) {
   const pivot = useRef<THREE.Group>(null);
+  const isCover = !!coverColor;
   useFrame(() => {
     const g = pivot.current;
     if (!g) return;
@@ -71,20 +64,21 @@ function Leaf({
     // la feuille se soulève en tournant, puis se pose sur la pile de gauche (au-dessus des précédentes)
     g.position.y = THREE.MathUtils.lerp(yRight, yLeft, smooth(range(f, 0.4, 0.6))) + Math.sin(f * Math.PI) * 0.01;
   });
+  const half = isCover ? COVER_T / 2 : 0;
   return (
     <group ref={pivot} position={[0, yRight, 0]}>
       <group position={[W / 2, 0, 0]}>
-        {cover && (
+        {isCover && (
           <mesh castShadow>
             <boxGeometry args={[W, COVER_T, D]} />
-            <meshStandardMaterial color="#e9e3d4" {...PAPER_MAT} />
+            <meshStandardMaterial color={coverColor} {...PAPER_MAT} />
           </mesh>
         )}
-        <mesh position={[0, (cover ? COVER_T / 2 : 0) + 0.0001, 0]} rotation={[-Math.PI / 2, 0, 0]} castShadow={!cover}>
+        <mesh position={[0, half + 0.0001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[W, D]} />
           <meshStandardMaterial map={front} {...PAPER_MAT} />
         </mesh>
-        <mesh position={[0, -(cover ? COVER_T / 2 : 0) - 0.0001, 0]} quaternion={BACK_FACE_Q}>
+        <mesh position={[0, -half - 0.0001, 0]} quaternion={BACK_FACE_Q}>
           <planeGeometry args={[W, D]} />
           <meshStandardMaterial map={back} {...PAPER_MAT} />
         </mesh>
@@ -93,17 +87,17 @@ function Leaf({
   );
 }
 
-function Spiral() {
+function Spiral({ y }: { y: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const COUNT = 24;
   useEffect(() => {
     const m = new THREE.Matrix4();
     for (let i = 0; i < COUNT; i++) {
-      m.makeTranslation(0, T + 0.002, -D / 2 + 0.012 + (i * (D - 0.024)) / (COUNT - 1));
+      m.makeTranslation(0, y, -D / 2 + 0.012 + (i * (D - 0.024)) / (COUNT - 1));
       ref.current?.setMatrixAt(i, m);
     }
     if (ref.current) ref.current.instanceMatrix.needsUpdate = true;
-  }, []);
+  }, [y]);
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, COUNT]}>
       <torusGeometry args={[0.0065, 0.0008, 6, 20]} />
@@ -113,24 +107,24 @@ function Spiral() {
 }
 
 /**
- * Vidéo de Whispers collée sur la page N°01 (l'image fixe en attendant qu'elle tourne).
- * Source : la vidéo même de la première scène du Labo (HomeExperiments, repérée par data-lab-first) — une seule
- * vidéo pour les deux, donc exactement la même image au moment du relais. À défaut (mouvement réduit : image fixe
- * à la place de la vidéo), le carnet lit sa propre copie.
+ * Vidéo collée sur la page du dessous (l'image fixe en attendant qu'elle tourne).
+ * Source : la vidéo de la page elle-même si `selector` la trouve (carnet du labo : la vidéo de la première scène du
+ * Labo — une seule vidéo pour les deux, donc exactement la même image au relais) ; sinon, une copie.
  */
-function WhispersPhoto({ playing }: { playing: boolean }) {
-  const poster = useTexture('/video/lab/whispers-poster.jpg');
+function PagePhoto({ video: cfg, playing }: { video: NonNullable<Story['video']>; playing: boolean }) {
+  const poster = useTexture(cfg.poster);
   const [videoTex, setVideoTex] = useState<THREE.VideoTexture | null>(null);
+  const { center, w, h } = useMemo(() => pageRectToWorld(cfg.rect), [cfg.rect]);
   const video = useMemo(() => {
-    const shared = document.querySelector<HTMLVideoElement>('[data-lab-first] video');
-    if (shared) return shared;
+    const found = document.querySelector<HTMLVideoElement>(cfg.selector);
+    if (found) return found;
     const v = document.createElement('video');
-    v.src = '/video/lab/whispers.mp4';
+    v.src = cfg.src;
     v.muted = true;
     v.loop = true;
     v.playsInline = true;
     return v;
-  }, []);
+  }, [cfg.selector, cfg.src]);
   useEffect(() => {
     poster.colorSpace = THREE.SRGBColorSpace;
     const t = new THREE.VideoTexture(video);
@@ -143,8 +137,8 @@ function WhispersPhoto({ playing }: { playing: boolean }) {
       t.dispose();
     };
   }, [video, poster]);
-  // tant que le carnet est à l'écran, la vidéo tourne (la scène du Labo la met en pause quand elle la croit
-  // hors de l'écran : on la relance)
+  // tant que le carnet est à l'écran, la vidéo tourne (la scène du Labo la met en pause quand elle la croit hors
+  // de l'écran : on la relance)
   useFrame(() => {
     if (playing && video.paused) {
       video.preload = 'auto';
@@ -152,8 +146,8 @@ function WhispersPhoto({ playing }: { playing: boolean }) {
     }
   });
   return (
-    <mesh position={PHOTO_C} rotation={[-Math.PI / 2, 0, 0]}>
-      <planeGeometry args={[PHOTO_W, PHOTO_H]} />
+    <mesh position={center} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[w, h]} />
       {/* key : matériau recréé au passage image fixe → vidéo (le shader doit être recompilé pour décoder les couleurs
           de la vidéo, sinon elle sort délavée par rapport à la même vidéo dans la page) */}
       <meshBasicMaterial key={videoTex ? 'video' : 'poster'} map={videoTex ?? poster} toneMapped={false} />
@@ -161,7 +155,7 @@ function WhispersPhoto({ playing }: { playing: boolean }) {
   );
 }
 
-/** Ombre douce dessinée (dégradé flou), posée sous le carnet : plus stable et moins chère qu'une ombre calculée. */
+/** Ombre douce dessinée (dégradé flou), posée sous le carnet : stable et peu coûteuse. */
 function softShadowTexture() {
   const c = document.createElement('canvas');
   c.width = 256;
@@ -170,8 +164,7 @@ function softShadowTexture() {
   g.filter = 'blur(18px)';
   g.fillStyle = 'rgba(42,36,28,1)';
   g.fillRect(40, 40, 176, 240);
-  const t = new THREE.CanvasTexture(c);
-  return t;
+  return new THREE.CanvasTexture(c);
 }
 
 function Shadow({ x, opacity }: { x: number; opacity: () => number }) {
@@ -188,71 +181,67 @@ function Shadow({ x, opacity }: { x: number; opacity: () => number }) {
   );
 }
 
-function Book({ pages, p, playing }: { pages: BookPages; p: React.MutableRefObject<{ p: number }>; playing: boolean }) {
-  const [cover] = useTexture(['/diorama/textures/notebook_cover.jpg']);
-  useMemo(() => {
-    cover.colorSpace = THREE.SRGBColorSpace;
-    cover.anisotropy = 8;
-  }, [cover]);
-  // hauteurs des feuilles : à droite (pile du dessus = couverture), puis à gauche (ordre inversé une fois tournées)
-  const coverOpen = () => easeInOut(range(p.current.p, 0.12, 0.38));
+function Book({ story, pages, p, playing }: { story: Story; pages: BookPages; p: React.MutableRefObject<{ p: number }>; playing: boolean }) {
+  const n = pages.leaves.length;
+  const [o0, o1] = story.open;
+  const coverOpen = () => easeInOut(range(p.current.p, o0, o1));
+  // feuillets : répartis sur la plage de feuilletage, chacun chevauchant un peu le suivant
+  const flip = (i: number) => {
+    const [a, b] = story.flips ?? [o1, o1];
+    const span = (b - a) / Math.max(1, n);
+    return () => easeInOut(range(p.current.p, a + i * span, a + (i + 1) * span + span * 0.25));
+  };
   return (
     <group>
       {/* ombres : sous le bloc, et à gauche sous la couverture une fois ouverte */}
       <Shadow x={W / 2 + 0.004} opacity={() => 0.42} />
       <Shadow x={-W / 2 + 0.004} opacity={() => 0.36 * smooth(range(coverOpen(), 0.75, 1))} />
-      {/* bloc de pages */}
+      {/* bloc de pages + page du dessous */}
       <mesh position={[W / 2, T / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[W, T, D]} />
         <meshStandardMaterial color="#ece8de" {...PAPER_MAT} />
       </mesh>
-      {/* page du dessous : N°01 Whispers + la vidéo */}
       <mesh position={[W / 2, T + 0.0002, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[W, D]} />
         <meshStandardMaterial map={pages.base} {...PAPER_MAT} />
       </mesh>
-      <WhispersPhoto playing={playing} />
-      <Leaf front={pages.leaf2Front} back={pages.leaf2Back} amount={() => easeInOut(range(p.current.p, 0.54, 0.66))} yRight={T + 0.0007} yLeft={T + 0.0024} />
-      <Leaf front={pages.leaf1Front} back={pages.leaf1Back} amount={() => easeInOut(range(p.current.p, 0.42, 0.54))} yRight={T + 0.0012} yLeft={T + 0.0019} />
+      {story.video && <PagePhoto video={story.video} playing={playing} />}
+      {/* feuillets : le premier tourné est en haut de la pile de droite, et finit en bas de celle de gauche… */}
+      {pages.leaves.map((leaf, i) => (
+        <Leaf
+          key={i}
+          front={leaf.front}
+          back={leaf.back}
+          amount={flip(i)}
+          yRight={T + 0.0007 + (n - 1 - i) * STEP}
+          yLeft={T + COVER_T + 0.0006 + i * STEP}
+        />
+      ))}
+      {/* …et la couverture, tout en haut à droite, finit tout en bas à gauche */}
       <Leaf
-        cover
-        front={cover}
+        coverColor={story.coverColor}
+        front={pages.cover}
         back={pages.coverBack}
         amount={coverOpen}
-        yRight={T + COVER_T / 2 + 0.0016}
+        yRight={T + COVER_T / 2 + 0.0011 + n * STEP}
         yLeft={T + COVER_T / 2 + 0.0002}
       />
-      <Spiral />
+      <Spiral y={T + 0.002 + n * 0.0003} />
     </group>
   );
 }
 
-/*
- * Caméra : des plans clés (cible + direction de vue + cadre à faire tenir à l'écran), reliés par une courbe douce.
- * La distance est calculée pour chaque format d'écran : le même cadrage tient sur un écran large comme sur un téléphone.
- * `cover` : le cadre remplit tout l'écran (on déborde du cadre plutôt que de laisser des bords) — le plan final.
- */
-type Key = { t: number; target: [number, number, number]; dir: [number, number, number]; w: number; h: number; cover?: boolean };
-const PHOTO_T: [number, number, number] = [PHOTO_C.x, PHOTO_C.y, PHOTO_C.z];
-const KEYS: Key[] = [
-  { t: 0, target: [W / 2, 0, 0], dir: [0.45, 1, 1.15], w: 0.6, h: 0.46 },
-  { t: 0.3, target: [W * 0.25, 0, 0], dir: [0.2, 1, 0.55], w: 0.47, h: 0.34 },
-  { t: 0.46, target: [0, 0, 0.005], dir: [0, 1, 0.22], w: 0.42, h: 0.3 },
-  { t: 0.66, target: [0.01, 0, 0.005], dir: [0.02, 1, 0.16], w: 0.41, h: 0.29 },
-  { t: 0.8, target: PHOTO_T, dir: [-0.04, 1, 0.1], w: PHOTO_W * 1.7, h: PHOTO_H * 1.7 },
-  { t: 0.93, target: PHOTO_T, dir: [0, 1, 0], w: PHOTO_W, h: PHOTO_H, cover: true },
-  { t: 1, target: PHOTO_T, dir: [0, 1, 0], w: PHOTO_W, h: PHOTO_H, cover: true },
-];
 const FOV = 32;
 
-function CameraRig({ p }: { p: React.MutableRefObject<{ p: number }> }) {
+function CameraRig({ keys, p }: { keys: Key[]; p: React.MutableRefObject<{ p: number }> }) {
   const { camera, size } = useThree();
   const aspect = size.width / Math.max(1, size.height);
   const { pos, tgt } = useMemo(() => {
     const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const positions: THREE.Vector3[] = [];
     const targets: THREE.Vector3[] = [];
-    for (const k of KEYS) {
+    for (const key of keys) {
+      const k = aspect < 0.8 && key.portrait ? { ...key, ...key.portrait } : key;
       const byH = k.h / (2 * tan);
       const byW = k.w / (2 * tan * aspect);
       const dist = k.cover ? Math.min(byH, byW) : Math.max(byH, byW);
@@ -264,7 +253,7 @@ function CameraRig({ p }: { p: React.MutableRefObject<{ p: number }> }) {
       pos: new THREE.CatmullRomCurve3(positions, false, 'centripetal'),
       tgt: new THREE.CatmullRomCurve3(targets, false, 'centripetal'),
     };
-  }, [aspect]);
+  }, [aspect, keys]);
   const look = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(() => {
@@ -275,9 +264,8 @@ function CameraRig({ p }: { p: React.MutableRefObject<{ p: number }> }) {
     const v = p.current.p;
     // plan clé courant → paramètre de la courbe (les plans clés y sont régulièrement espacés)
     let i = 0;
-    while (i < KEYS.length - 2 && v > KEYS[i + 1].t) i++;
-    const local = range(v, KEYS[i].t, KEYS[i + 1].t);
-    const u = (i + local) / (KEYS.length - 1);
+    while (i < keys.length - 2 && v > keys[i + 1].t) i++;
+    const u = (i + range(v, keys[i].t, keys[i + 1].t)) / (keys.length - 1);
     pos.getPoint(u, camera.position);
     tgt.getPoint(u, look);
     camera.lookAt(look);
@@ -285,43 +273,43 @@ function CameraRig({ p }: { p: React.MutableRefObject<{ p: number }> }) {
   return null;
 }
 
-function Scene({ progress, lang, playing }: { progress: MotionValue<number>; lang: Language; playing: boolean }) {
+function Scene({ story, progress, playing }: { story: Story; progress: MotionValue<number>; playing: boolean }) {
   const p = useSmoothed(progress);
   const [pages, setPages] = useState<BookPages | null>(null);
   useEffect(() => {
     let alive = true;
     let made: BookPages | null = null;
-    drawPages(lang).then((pg) => {
+    story.pages().then((pg) => {
       made = pg;
       if (alive) setPages(pg);
-      else Object.values(pg).forEach((t) => t.dispose());
+      else disposePages(pg);
     });
     return () => {
       alive = false;
-      if (made) Object.values(made).forEach((t) => t.dispose());
+      if (made) disposePages(made);
     };
-  }, [lang]);
+  }, [story]);
 
   return (
     <>
-      <CameraRig p={p} />
+      <CameraRig keys={story.keys} p={p} />
       <ambientLight intensity={1.15} />
       <directionalLight position={[-0.6, 1.4, 0.7]} intensity={1.5} />
       <directionalLight position={[0.8, 0.6, -0.4]} intensity={0.35} color="#ffeedd" />
-      {pages && <Book pages={pages} p={p} playing={playing} />}
+      {pages && <Book story={story} pages={pages} p={p} playing={playing} />}
     </>
   );
 }
 
-export default function LabNotebookScene({
-  progress,
-  lang,
-  playing,
-}: {
-  progress: MotionValue<number>;
-  lang: Language;
-  playing: boolean;
-}) {
+export type NotebookKind = { kind: 'projects'; lang: Language; projects: Project[] } | { kind: 'lab'; lang: Language };
+
+export default function NotebookScene({ book, progress, playing }: { book: NotebookKind; progress: MotionValue<number>; playing: boolean }) {
+  // la configuration du carnet est construite ici, dans le chunk de la scène (Three.js reste hors du code de départ)
+  const projects = book.kind === 'projects' ? book.projects : null;
+  const story = useMemo(
+    () => (projects ? projectsStory(book.lang, projects) : labStory(book.lang)),
+    [book.lang, projects] // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const coarse = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
   return (
     <Canvas
@@ -332,7 +320,7 @@ export default function LabNotebookScene({
       frameloop={playing ? 'always' : 'never'}
       style={{ position: 'absolute', inset: 0 }}
     >
-      <Scene progress={progress} lang={lang} playing={playing} />
+      <Scene story={story} progress={progress} playing={playing} />
     </Canvas>
   );
 }
