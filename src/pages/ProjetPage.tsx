@@ -3,13 +3,15 @@ import { motion } from 'framer-motion';
 import { KIND_LABELS, TAG_LABELS, contentFor } from '../content/projets';
 import { projectsData } from '../data/projects';
 import { BackLink, DA_CONTAINER, DA_DISPLAY, DA_LABEL, daReveal } from '../components/da';
-import { ColorLink } from '../components/ColorRow';
 import { NextLink } from '../components/NextLink';
 import { CaseMosaic, MOSAIC_MAX, tilesFor } from '../components/CaseMosaic';
 import { HIDDEN_FROM_SELECTION, SECTION_NUM } from '../content/siteMenu';
 
 /** Projets de la sélection, dans l'ordre du menu : sert au lien « Projet suivant ». */
 const SELECTION = projectsData.fr.filter((p) => contentFor(p.id) && !HIDDEN_FROM_SELECTION.includes(p.id));
+
+/** Retire les « [À COMPLÉTER : …] » du contenu : un visiteur ne doit jamais les lire (le bloc vide est masqué). */
+const clean = (t?: string) => (t ?? '').replace(/\s*\[À COMPLÉTER[^\]]*\]/g, '').trim();
 
 /** Bloc de texte de la double page : petit intitulé mono, puis texte courant en linéale fine. */
 const Block: React.FC<{ id: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
@@ -33,6 +35,13 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
   const content = contentFor(id);
   if (!project || !content) return null;
   const { caseStudy: cs } = content;
+  const texts = {
+    contexte: clean(cs.contexte),
+    besoin: clean(cs.besoin),
+    role: clean(cs.role),
+    resultat: clean(cs.resultat),
+    choix: cs.choixTechniques.map(clean).filter(Boolean),
+  };
   const link = project.liveUrl;
   const at = SELECTION.findIndex((p) => p.id === id);
   const next = SELECTION[(at + 1) % SELECTION.length];
@@ -63,26 +72,34 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
             >
               {project.subtitle}
             </motion.p>
-            <p className={`mt-4 text-ink-muted ${DA_LABEL}`}>
+            {link && (
+              <motion.a
+                {...daReveal(0.12)}
+                href={link}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-ink px-6 py-3 font-ui text-label uppercase tracking-label text-paper transition-opacity hover:opacity-80 sm:text-xs"
+              >
+                Voir le site <span aria-hidden="true">↗</span>
+              </motion.a>
+            )}
+            <p className={`mt-6 text-ink-muted ${DA_LABEL}`}>
               {content.tags.map((t) => TAG_LABELS[t]).join(' · ')}
             </p>
 
             <div className="mt-6 sm:columns-2 sm:gap-8 lg:columns-1">
-              <Block id="contexte" title="Contexte">
-                <p>{cs.contexte}</p>
-              </Block>
-              <Block id="besoin" title="Besoin">
-                <p>{cs.besoin}</p>
-              </Block>
+              {texts.contexte && (
+                <Block id="contexte" title="Contexte">
+                  <p>{texts.contexte}</p>
+                </Block>
+              )}
+              {texts.besoin && (
+                <Block id="besoin" title="Besoin">
+                  <p>{texts.besoin}</p>
+                </Block>
+              )}
             </div>
 
-            {link && (
-              <div className="mt-auto pt-4">
-                <ColorLink href={link} external>
-                  Voir le site en ligne
-                </ColorLink>
-              </div>
-            )}
           </header>
 
           {/* Centre : les images */}
@@ -97,21 +114,27 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
 
           {/* Colonne droite : le détail du travail */}
           <aside className="min-h-0 sm:columns-2 sm:gap-8 lg:col-span-3 lg:columns-1 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
-            <Block id="role" title="Mon rôle">
-              <p>{cs.role}</p>
-            </Block>
+            {texts.role && (
+              <Block id="role" title="Mon rôle">
+                <p>{texts.role}</p>
+              </Block>
+            )}
+            {texts.choix.length > 0 && (
             <Block id="tech" title="Choix techniques">
               <ul className="space-y-2">
-                {cs.choixTechniques.map((c) => (
+                {texts.choix.map((c) => (
                   <li key={c} className="relative pl-3.5 before:absolute before:left-0 before:top-[0.7em] before:h-px before:w-2 before:bg-ink/40">
                     {c}
                   </li>
                 ))}
               </ul>
             </Block>
-            <Block id="resultat" title="Résultat">
-              <p>{cs.resultat}</p>
-            </Block>
+            )}
+            {texts.resultat && (
+              <Block id="resultat" title="Résultat">
+                <p>{texts.resultat}</p>
+              </Block>
+            )}
             <Block id="outils" title="Outils">
               <p className={`text-ink-muted ${DA_LABEL} !text-label !leading-relaxed sm:!text-label`}>{project.stack.join(' · ')}</p>
             </Block>
