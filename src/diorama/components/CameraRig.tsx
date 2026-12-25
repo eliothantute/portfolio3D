@@ -1,5 +1,5 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { NOTEBOOK_FOCUS, NOTEBOOK_POSE, sampleCamera } from "@/src/diorama/lib/cameraKeyframes";
 import { dirToDesk, toDesk } from "@/src/diorama/lib/stand";
@@ -18,6 +18,30 @@ const SITE_POS = new THREE.Vector3();
 // « tourner la tête » : la souris fait pivoter le regard (lacet ± 24°, tangage ± 11°) et décale un peu la tête
 const HEAD_YAW = 0.42, HEAD_PITCH = 0.2, HEAD_SHIFT = 0.06;
 const COARSE = typeof window !== "undefined" && matchMedia("(pointer: coarse)").matches; // tactile : pas de « tête »
+// tactile : la « tête » suit l'inclinaison du téléphone (gyroscope) ; zéro = la position où l'on tient le téléphone,
+// qui se recentre lentement si l'on change de posture. Sur iPhone, l'accès au capteur se demande au premier toucher.
+const gyro = { x: 0, y: 0, on: false, g0: null as number | null, b0: null as number | null };
+const GYRO_RANGE = 16; // degrés d'inclinaison pour atteindre l'amplitude maximale
+function onOrient(e: DeviceOrientationEvent) {
+  if (e.gamma == null || e.beta == null) return;
+  if (gyro.g0 == null || gyro.b0 == null) { gyro.g0 = e.gamma; gyro.b0 = e.beta; }
+  gyro.g0 += (e.gamma - gyro.g0) * 0.004;
+  gyro.b0 += (e.beta - gyro.b0) * 0.004;
+  gyro.x = THREE.MathUtils.clamp((e.gamma - gyro.g0) / GYRO_RANGE, -1, 1);
+  gyro.y = THREE.MathUtils.clamp((e.beta - gyro.b0) / GYRO_RANGE, -1, 1);
+  gyro.on = true;
+}
+function startGyro() {
+  if (typeof window === "undefined" || !("DeviceOrientationEvent" in window)) return () => {};
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
+  const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
+  let attached = false;
+  const attach = () => { if (!attached) { attached = true; window.addEventListener("deviceorientation", onOrient); } };
+  const ask = () => { DOE.requestPermission!().then((r) => r === "granted" && attach()).catch(() => {}); };
+  if (typeof DOE.requestPermission === "function") window.addEventListener("touchend", ask, { once: true });
+  else attach();
+  return () => { window.removeEventListener("touchend", ask); window.removeEventListener("deviceorientation", onOrient); };
+}
 const hDir = new THREE.Vector3(), hRight = new THREE.Vector3(), hLook = new THREE.Vector3();
 const SITE_FOV = 34, SITE_FOV_PORTRAIT = 52;
 function coverDistance(fovDeg: number, aspect: number) {
@@ -31,6 +55,8 @@ export default function CameraRig() {
     () => ({ p: 0, v: 0, pos: new THREE.Vector3(), target: new THREE.Vector3(), look: new THREE.Vector3(), hx: 0, hy: 0 }),
     []
   );
+
+  useEffect(() => (COARSE ? startGyro() : undefined), []);
 
   useFrame((state, dt) => {
     if (COARSE) {
@@ -48,9 +74,9 @@ export default function CameraRig() {
 
     // tête qui suit la souris (lissée, comme un vrai mouvement de tête) ; coupée en plan serré sur l'écran, carnet ou
     // site ouverts, souris du bureau en main (le curseur sert alors à viser l'écran) et sur écran tactile
-    const headOn = COARSE || deskCursor.grabbed ? 0 : THREE.MathUtils.smoothstep(s.p, 0.2, 0.4) * (1 - notebook.e) * (1 - site.e);
-    s.hx = THREE.MathUtils.damp(s.hx, THREE.MathUtils.clamp(state.pointer.x, -1, 1) * headOn, 3, dt);
-    s.hy = THREE.MathUtils.damp(s.hy, THREE.MathUtils.clamp(state.pointer.y, -1, 1) * headOn, 3, dt);
+    const headOn = (COARSE && !gyro.on) || deskCursor.grabbed ? 0 : THREE.MathUtils.smoothstep(s.p, 0.2, 0.4) * (1 - notebook.e) * (1 - site.e);
+    s.hx = THREE.MathUtils.damp(s.hx, THREE.MathUtils.clamp(COARSE ? gyro.x : state.pointer.x, -1, 1) * headOn, 3, dt);
+    s.hy = THREE.MathUtils.damp(s.hy, THREE.MathUtils.clamp(COARSE ? gyro.y : state.pointer.y, -1, 1) * headOn, 3, dt);
 
     // carnet ouvert : vol vers une vue penchée sur la double page (NOTEBOOK_FOCUS = spirale)
     notebook.e = THREE.MathUtils.damp(notebook.e, notebook.open ? 1 : 0, 3.2, dt);

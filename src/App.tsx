@@ -12,7 +12,7 @@ import { OFFRES } from './content/offres';
 import { OffrePage } from './pages/OffrePage';
 import { ProjetPage } from './pages/ProjetPage';
 import { useParams } from 'react-router';
-import { introActive, revealSite } from './diorama/intro';
+import { introActive, revealSite, markIntroEntry, useBackToIntro } from './diorama/intro';
 
 // The home page (animations, carousel, video) is its own chunk so the small offer and case study
 // pages never download it. The build-time prerender waits for it, so the HTML is complete either way.
@@ -70,6 +70,7 @@ export default function App() {
   // Intro « bureau 3D » en cours (décidée par index.html). Faux au rendu serveur ; ne sert qu'à du contenu
   // client (ClientOnly), donc aucun écart à l'hydratation.
   const [intro, setIntro] = useState(introActive);
+  useBackToIntro(); // « retour » depuis le site : on retrouve le diorama
 
   // La lune / le soleil de l'intro « bureau 3D » change aussi le thème du site (une seule ambiance, de l'intro au site).
   // Convention du site : thème « dark » = bureau de jour (beige), thème « light » = nuit.
@@ -184,6 +185,7 @@ export default function App() {
   // Fin de l'intro : le site réapparaît (début du fondu), en haut de page ; puis l'intro est démontée.
   const handleIntroReveal = useCallback(() => {
     revealSite();
+    markIntroEntry();
     if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true, force: true });
     else window.scrollTo(0, 0);
     // la barre de défilement réapparaît : les animations au scroll recalculent leurs positions

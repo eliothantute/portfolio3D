@@ -40,3 +40,38 @@ export function useIntroDone() {
   }, []);
   return done;
 }
+
+/**
+ * Rejouer l'intro (logo « Eliot Lab », bouton retour) : rechargement complet sur /?intro=1. C'est le chemin le plus sûr :
+ * la scène 3D, l'ambiance (jour / nuit) et le défilement repartent d'un état propre, comme à la première visite.
+ */
+export function replayIntro() {
+  try {
+    sessionStorage.removeItem('diorama-intro-seen');
+  } catch {}
+  window.location.assign('/?intro=1');
+}
+
+/**
+ * À l'entrée sur le site : l'entrée d'historique du diorama est marquée, puis une nouvelle entrée (même adresse) est
+ * ajoutée pour le site. Le bouton « retour » du navigateur tombe alors sur l'entrée marquée et rouvre le diorama
+ * (voir useBackToIntro). Les champs usr / key / idx imitent ceux de React Router pour qu'il ne s'y perde pas.
+ */
+export function markIntroEntry() {
+  try {
+    const cur = window.history.state ?? {};
+    window.history.replaceState({ ...cur, introEntry: true }, '', '/');
+    window.history.pushState({ usr: null, key: 'site' + Date.now().toString(36), idx: (cur.idx ?? 0) + 1 }, '', '/');
+  } catch {}
+}
+
+/** Écoute « retour » : si l'on revient sur l'entrée du diorama, on le rejoue. */
+export function useBackToIntro() {
+  useEffect(() => {
+    const onPop = () => {
+      if (window.history.state?.introEntry) replayIntro();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+}

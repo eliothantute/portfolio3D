@@ -7,7 +7,7 @@ import { buildMenu } from '../content/siteMenu';
 import { MenuPanel } from './MenuPanel';
 import { DA_LABEL } from './da';
 import { prefetchPath } from '../routes/pageLoaders';
-
+import { replayIntro } from '../diorama/intro';
 interface NavbarProps {
   lang: Language;
   setLang: (lang: Language) => void;
@@ -95,8 +95,10 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
           <Link
             to="/"
             aria-label={fr ? 'Eliot Lab — accueil' : 'Eliot Lab — home'}
-            onClick={() => {
-              if (pathname === '/') window.scrollTo({ top: 0, behavior: 'smooth' });
+            onClick={(e) => {
+              // le logo ramène au diorama (l'entrée du portfolio)
+              e.preventDefault();
+              replayIntro();
             }}
             onMouseEnter={() => {
               hover('ACCUEIL')();
