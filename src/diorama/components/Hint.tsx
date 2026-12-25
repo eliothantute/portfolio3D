@@ -25,6 +25,8 @@ export default function Hint({ ready, night, hidden, onEnter, onExplore }: { rea
     const tick = () => {
       const p = scroll.progress, ph = ref.current;
       if (ph === "scroll" && p > 0.02) go("between");
+      // retour tout en haut : les deux chemins (« Voir les projets » / « Explorer le bureau ») réapparaissent
+      else if (p < 0.01 && (ph === "between" || ph === "objects" || ph === "done")) { clearTimeout(stop); go("scroll"); }
       if ((ph === "scroll" || ph === "between") && p >= OVERVIEW) {
         go("objects");
         stop = window.setTimeout(() => go("done"), 7000);
