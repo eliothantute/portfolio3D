@@ -21,7 +21,7 @@ const COARSE = typeof window !== "undefined" && matchMedia("(pointer: coarse)").
 // tactile : la « tête » suit l'inclinaison du téléphone (gyroscope) ; zéro = la position où l'on tient le téléphone,
 // qui se recentre lentement si l'on change de posture. Sur iPhone, l'accès au capteur se demande au premier toucher.
 const gyro = { x: 0, y: 0, on: false, g0: null as number | null, b0: null as number | null };
-const GYRO_RANGE = 16; // degrés d'inclinaison pour atteindre l'amplitude maximale
+const GYRO_RANGE = 12; // degrés d'inclinaison pour atteindre l'amplitude maximale
 function onOrient(e: DeviceOrientationEvent) {
   if (e.gamma == null || e.beta == null) return;
   if (gyro.g0 == null || gyro.b0 == null) { gyro.g0 = e.gamma; gyro.b0 = e.beta; }
@@ -37,10 +37,19 @@ function startGyro() {
   const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
   let attached = false;
   const attach = () => { if (!attached) { attached = true; window.addEventListener("deviceorientation", onOrient); } };
-  const ask = () => { DOE.requestPermission!().then((r) => r === "granted" && attach()).catch(() => {}); };
-  if (typeof DOE.requestPermission === "function") window.addEventListener("touchend", ask, { once: true });
+  // iOS : l'autorisation doit être demandée pendant un vrai geste (clic / fin de toucher) ; on réessaie à chaque geste
+  // tant qu'elle n'est ni accordée ni refusée (un toucher qui fait défiler peut ne pas compter comme un geste).
+  const gestures = ["click", "touchend", "pointerup"] as const;
+  const stopAsking = () => gestures.forEach((g) => window.removeEventListener(g, ask));
+  let asking = false;
+  function ask() {
+    if (asking) return;
+    asking = true;
+    DOE.requestPermission!().then((r) => { asking = false; if (r === "granted") { attach(); stopAsking(); } else if (r === "denied") stopAsking(); }).catch(() => { asking = false; });
+  }
+  if (typeof DOE.requestPermission === "function") gestures.forEach((g) => window.addEventListener(g, ask));
   else attach();
-  return () => { window.removeEventListener("touchend", ask); window.removeEventListener("deviceorientation", onOrient); };
+  return () => { stopAsking(); window.removeEventListener("deviceorientation", onOrient); };
 }
 const hDir = new THREE.Vector3(), hRight = new THREE.Vector3(), hLook = new THREE.Vector3();
 const SITE_FOV = 34, SITE_FOV_PORTRAIT = 52;
@@ -74,7 +83,9 @@ export default function CameraRig() {
 
     // tête qui suit la souris (lissée, comme un vrai mouvement de tête) ; coupée en plan serré sur l'écran, carnet ou
     // site ouverts, souris du bureau en main (le curseur sert alors à viser l'écran) et sur écran tactile
-    const headOn = (COARSE && !gyro.on) || deskCursor.grabbed ? 0 : THREE.MathUtils.smoothstep(s.p, 0.2, 0.4) * (1 - notebook.e) * (1 - site.e);
+    // tactile : la tête réagit dès le plan d'ouverture (plus discrète en plan serré : 0,45), sinon l'inclinaison semblait « ne rien faire »
+    const headOn = (COARSE && !gyro.on) || deskCursor.grabbed ? 0
+      : (COARSE ? THREE.MathUtils.lerp(0.45, 1, THREE.MathUtils.smoothstep(s.p, 0.2, 0.4)) : THREE.MathUtils.smoothstep(s.p, 0.2, 0.4)) * (1 - notebook.e) * (1 - site.e);
     s.hx = THREE.MathUtils.damp(s.hx, THREE.MathUtils.clamp(COARSE ? gyro.x : state.pointer.x, -1, 1) * headOn, 3, dt);
     s.hy = THREE.MathUtils.damp(s.hy, THREE.MathUtils.clamp(COARSE ? gyro.y : state.pointer.y, -1, 1) * headOn, 3, dt);
 
