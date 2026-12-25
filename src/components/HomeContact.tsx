@@ -81,6 +81,16 @@ export const HomeContact: React.FC<{
             );
           })}
         </h2>
+        {/* Chemin le plus court pour un recruteur : un bouton, un e-mail */}
+        <a
+          href={`mailto:${EMAIL}`}
+          onMouseEnter={() => onHoverItem?.(fr ? 'M’ÉCRIRE' : 'EMAIL ME')}
+          onMouseLeave={onLeaveItem}
+          className="mb-12 flex w-full flex-col items-start gap-1.5 rounded-[2rem] bg-ink px-6 py-5 font-ui text-label uppercase tracking-label text-paper transition-opacity hover:opacity-85 sm:mb-16 sm:w-fit sm:min-w-[28rem] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:rounded-full sm:px-8 sm:py-6 sm:text-xs"
+        >
+          <span>{fr ? 'M’écrire directement' : 'Email me directly'}</span>
+          <span className="break-all normal-case tracking-normal opacity-70">{EMAIL}</span>
+        </a>
         <ContactForm lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} heroType reveal colorHover heading={false} />
 
         {/* Coordonnées en bas de page, écrites en clair */}
