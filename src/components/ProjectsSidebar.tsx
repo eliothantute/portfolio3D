@@ -9,10 +9,10 @@ import { ColorRow } from './ColorRow';
 import { prefetchPath } from '../routes/pageLoaders';
 
 /**
- * Barre latérale de la page Projets (grand écran) : le menu accordéon du site, avec la liste des projets dépliée par
+ * Barre latérale de la page Projets (à partir de 768 px) : le menu accordéon du site, avec la liste des projets dépliée par
  * défaut. Un clic sur un projet ouvre sa page. Les autres rubriques sont à un clic ; celles qui ont des sous-pages
  * (Labo, Offres) se déplient. Même source que le menu plein écran (buildMenu) : une page ajoutée au menu apparaît ici.
- * Sur mobile et tablette, la barre est masquée : le bouton « Menu » de la barre du haut joue ce rôle.
+ * Sur mobile (moins de 768 px), la barre est masquée : le bouton « Menu » de la barre du haut joue ce rôle.
  */
 export const ProjectsSidebar: React.FC<{ lang: Language; projects: Project[] }> = ({ lang, projects }) => {
   const { pathname } = useLocation();
@@ -28,7 +28,7 @@ export const ProjectsSidebar: React.FC<{ lang: Language; projects: Project[] }> 
   const fr = lang === 'fr';
 
   return (
-    <nav aria-label={fr ? 'Menu du site' : 'Site menu'} className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100svh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-6 lg:pt-28 [scrollbar-width:thin]">
+    <nav aria-label={fr ? 'Menu du site' : 'Site menu'} className="hidden md:sticky md:top-24 md:block md:max-h-[calc(100svh-6rem)] md:self-start md:overflow-y-auto md:pb-6 md:pt-24 lg:pt-28 [scrollbar-width:thin]">
       <ul className="border-t border-ink">
         {sections.map((s) => {
           const isOpen = expanded === s.id;

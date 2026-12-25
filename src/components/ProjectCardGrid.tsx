@@ -328,7 +328,7 @@ export const ProjectCardGrid: React.FC<ProjectCardGridProps> = ({ projects, colu
   if (projects.length === 0) return null;
 
   return (
-    <ul className={`grid grid-cols-1 gap-x-5 gap-y-12 sm:grid-cols-2 sm:gap-y-14 ${columns === 3 ? 'lg:grid-cols-3' : columns === 'sidebar' ? 'xl:grid-cols-3' : 'lg:gap-x-8 lg:gap-y-20'}`}>
+    <ul className={`grid grid-cols-1 gap-x-5 gap-y-12 sm:gap-y-14 ${columns === 'sidebar' ? 'sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3' : `sm:grid-cols-2 ${columns === 3 ? 'lg:grid-cols-3' : 'lg:gap-x-8 lg:gap-y-20'}`}`}>
       {projects.map((project, i) => (
         <ProjectCard
           key={project.id}

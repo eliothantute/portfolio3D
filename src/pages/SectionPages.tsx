@@ -60,8 +60,8 @@ export const ProjetsPage: React.FC<PageProps> = ({ lang, projects, onHoverItem, 
   const navigate = useNavigate();
   return (
     <PageShell id="projets" lang={lang} projects={projects}>
-      {/* grand écran : le menu du site en barre latérale (projets dépliés) à gauche, les projets à droite */}
-      <div className={`${DA_CONTAINER} lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 xl:gap-14`}>
+      {/* dès 768 px : le menu du site en barre latérale (projets dépliés) à gauche, les projets à droite */}
+      <div className={`${DA_CONTAINER} md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 xl:gap-14`}>
         <ProjectsSidebar lang={lang} projects={projects} />
         <SectionsHub
           projects={projects}
