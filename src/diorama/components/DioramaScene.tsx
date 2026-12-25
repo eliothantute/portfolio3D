@@ -27,6 +27,7 @@ import { PLACEMENT, POCARI_TARGET, TABLE_POSE } from "@/src/diorama/lib/cameraKe
 import { normalizer } from "@/src/diorama/lib/tuneModel";
 import { STAND } from "@/src/diorama/lib/stand";
 import { LaptopStand } from "./LaptopStand";
+import { NightStars } from "./NightStars";
 import { attachScreenVideo } from "@/src/diorama/lib/screenVideo";
 import { LITE } from "@/src/diorama/lib/device";
 import { play } from "@/src/diorama/lib/sound";
@@ -203,6 +204,8 @@ function Scene({ quality, mobile }: { quality: 0 | 1 | 2; mobile: boolean }) {
       </group>
       {/* soleil filtré par des palmes (ombres de feuilles qui bougent) — desktop seulement (ombres coupées en lite) */}
       {!mobile && <Sunlight />}
+      {/* ciel de la nuit : étoiles qui scintillent, étoile filante de temps en temps (apparaît avec la nuit) */}
+      <NightStars />
       {/* jour ↔ nuit (bouton de Diorama.tsx) */}
       <Ambience
         refs={refs}
