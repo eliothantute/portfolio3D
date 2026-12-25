@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Viewports — iPhone 11 et MacBook 14″</title>
+  <!--
+    Page d'outil (développement uniquement, pas publiée avec le site) : l'iPhone 11 et le MacBook 14″ côte à côte, chacun
+    dans un cadre à sa taille réelle (en pixels CSS), réduit pour tenir dans la fenêtre. Les deux cadres chargent le
+    serveur de développement du site (port 3005, `npm run dev`). Lancer cette page : `npm run viewports`, puis ouvrir http://localhost:3020.
+    Limite : un cadre n'émule pas le tactile ; le cadre iPhone passe en « mode mobile allégé » avec ?lite=1.
+    Les deux cadres utilisent deux adresses différentes (127.0.0.1 et localhost) : ils ont chacun leur mémoire
+    (thème, intro déjà vue), sans se gêner.
+  -->
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #16161a; color: #e8e6e1; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+    header { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #2a2a30; }
+    header label { display: inline-flex; gap: 8px; align-items: center; }
+    button, select { font: inherit; color: inherit; background: #26262c; border: 1px solid #3a3a42; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+    button:hover { background: #31313a; }
+    main { display: flex; gap: 40px; align-items: flex-start; justify-content: center; padding: 20px 16px 40px; overflow: auto; }
+    figure { margin: 0; }
+    figcaption { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; color: #9b988f; }
+    .stage { position: relative; }
+    .frame { transform-origin: top left; position: absolute; top: 0; left: 0; background: #000; border: 0; }
+    .phone .frame { border-radius: 44px; box-shadow: 0 0 0 10px #0b0b0d, 0 0 0 11px #3a3a42; }
+    .desk .frame { border-radius: 10px; box-shadow: 0 0 0 1px #3a3a42; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Viewports</strong>
+    <label>Échelle
+      <select id="scale">
+        <option value="fit" selected>Ajustée à la fenêtre</option>
+        <option value="1">100 %</option>
+        <option value="0.75">75 %</option>
+        <option value="0.5">50 %</option>
+      </select>
+    </label>
+    <label>Page <input id="path" value="/" size="22" style="font:inherit;color:inherit;background:#26262c;border:1px solid #3a3a42;border-radius:6px;padding:4px 8px" /></label>
+    <label><input type="checkbox" id="intro" checked /> Forcer l'intro (?intro=1)</label>
+    <button id="reload">Recharger les deux</button>
+  </header>
+  <main>
+    <figure class="phone"><figcaption><span>iPhone 11</span><span>414 × 896</span></figcaption><div class="stage" id="s1"><iframe class="frame" id="f1" width="414" height="896" title="iPhone 11"></iframe></div></figure>
+    <figure class="desk"><figcaption><span>MacBook Pro 14″</span><span>1512 × 982</span></figcaption><div class="stage" id="s2"><iframe class="frame" id="f2" width="1512" height="982" title="MacBook 14 pouces"></iframe></div></figure>
+  </main>
+  <script>
+    const DEV = 3005; // `npm run dev`
+    const f1 = document.getElementById('f1'), f2 = document.getElementById('f2');
+    const sizes = [[f1, document.getElementById('s1'), 414, 896], [f2, document.getElementById('s2'), 1512, 982]];
+    const url = (host, extra) => {
+      const q = new URLSearchParams(extra);
+      if (document.getElementById('intro').checked) q.set('intro', '1');
+      return `http://${host}:${DEV}${document.getElementById('path').value || '/'}?${q}`;
+    };
+    function load() {
+      f1.src = url('localhost', { lite: '1' }); // mobile : modèles 3D allégés
+      f2.src = url('127.0.0.1', {});
+    }
+    function layout() {
+      const mode = document.getElementById('scale').value;
+      const availW = innerWidth - 32 - 40, availH = innerHeight - 140;
+      const fit = Math.min(1, availW / (414 + 1512), availH / 982);
+      const k = mode === 'fit' ? fit : parseFloat(mode);
+      for (const [f, stage, w, h] of sizes) {
+        f.style.transform = `scale(${k})`;
+        stage.style.width = w * k + 'px';
+        stage.style.height = h * k + 'px';
+      }
+    }
+    document.getElementById('scale').onchange = layout;
+    document.getElementById('reload').onclick = load;
+    document.getElementById('intro').onchange = load;
+    document.getElementById('path').onchange = load;
+    addEventListener('resize', layout);
+    layout(); load();
+  </script>
+</body>
+</html>
