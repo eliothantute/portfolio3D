@@ -1,9 +1,8 @@
 import React from 'react';
 import { usePinnedExit } from '../components/usePinnedExit';
-import { LabNotebook } from '../components/LabNotebook';
 import { Project, Language } from '../types';
 import { Hero } from '../components/Hero';
-import { HomeExperiments } from '../components/HomeExperiments';
+import { HomeAbout } from '../components/HomeAbout';
 import { HomeProjectsIndex } from '../components/HomeProjectsIndex';
 import { HomeContact } from '../components/HomeContact';
 
@@ -16,8 +15,9 @@ interface HomePageProps {
 }
 
 /**
- * Accueil : le hero, puis la sélection de projets (ce que les visiteurs viennent voir en premier : la preuve qu'on
- * sait livrer), puis les expériences du Labo en vidéo (la signature créative), puis le contact. Chaque section a sa propre page (Offres, Projets, Labo, Portrait, Contact),
+ * Accueil « parcours recruteur » : le hero (deux actions : écrire, voir les projets), la sélection de projets, un bloc
+ * « En bref », puis le contact. Le carnet Labo et les expériences (LabNotebook, HomeExperiments) sont gardés dans le
+ * dépôt pour le futur parcours immersif ; le Labo reste accessible par le menu (/labo). Chaque section a sa propre page (Offres, Projets, Labo, Portrait, Contact),
  * accessible depuis le menu accordéon de la navbar (aussi ouvrable depuis le bouton « Menu + » du hero).
  *
  * Défilement (mécanique commune : usePinnedExit) :
@@ -58,11 +58,7 @@ export default function HomePage({ lang, projects, analyserRef, onHoverItem, onL
       <div className="relative -mt-[45vh] supports-[height:100svh]:-mt-[45svh]">
         {/* Projets « écran » : les projets phares, l'aperçu de leur site, et les autres en liste */}
         <HomeProjectsIndex lang={lang} projects={projects} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
-        <LabNotebook lang={lang} />
-        {/* remontée d'un écran sous le carnet (qui passe au-dessus, z-10) : relais au même cadrage, sans coupure */}
-        <div className="relative -mt-[100vh] supports-[height:100svh]:-mt-[100svh]">
-          <HomeExperiments lang={lang} continuous />
-        </div>
+        <HomeAbout lang={lang} />
         <HomeContact lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
       </div>
     </main>

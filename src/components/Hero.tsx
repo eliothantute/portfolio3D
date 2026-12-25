@@ -5,8 +5,7 @@ import { ScrambleText } from './ScrambleText';
 import { ClientOnly } from './ClientOnly';
 import { ErrorBoundary } from './ErrorBoundary';
 import { SliceText } from './SliceText';
-import { Link } from 'react-router';
-import { prefetchPath } from '../routes/pageLoaders';
+import { EMAIL } from './Contact';
 import { HeroLoader, loaderAlreadyShown, markLoaderShown } from './HeroLoader';
 import { introActive, useIntroDone } from '../diorama/intro';
 
@@ -178,31 +177,32 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
               {pitch}
             </p>
             </div>
-            {/* Les deux portes d'entrée mises en avant : Projets et Labo */}
+            {/* Parcours recruteur : un bouton principal (écrire) et un secondaire (voir les projets) */}
             <nav
-              aria-label={lang === 'fr' ? 'Pages principales' : 'Main pages'}
+              aria-label={lang === 'fr' ? 'Actions principales' : 'Main actions'}
               style={{ animationDelay: '0.5s' }}
-              className={`${heroIn}pointer-events-auto flex shrink-0 items-center gap-3 font-ui text-label uppercase tracking-label text-ink sm:gap-4 sm:text-xs`}
+              className={`${heroIn}pointer-events-auto flex shrink-0 flex-col items-end gap-3 font-ui text-label uppercase tracking-label text-ink sm:flex-row sm:items-center sm:gap-5 sm:text-xs`}
             >
-              {[
-                { to: '/projets', label: lang === 'fr' ? 'Projets' : 'Work' },
-                { to: '/labo', label: lang === 'fr' ? 'Labo' : 'Lab' },
-              ].map((l, i) => (
-                <React.Fragment key={l.to}>
-                  {i > 0 && <span aria-hidden="true" className="opacity-40">/</span>}
-                  <Link
-                    to={l.to}
-                    onMouseEnter={() => {
-                      onHoverItem?.(l.label.toUpperCase());
-                      prefetchPath(l.to);
-                    }}
-                    onMouseLeave={onLeaveItem}
-                    className="underline-offset-[6px] transition-opacity hover:underline hover:decoration-1"
-                  >
-                    {l.label}
-                  </Link>
-                </React.Fragment>
-              ))}
+              <a
+                href="#projets"
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById('projets')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                onMouseEnter={() => onHoverItem?.(lang === 'fr' ? 'PROJETS' : 'WORK')}
+                onMouseLeave={onLeaveItem}
+                className="underline-offset-[6px] transition-opacity hover:underline hover:decoration-1"
+              >
+                {lang === 'fr' ? 'Voir les projets ↓' : 'See the work ↓'}
+              </a>
+              <a
+                href={`mailto:${EMAIL}`}
+                onMouseEnter={() => onHoverItem?.(lang === 'fr' ? 'M’ÉCRIRE' : 'EMAIL ME')}
+                onMouseLeave={onLeaveItem}
+                className="rounded-full bg-ink px-5 py-3 text-paper transition-opacity hover:opacity-80 sm:px-6"
+              >
+                {lang === 'fr' ? 'M’écrire' : 'Email me'}
+              </a>
             </nav>
           </div>
 
