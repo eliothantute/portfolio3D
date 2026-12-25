@@ -13,6 +13,8 @@ import { prefetchPath } from '../routes/pageLoaders';
 
 /** Projets mis en avant : ils ouvrent la liste, dans cet ordre (les autres de SELECTED suivent). */
 const FEATURED = ['elora', 'spirit-of-siam', 'le-7-5-club', 'chouquette'];
+/** Projets retirés de la liste de l'accueil seulement (leurs pages et la page Projets ne changent pas). */
+const HOME_HIDDEN = ['atelier-berger', 'aum-paris'];
 
 const TEXT = {
   fr: { title: 'Projets', all: 'Tous les projets' },
@@ -108,7 +110,7 @@ export const HomeProjectsIndex: React.FC<{
   const reduced = useReducedMotion();
   const list = useMemo(() => {
     const byId = new Map(projects.map((p) => [p.id, p]));
-    const ids = [...FEATURED, ...SELECTED.filter((id) => !FEATURED.includes(id))];
+    const ids = [...FEATURED, ...SELECTED.filter((id) => !FEATURED.includes(id))].filter((id) => !HOME_HIDDEN.includes(id));
     return ids.flatMap((id) => byId.get(id) ?? []);
   }, [projects]);
 
