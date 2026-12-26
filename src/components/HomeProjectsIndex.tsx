@@ -160,9 +160,9 @@ export const HomeProjectsIndex: React.FC<{
       {/* bord haut fondu : l'arbre disparaît en douceur sous la feuille, sans coupure nette */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-32 h-32 bg-gradient-to-b from-transparent to-paper" />
       <div className={DA_CONTAINER}>
-        <h2 id="home-projects-title" className="mb-5 flex items-center gap-2.5 font-ui text-label font-normal uppercase tracking-label text-ink/80">
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />
-          01 — {t.title}
+        {/* titre masqué à l'écran (la liste se comprend seule), conservé pour les lecteurs d'écran */}
+        <h2 id="home-projects-title" className="sr-only">
+          {t.title}
         </h2>
 
         <div onMouseMove={(e) => active !== null && place(e.clientX, e.clientY)}>
