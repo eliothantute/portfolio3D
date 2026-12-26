@@ -119,8 +119,19 @@ export const PROJETS: Record<string, ProjectContent> = {
         'HTML, CSS et JavaScript pour une expérience web légère.',
         'Navigation structurée autour du manifeste, des activités, de la programmation et de l’adhésion.',
         'Mise en valeur des événements et des artistes avec des visuels immersifs.',
+        'Tunnel de paiement Stripe pour la billetterie.',
       ],
-      resultat: 'En cours.',
+      processus: [
+        'Refonte et rebranding du site du club.',
+        'Mise en place du tunnel de paiement Stripe et de la billetterie.',
+        'Le tout livré en une demi-journée.',
+      ],
+      resultat: 'Refonte, rebranding et billetterie en ligne livrés en une demi-journée, pour centraliser la collecte de fonds des prochains événements.',
+      temoignage: {
+        texte: 'C’est sublime et va être utile pour centraliser la récolte des fonds pour les futurs événements.',
+        auteur: 'Isabelle Suret',
+        role: 'Fondatrice du 7.5 club',
+      },
     },
   },
   elora: {
