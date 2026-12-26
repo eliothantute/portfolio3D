@@ -26,7 +26,7 @@ const Chapter: React.FC<{ icon: LucideIcon; question: string; text: string }> = 
         </span>
         <h3 className="font-ui text-label uppercase tracking-label text-ink/70 sm:text-xs">{question}</h3>
       </div>
-      <p className="max-w-[32ch] font-title text-[clamp(1.0625rem,4.5vw,1.75rem)] leading-[1.4] tracking-[-0.03em] sm:max-w-[38ch]">
+      <p className="max-w-[26ch] font-accent text-[clamp(1.875rem,7.8vw,3.5rem)] italic leading-[1.08] sm:max-w-[30ch]">
         {reduced ? text : <Reveal text={text} progress={scrollYProgress} range={[0, 1]} write />}
       </p>
     </div>

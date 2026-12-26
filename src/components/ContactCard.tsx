@@ -104,7 +104,7 @@ export const ContactCard: React.FC<{
             <p className="font-title text-[clamp(1.6rem,2.9vw,2.6rem)] font-bold uppercase leading-[0.95] tracking-title">
               Eliot<br />Hantute
             </p>
-            <p className="mt-2 font-title text-sm tracking-[-0.02em] opacity-70">{fr ? 'Développeur front-end créatif' : 'Creative front-end developer'}</p>
+            <p className="mt-2 font-accent text-xl italic opacity-80">{fr ? 'Développeur front-end créatif' : 'Creative front-end developer'}</p>
           </div>
 
           <div className="relative flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
