@@ -110,19 +110,28 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
           aside={`${tagged.length} ${fr ? 'projets' : 'projects'}`}
           size="lg"
           compact={embedded}
+          tight
           showSectionHead={false}
           title={<InteractiveTitle text={fr ? 'Projets' : 'Work'} />}
           lead={
-            fr
-              ? 'Sites et interfaces : projet client, propositions faites à de vraies entreprises, concepts et projets personnels. Le statut de chacun est indiqué.'
-              : 'Websites and interfaces: a client project, proposals made to real businesses, concepts and personal projects. Each one is labelled.'
+            <>
+              <span className="sm:hidden">
+                {fr ? 'Projets clients, propositions et concepts. Le statut de chacun est indiqué.' : 'Client work, proposals and concepts. Each one is labelled.'}
+              </span>
+              <span className="max-sm:hidden">
+                {fr
+                  ? 'Sites et interfaces : projet client, propositions faites à de vraies entreprises, concepts et projets personnels. Le statut de chacun est indiqué.'
+                  : 'Websites and interfaces: a client project, proposals made to real businesses, concepts and personal projects. Each one is labelled.'}
+              </span>
+            </>
           }
         />
       </div>
 
       {/* Filtres : de simples libellés séparés par « / ». Le filtre actif passe en encre pleine et se souligne. */}
       <div
-        className={`mb-8 flex flex-wrap items-center gap-x-1 gap-y-1 ${DA_LABEL}`}
+        // mobile : une seule ligne de pastilles qui défile à l'horizontale (jusqu'au bord de l'écran) ; dès la tablette : libellés séparés par « / »
+        className={`-mx-4 mb-8 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-x-1 sm:gap-y-1 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden ${DA_LABEL}`}
         role="group"
         aria-label={fr ? 'Filtrer les projets' : 'Filter projects'}
       >
@@ -130,16 +139,16 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
           const active = tagFilter === f.value;
           return (
             <React.Fragment key={f.value}>
-              {i > 0 && <span aria-hidden="true" className="text-ink/25">/</span>}
+              {i > 0 && <span aria-hidden="true" className="text-ink/25 max-sm:hidden">/</span>}
               <button
                 type="button"
                 aria-pressed={active}
                 onClick={() => setTagFilter(f.value)}
-                className={`group inline-flex min-h-11 items-center px-2 transition-colors first:pl-0 ${
-                  active ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                className={`group inline-flex min-h-11 shrink-0 items-center whitespace-nowrap transition-colors max-sm:rounded-full max-sm:border max-sm:px-4 sm:px-2 sm:first:pl-0 ${
+                  active ? 'text-ink max-sm:border-ink max-sm:bg-ink max-sm:text-paper' : 'text-ink-muted hover:text-ink max-sm:border-ink/25'
                 }`}
               >
-                <span className={`underline-offset-[6px] ${active ? 'underline decoration-1' : 'group-hover:underline group-hover:decoration-1'}`}>
+                <span className={`underline-offset-[6px] ${active ? 'sm:underline sm:decoration-1' : 'sm:group-hover:underline sm:group-hover:decoration-1'}`}>
                   {f.label}
                 </span>
               </button>

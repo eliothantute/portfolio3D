@@ -6,6 +6,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { Language, Project } from '../types';
 import { DA_CONTAINER, DA_EASE } from './da';
 import { ProjectMedia } from './ProjectCardGrid';
+import ProjectArtwork from './ProjectArtwork';
 import { useHoverColor } from './ColorRow';
 import { BandItem, BandList, BandSub, BandTitle, useBandSurface } from './Bands';
 import { SELECTED } from '../content/siteMenu';
@@ -74,11 +75,21 @@ const Row: React.FC<{
           handlers.onBlur();
           onActive(null);
         }}
-        className={className}
+        // mobile : bande basse, texte à gauche et vignette carrée à droite (on voit le projet, pas seulement son nom)
+        className={`${className} max-sm:flex-row! max-sm:items-center! max-sm:justify-between! max-sm:gap-4! max-sm:py-4! max-sm:pr-4!`}
       >
         {layer}
-        <BandSub>{typeLine(project)}</BandSub>
-        <BandTitle text={project.title} />
+        <span className="flex min-w-0 flex-col gap-2 sm:contents">
+          <BandSub>
+            {/* mobile : seulement le type (client, proposition…), jamais coupé ; tablette et plus : la ligne complète */}
+            <span className="sm:hidden">{typeLine(project).split(' · ')[0]}</span>
+            <span className="max-sm:hidden">{typeLine(project)}</span>
+          </BandSub>
+          <BandTitle text={project.title} className="max-sm:text-[26px]! max-sm:leading-[1.05]!" />
+        </span>
+        <span aria-hidden="true" className="relative block h-[72px] w-[72px] shrink-0 overflow-hidden rounded-card bg-line sm:hidden">
+          <ProjectArtwork project={project} mode="card" className="h-full w-full object-cover" />
+        </span>
       </Link>
     </BandItem>
   );

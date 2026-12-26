@@ -171,7 +171,8 @@ const ProjectCard: React.FC<{
   // Type de projet en premier (client, proposition, concept, personnel) : on sait tout de suite ce qu'on regarde
   const kind = contentFor(project.id)?.kind;
   const roles = project.role.filter(Boolean).slice(0, kind ? 1 : 2);
-  const metadata = [kind && KIND_LABELS[kind], ...roles].filter(Boolean).join(' · ') || project.category;
+  const kindLabel = kind && KIND_LABELS[kind];
+  const metadata = [kindLabel, ...roles].filter(Boolean).join(' · ') || project.category;
   const motionStyle = motionFor(project.id, index);
   // Une carte en boucle de photos n'a pas besoin d'image de survol
   const swap = active && Boolean(project.hoverImage) && !motionStyle.slides && !motionStyle.videos;
@@ -286,8 +287,16 @@ const ProjectCard: React.FC<{
             className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
           />
         </span>
-        <span className="mt-4 truncate font-ui text-label uppercase leading-relaxed tracking-label text-ink-muted sm:text-label">
-          {String(index + 1).padStart(2, '0')} · {metadata}
+        <span className="mt-4 font-ui text-label uppercase leading-relaxed tracking-label text-ink-muted sm:truncate sm:text-label">
+          {/* mobile : seulement le type, en entier ; dès la tablette : type + rôle (tronqué si trop long) */}
+          {kindLabel ? (
+            <>
+              <span className="sm:hidden">{kindLabel}</span>
+              <span className="max-sm:hidden">{metadata}</span>
+            </>
+          ) : (
+            metadata
+          )}
         </span>
         <span
           style={titleColor.style}
@@ -295,7 +304,7 @@ const ProjectCard: React.FC<{
         >
           <span className="min-w-0 truncate">{project.title}</span>
           <ArrowUpRight
-            className="h-5 w-5 shrink-0 transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1"
+            className="h-6 w-6 shrink-0 sm:h-5 sm:w-5 transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1"
             aria-hidden="true"
           />
         </span>

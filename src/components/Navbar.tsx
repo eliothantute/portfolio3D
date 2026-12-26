@@ -111,7 +111,7 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
             Eliot Lab
           </Link>
 
-          <div className="flex items-center gap-4 sm:gap-7">
+          <div className="flex items-center gap-3 min-[400px]:gap-4 sm:gap-7">
             {/* Emplacement du lecteur audio (rendu par AudioPlayer via un portail) */}
             <div id="nav-audio" className="flex" />
             <button
@@ -156,12 +156,14 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
               type="button"
               aria-expanded={menuOpen}
               aria-controls="site-menu"
+              aria-label={menuOpen ? (fr ? 'Fermer le menu' : 'Close menu') : 'Menu'}
               onClick={() => setMenuOpen((o) => !o)}
               onMouseEnter={hover('MENU')}
               onMouseLeave={onLeaveItem}
-              className={`group flex items-center gap-3 ${DA_LABEL}`}
+              className={`group flex min-h-11 items-center gap-3 ${DA_LABEL}`}
             >
-              <span className="transition-opacity group-hover:opacity-60">{menuOpen ? (fr ? 'Fermer' : 'Close') : 'Menu'}</span>
+              {/* très petits écrans (360 px) : on garde les deux traits seuls, sinon la barre déborde */}
+              <span className="transition-opacity group-hover:opacity-60 max-[380px]:hidden">{menuOpen ? (fr ? 'Fermer' : 'Close') : 'Menu'}</span>
               <span className="relative block h-3 w-6" aria-hidden="true">
                 <span
                   className={`absolute left-0 h-px w-full bg-current transition-transform duration-500 ${
