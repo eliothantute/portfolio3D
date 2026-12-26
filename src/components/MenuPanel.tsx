@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link, useLocation } from 'react-router';
-import { ArrowUpRight, Plus } from 'lucide-react';
+import { ArrowUpRight, Moon, Plus, Sun } from 'lucide-react';
 import { Language } from '../types';
 import { MenuSection } from '../content/siteMenu';
 import { DA_CONTAINER, DA_EASE, DA_LABEL } from './da';
@@ -28,12 +28,16 @@ const ROW_HEAD =
  * Accordéon : la hauteur du contenu passe de 0 à « auto ». framer-motion sait animer vers `height: auto`
  * (il mesure le contenu), ce que le CSS seul ne sait pas faire.
  */
-export const MenuPanel: React.FC<{ open: boolean; onClose: () => void; sections: MenuSection[]; lang: Language }> = ({
-  open,
-  onClose,
-  sections,
-  lang,
-}) => {
+export const MenuPanel: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  sections: MenuSection[];
+  lang: Language;
+  /** Réglages (langue, thème) : sur mobile ils quittent la barre du haut et vivent ici, en haut du menu. */
+  setLang?: (l: Language) => void;
+  theme?: 'light' | 'dark';
+  toggleTheme?: () => void;
+}> = ({ open, onClose, sections, lang, setLang, theme, toggleTheme }) => {
   const fr = lang === 'fr';
   const { pathname } = useLocation();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -76,6 +80,39 @@ export const MenuPanel: React.FC<{ open: boolean; onClose: () => void; sections:
           className="fixed inset-0 z-40 overflow-y-auto bg-paper pb-16 pt-24 text-ink outline-none sm:pt-28"
         >
           <nav className={DA_CONTAINER} aria-label={fr ? 'Pages du site' : 'Site pages'}>
+            {/* Réglages, mobile seulement (sur ordinateur ils restent dans la barre du haut) */}
+            {(setLang || toggleTheme) && (
+              <motion.div
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.2, ease: DA_EASE }}
+                className={`mb-5 flex items-center justify-between gap-4 sm:hidden ${DA_LABEL}`}
+              >
+                {setLang && (
+                  <button
+                    type="button"
+                    onClick={() => setLang(fr ? 'en' : 'fr')}
+                    aria-label={fr ? 'Switch to English' : 'Passer en français'}
+                    className="flex min-h-11 items-center gap-1 rounded-full border border-ink/25 px-5"
+                  >
+                    <span className={fr ? '' : 'opacity-40'}>FR</span>
+                    <span className="opacity-40">/</span>
+                    <span className={fr ? 'opacity-40' : ''}>EN</span>
+                  </button>
+                )}
+                {toggleTheme && (
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    className="flex min-h-11 items-center gap-2 rounded-full border border-ink/25 px-5"
+                  >
+                    {/* le thème « dark » est le bureau de jour (beige) : le bouton propose donc l'autre, la nuit ; et inversement */}
+                    {theme === 'dark' ? <Moon className="h-4 w-4" aria-hidden="true" /> : <Sun className="h-4 w-4" aria-hidden="true" />}
+                    {theme === 'dark' ? (fr ? 'Mode nuit' : 'Dark mode') : fr ? 'Mode jour' : 'Light mode'}
+                  </button>
+                )}
+              </motion.div>
+            )}
             <ul className="border-b border-line">
               {sections.map((s, i) => {
                 const isOpen = expanded === s.id;
@@ -202,6 +239,7 @@ export const MenuPanel: React.FC<{ open: boolean; onClose: () => void; sections:
                 );
               })}
             </ul>
+
           </nav>
         </motion.div>
       )}

@@ -50,14 +50,8 @@ const FRAME = 'absolute inset-0 block';
 const MOTIONS: Record<string, ThumbMotion> = {
   'atelier-berger': { wrap: `${FRAME} thumb-travel` },
   // Carré plus grand que la carte (124 % = couvre rotation + pulsation sans jamais montrer les coins)
-  // Les vidéos du site Le Sept Cinq (versions SD, légères), enchaînées
-  'le-7-5-club': {
-    wrap: FRAME,
-    videos: [1, 2, 3, 4].map((n) => ({
-      src: `/leseptcinq/video/hero-mix-${n}-sd.mp4`,
-      poster: `/leseptcinq/video/hero-mix-${n}.jpg`,
-    })),
-  },
+  // Le Sept Cinq : rendu 3D net du néon (les anciennes vidéos de visite, filmées au téléphone, étaient floues en carte)
+  'le-7-5-club': { wrap: `${FRAME} thumb-breathe` },
   // Cadré tout en haut de la photo (la tête entière tient dans la carte), puis travelling dynamique
   // Cadré en haut de la photo (la tête entière tient dans la carte), simple respiration lente
   elora: { wrap: `${FRAME} thumb-breathe`, img: 'object-[50%_0%]', origin: '50% 15%' },

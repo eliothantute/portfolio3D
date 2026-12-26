@@ -22,8 +22,9 @@ import roadmapHoverImg from '../assets/images/roadmap-hover.jpg';
 import spiritOfSiamImg from '../assets/images/spirit-of-siam/varsity-front.jpg'; // rendu 3D Cycles de la veste varsity, studio noir
 import spiritOfSiamHoverImg from '../assets/images/spirit-of-siam/varsity-back.jpg';
 const motionStudyHoverImg = 'https://img.youtube.com/vi/p_tCq55WbfA/hqdefault.jpg';
-const septCinqImg = '/leseptcinq/images/hero_75_pierre_verre.jpg';
-const septCinqHoverImg = '/leseptcinq/images/hero_75_neon.jpg';
+// Rendus 3D nets (1024 px) : le néon « 7·5 » en image principale (il se lit tout de suite), la pierre et le verre au survol
+const septCinqImg = '/leseptcinq/images/hero_75_neon.jpg';
+const septCinqHoverImg = '/leseptcinq/images/hero_75_pierre_verre.jpg';
 
 export const projectsData: Record<'fr' | 'en', Project[]> = {
   fr: [

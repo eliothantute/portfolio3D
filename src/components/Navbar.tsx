@@ -111,7 +111,7 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
             Eliot Lab
           </Link>
 
-          <div className="flex items-center gap-3 min-[400px]:gap-4 sm:gap-7">
+          <div className="flex items-center gap-4 sm:gap-7">
             {/* Emplacement du lecteur audio (rendu par AudioPlayer via un portail) */}
             <div id="nav-audio" className="flex" />
             <button
@@ -120,7 +120,7 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
               onMouseEnter={hover('LANG')}
               onMouseLeave={onLeaveItem}
               aria-label={fr ? 'Switch to English' : 'Passer en français'}
-              className={`whitespace-nowrap ${ITEM}`}
+              className={`hidden whitespace-nowrap sm:inline ${ITEM}`}
             >
               <span className={fr ? '' : 'opacity-40'}>FR</span>
               <span className="opacity-40"> / </span>
@@ -133,7 +133,7 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
               onMouseEnter={hover(theme === 'dark' ? (fr ? 'MODE NUIT' : 'DARK MODE') : fr ? 'MODE JOUR' : 'LIGHT MODE')}
               onMouseLeave={onLeaveItem}
               aria-label={fr ? 'Changer de thème' : 'Toggle theme'}
-              className="flex h-8 w-8 items-center justify-center transition-opacity hover:opacity-60"
+              className="hidden h-8 w-8 items-center justify-center transition-opacity hover:opacity-60 sm:flex"
             >
               {/* le thème « dark » est le bureau de jour (beige) : le bouton propose donc l'autre, la nuit (lune) ; et inversement */}
               {theme === 'dark' ? <Moon className="h-4 w-4" aria-hidden="true" /> : <Sun className="h-4 w-4" aria-hidden="true" />}
@@ -162,8 +162,7 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
               onMouseLeave={onLeaveItem}
               className={`group flex min-h-11 items-center gap-3 ${DA_LABEL}`}
             >
-              {/* très petits écrans (360 px) : on garde les deux traits seuls, sinon la barre déborde */}
-              <span className="transition-opacity group-hover:opacity-60 max-[380px]:hidden">{menuOpen ? (fr ? 'Fermer' : 'Close') : 'Menu'}</span>
+              <span className="transition-opacity group-hover:opacity-60">{menuOpen ? (fr ? 'Fermer' : 'Close') : 'Menu'}</span>
               <span className="relative block h-3 w-6" aria-hidden="true">
                 <span
                   className={`absolute left-0 h-px w-full bg-current transition-transform duration-500 ${
@@ -181,7 +180,7 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
         </div>
       </header>
 
-      <MenuPanel open={menuOpen} onClose={() => setMenuOpen(false)} sections={sections} lang={lang} />
+      <MenuPanel open={menuOpen} onClose={() => setMenuOpen(false)} sections={sections} lang={lang} setLang={setLang} theme={theme} toggleTheme={toggleTheme} />
     </>
   );
 };
