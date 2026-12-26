@@ -5,7 +5,10 @@ import { sfx } from './sfx';
 
 // Une couleur unie par survol, tirée des dégradés de l'arbre du hero (la couleur centrale de chacun).
 // Compteur partagé par toutes les lignes du site, pour que deux survols de suite n'aient jamais la même couleur.
-const HOVER_COLORS = BUBBLE_GRADIENTS.map((stops) => stops[1]);
+// Les verts / jaune-vert très clairs et fluo (menthe, citron vert) sont écartés du survol : ils criaient trop sur le fond beige.
+// Ils restent dans les dégradés de l'arbre.
+const TOO_FLUO = new Set(['#92fe9d', '#a8e063']);
+const HOVER_COLORS = BUBBLE_GRADIENTS.map((stops) => stops[1]).filter((c) => !TOO_FLUO.has(c));
 let nextColor = 0;
 const takeColor = () => HOVER_COLORS[nextColor++ % HOVER_COLORS.length];
 

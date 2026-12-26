@@ -55,6 +55,21 @@ const AudioPlayer = lazy(() => import('./components/AudioPlayer').then((m) => ({
 const DioramaIntro = lazy(() => import('./diorama/components/Diorama'));
 const TechInspectorHUD = lazy(() => import('./components/TechInspectorHUD').then((m) => ({ default: m.TechInspectorHUD })));
 
+/**
+ * Pastille de performance (développement seulement) : masquée par défaut, car elle recouvre le bas de l'écran.
+ * `?hud=1` l'affiche (retenu pour la session, y compris après un changement de page) ; `?hud=0` la coupe.
+ */
+const devHudWanted = () => {
+  try {
+    const q = new URLSearchParams(window.location.search).get('hud');
+    if (q === '1') sessionStorage.setItem('dev-hud', '1');
+    if (q === '0') sessionStorage.removeItem('dev-hud');
+    return sessionStorage.getItem('dev-hud') === '1';
+  } catch {
+    return false;
+  }
+};
+
 export default function App() {
   const [lang, setLang] = useState<Language>('fr');
   const [cursorText, setCursorText] = useState<string>('');
@@ -302,7 +317,7 @@ export default function App() {
               onLeaveItem={handleLeaveItem}
             />}
             {/* Outil de mesure (FPS…) : seulement en développement local, jamais en ligne */}
-            {import.meta.env.DEV && <TechInspectorHUD lang={lang} />}
+            {import.meta.env.DEV && devHudWanted() && <TechInspectorHUD lang={lang} />}
           </Suspense>
         </ClientOnly>
 
