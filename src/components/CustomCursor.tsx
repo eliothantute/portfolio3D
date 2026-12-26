@@ -5,71 +5,84 @@ interface CustomCursorProps {
   isHovered?: boolean;
 }
 
+// pale en goutte du ventilateur du bureau (même dessin que FanMark, repère centré sur le moyeu)
+const BLADE = 'M0,-9 C13,-18 19,-44 6,-55 C-6,-57 -15,-38 -9,-20 C-7,-14 -4,-11 0,-9Z';
+
+/**
+ * Curseur du site : le petit ventilateur du bureau, dessiné au trait. Il suit la souris sans retard (le moyeu est le point
+ * exact visé), tourne doucement au repos et s'emballe au survol d'un élément cliquable, comme au chargement. Le libellé
+ * de l'élément survolé (« ACCUEIL », « LANG »…) s'affiche à côté. Fixe avec « réduire les animations ».
+ */
 export const CustomCursor: React.FC<CustomCursorProps> = ({ cursorText = '', isHovered = false }) => {
-  const dotRef = useRef<HTMLDivElement>(null);
-  const ringRef = useRef<HTMLDivElement>(null);
-  const position = useRef({ x: -100, y: -100 });
-  const ringPosition = useRef({ x: -100, y: -100 });
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const bladesRef = useRef<SVGGElement>(null);
+  const activeRef = useRef(false);
   const [isDesktop, setIsDesktop] = useState(false);
+  const active = isHovered || cursorText.length > 0;
+  activeRef.current = active;
 
   useEffect(() => {
     const syncDesktop = () => setIsDesktop(window.matchMedia('(pointer: fine)').matches);
     syncDesktop();
-
-    const handleMouseMove = (event: MouseEvent) => {
-      position.current = { x: event.clientX, y: event.clientY };
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0) translate(-50%, -50%)`;
-      }
-    };
-
-    let frame = 0;
-    const animateRing = () => {
-      ringPosition.current.x += (position.current.x - ringPosition.current.x) * 0.18;
-      ringPosition.current.y += (position.current.y - ringPosition.current.y) * 0.18;
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translate3d(${ringPosition.current.x}px, ${ringPosition.current.y}px, 0) translate(-50%, -50%)`;
-      }
-      frame = requestAnimationFrame(animateRing);
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('resize', syncDesktop);
-    frame = requestAnimationFrame(animateRing);
-
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('resize', syncDesktop);
-      cancelAnimationFrame(frame);
-    };
+    return () => window.removeEventListener('resize', syncDesktop);
   }, []);
+
+  useEffect(() => {
+    if (!isDesktop) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const onMove = (e: MouseEvent) => {
+      if (wrapRef.current) wrapRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+    };
+    window.addEventListener('mousemove', onMove);
+    let raf = 0;
+    let last = performance.now();
+    let angle = 0;
+    let w = 0.25; // tours par seconde, lissé comme un vrai moteur
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const target = activeRef.current ? 3.2 : 0.25;
+      w += (target - w) * (1 - Math.exp(-dt * 5));
+      angle = (angle + w * 360 * dt) % 360;
+      bladesRef.current?.setAttribute('transform', `rotate(${angle.toFixed(1)})`);
+      raf = requestAnimationFrame(tick);
+    };
+    if (!calm) raf = requestAnimationFrame(tick);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      cancelAnimationFrame(raf);
+    };
+  }, [isDesktop]);
 
   if (!isDesktop) return null;
 
-  const active = isHovered || cursorText.length > 0;
-
   return (
-    <>
-      <div
-        ref={dotRef}
-        className="pointer-events-none fixed left-0 top-0 z-[10001] h-1.5 w-1.5 rounded-full bg-white mix-blend-difference transition-[width,height] duration-200"
-        style={{ width: active ? 10 : 6, height: active ? 10 : 6 }}
-      />
-      <div
-        ref={ringRef}
-        className="pointer-events-none fixed left-0 top-0 z-[10000] flex items-center justify-center rounded-full border border-white bg-white/5 text-center mix-blend-difference transition-[width,height,opacity] duration-300"
-        style={{
-          width: cursorText ? 84 : active ? 52 : 34,
-          height: cursorText ? 84 : active ? 52 : 34,
-          opacity: active ? 1 : 0.55,
-        }}
+    <div
+      ref={wrapRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed left-0 top-0 z-[10001] mix-blend-difference"
+      style={{ transform: 'translate3d(-100px, -100px, 0)' }}
+    >
+      <svg
+        viewBox="-60 -60 120 120"
+        className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 transition-[width,height] duration-300"
+        style={{ width: active ? 38 : 28, height: active ? 38 : 28 }}
       >
-        {cursorText && (
-          <span className="max-w-[68px] px-2 font-ui text-label font-bold uppercase leading-tight tracking-label text-white">
-            {cursorText}
-          </span>
-        )}
-      </div>
-    </>
+        <g ref={bladesRef} fill="none" stroke="#fff" strokeWidth="5" strokeLinejoin="round">
+          {[0, 72, 144, 216, 288].map((a) => (
+            <path key={a} d={BLADE} transform={`rotate(${a})`} />
+          ))}
+        </g>
+        {/* grille de protection : c'est elle qui fait lire « ventilateur » plutôt que « fleur » */}
+        <circle r="57" fill="none" stroke="#fff" strokeWidth="4" />
+        <circle r="6" fill="#fff" />
+      </svg>
+      {cursorText && (
+        <span className="absolute left-6 top-4 whitespace-nowrap font-ui text-label font-bold uppercase tracking-label text-white">
+          {cursorText}
+        </span>
+      )}
+    </div>
   );
 };
