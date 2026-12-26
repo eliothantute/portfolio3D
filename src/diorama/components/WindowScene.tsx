@@ -1,9 +1,10 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import type React from "react";
-import { useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { ambience } from "@/src/diorama/lib/ambience";
+import { TOGGLE_NIGHT, ambience } from "@/src/diorama/lib/ambience";
+import { SCENE_READY, loadState } from "@/src/diorama/lib/loading";
 import { WALL, WIN } from "@/src/diorama/lib/cameraKeyframes";
 import { OPEN_WINDOW, windowView } from "@/src/diorama/lib/windowview";
 import { deskCursor } from "@/src/diorama/lib/scroll";
@@ -15,9 +16,10 @@ import { LITE } from "@/src/diorama/lib/device";
 //  - un A340 qui traverse le ciel de temps en temps, avec une vraie traînée de fumée (bouffées qui s'élargissent et s'effacent).
 // Modèles allégés pour le web (public/diorama/models/window/ : ~370 Ko au total, contre ~7,9 Mo pour les originaux).
 const FRAME = 0.014;
-// ciels : textures agrandies à 3072 × 1536 (les originaux font 1024 × 512), identiques sur ordinateur et téléphone. Une texture n'est envoyée au GPU
-// qu'au premier rendu : le ciel de nuit n'occupe donc aucune mémoire vidéo tant qu'on n'a pas passé la nuit.
-const MODELS = { day: "/diorama/models/window/sky_day.glb", night: "/diorama/models/window/sky_night.glb", plane: "/diorama/models/window/plane_a340.glb" };
+// ciels : JOUR = texture d'origine 6144 × 3072 (clouds_anime_6k) réduite à 4096 × 2048 (3072 × 1536 sur téléphone, pour ménager la mémoire) ;
+// NUIT = texture du modèle (1024 × 512) agrandie à 3072 × 1536. Une texture n'est envoyée au GPU qu'au premier rendu : le ciel de nuit
+// n'occupe donc aucune mémoire vidéo tant qu'on n'a pas passé la nuit.
+const MODELS = { day: LITE ? "/diorama/models/window/mobile/sky_day.glb" : "/diorama/models/window/sky_day.glb", night: LITE ? "/diorama/models/window/mobile/sky_night.glb" : "/diorama/models/window/sky_night.glb", plane: "/diorama/models/window/plane_a340.glb", ufo: "/diorama/models/window/ufo.glb" };
 
 // portail : un plan invisible dans l'ouverture écrit 1 dans le tampon stencil (là où il n'est pas masqué par un objet devant) ;
 // le ciel n'est dessiné que là où le stencil vaut 1, donc uniquement à travers la vitre, jamais autour du mur
@@ -28,12 +30,12 @@ const SKY_R = 3; // rayon des sphères de ciel (m) : la caméra reste à l'inté
 // en radians) et on élargit le champ d'un facteur f (effet grand-angle) : la texture ne fait que 1024 × 512, sans cela la vitre
 // l'agrandirait ~7 fois (flou). Dans les deux panoramas, le ciel est la moitié basse de l'image (l'autre moitié est « le sol »).
 const SKY_VIEW = {
-  day: { a0: 4.7, e0: 0.4, f: 1.9, gain: 1.0 },
-  night: { a0: 3.1, e0: -0.15, f: 2.0, gain: 2.6 }, // champ plus large : moins d'agrandissement, donc moins de flou // la texture de nuit est très sombre : on l'éclaircit
+  day: { a0: 1.6, e0: 0.6, f: 1.7, gain: 1.0, sgn: -1 }, // texture 6K à l'endroit : sens vertical inversé (sgn)
+  night: { a0: 3.1, e0: 0.25, f: 2.0, gain: 1.7, sgn: 1 }, // champ plus large : moins d'agrandissement, donc moins de flou // la texture de nuit est très sombre : on l'éclaircit
 };
 const SKY_VERT = /* glsl */ `uniform mat4 uToHolder; uniform vec3 uCam; varying vec3 vDir;
   void main(){ vec3 p = (uToHolder * vec4(position, 1.0)).xyz; vDir = p - uCam; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const SKY_FRAG = /* glsl */ `uniform sampler2D uMap; uniform vec2 uSize; uniform float uGain, uOp, uA0, uE0, uF, uStars, uTime; varying vec3 vDir;
+const SKY_FRAG = /* glsl */ `uniform sampler2D uMap; uniform vec2 uSize; uniform float uGain, uOp, uA0, uE0, uF, uStars, uTime, uSgn; varying vec3 vDir;
   float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   // échantillonnage bicubique (4 lectures bilinéaires) : bien plus doux que le bilinéaire quand on agrandit beaucoup
   vec4 cubic(float v){ vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v; vec4 s = n * n * n; float x = s.x, y = s.y - 4.0 * s.x, z = s.z - 4.0 * s.y + 6.0 * s.x, w = 6.0 - x - y - z; return vec4(x, y, z, w) * (1.0 / 6.0); }
@@ -44,7 +46,7 @@ const SKY_FRAG = /* glsl */ `uniform sampler2D uMap; uniform vec2 uSize; uniform
   void main(){
     vec3 d = normalize(vDir);
     float azi = atan(d.x, -d.z), el = asin(clamp(d.y, -1.0, 1.0));
-    float v0 = 0.5 + (el * uF + uE0) / 3.14159265;
+    float v0 = 0.5 + uSgn * (el * uF + uE0) / 3.14159265;
     vec2 uv = vec2(0.5 + (azi * uF + uA0) / 6.2831853, clamp(v0, 0.002, 0.998));
     vec3 col = texBicubic(uv).rgb * uGain;
     // étoiles nettes (nuit) : la texture n'en a que de floues une fois agrandie ; on ajoute de petits points précis qui scintillent,
@@ -53,13 +55,16 @@ const SKY_FRAG = /* glsl */ `uniform sampler2D uMap; uniform vec2 uSize; uniform
     float h = hash(id);
     vec2 jit = vec2(hash(id + 7.3), hash(id + 3.1)) - 0.5;
     float dd = length(fract(g) - 0.5 - jit * 0.6);
-    float star = step(0.966, h) * (1.0 - smoothstep(0.0, 0.1 + 0.08 * hash(id + 1.7), dd)) * (0.6 + 0.4 * sin(uTime * (1.5 + 3.0 * hash(id + 5.5)) + h * 30.0));
+    float star = step(0.985, h) * (1.0 - smoothstep(0.0, 0.1 + 0.08 * hash(id + 1.7), dd)) * (0.6 + 0.4 * sin(uTime * (1.5 + 3.0 * hash(id + 5.5)) + h * 30.0));
     col += vec3(1.0, 0.97, 0.9) * star * uStars * 1.8;
     // nuit : aux pôles du panorama la projection s'étire en traînées verticales ; on fond vers le noir avant d'y arriver
-    col *= mix(1.0, smoothstep(0.04, 0.16, v0) * (1.0 - smoothstep(0.84, 0.96, v0)), uStars);
+    col *= mix(1.0, smoothstep(0.0, 0.14, v0) * (1.0 - smoothstep(0.86, 1.0, v0)), uStars);
     gl_FragColor = vec4(col, uOp);
     #include <colorspace_fragment>
   }`;
+
+// le ciel de jour ne s'efface qu'une fois le ciel de nuit chargé et prêt (chargé à la demande : voir Sky) : jamais de vitre vide
+const skyState = { nightReady: false };
 
 // Sphère de ciel : on garde la géométrie et la texture du modèle, avec un matériau qui lit la texture par direction (voir SKY_VIEW).
 function SkyDome({ mode }: { mode: "day" | "night" }) {
@@ -74,7 +79,7 @@ function SkyDome({ mode }: { mode: "day" | "night" }) {
     if (map) { const t = map as THREE.Texture; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
     const material = new THREE.ShaderMaterial({
       vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.DoubleSide, transparent: true, depthWrite: false, toneMapped: false, fog: false, ...IN_PORTAL,
-      uniforms: { uMap: { value: map }, uSize: { value: new THREE.Vector2(((map as THREE.Texture | null)?.image as { width?: number } | undefined)?.width ?? 1024, ((map as THREE.Texture | null)?.image as { height?: number } | undefined)?.height ?? 512) }, uGain: { value: SKY_VIEW[mode].gain }, uOp: { value: 1 }, uA0: { value: SKY_VIEW[mode].a0 }, uE0: { value: SKY_VIEW[mode].e0 }, uF: { value: SKY_VIEW[mode].f }, uStars: { value: mode === "night" ? 1 : 0 }, uTime: { value: 0 }, uToHolder: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() } },
+      uniforms: { uMap: { value: map }, uSize: { value: new THREE.Vector2(((map as THREE.Texture | null)?.image as { width?: number } | undefined)?.width ?? 1024, ((map as THREE.Texture | null)?.image as { height?: number } | undefined)?.height ?? 512) }, uGain: { value: SKY_VIEW[mode].gain }, uOp: { value: 1 }, uA0: { value: SKY_VIEW[mode].a0 }, uE0: { value: SKY_VIEW[mode].e0 }, uF: { value: SKY_VIEW[mode].f }, uSgn: { value: SKY_VIEW[mode].sgn }, uStars: { value: mode === "night" ? 1 : 0 }, uTime: { value: 0 }, uToHolder: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() } },
     });
     root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = material; m.renderOrder = mode === "day" ? 1 : 2; m.frustumCulled = false; } });
     mesh.current = found;
@@ -87,7 +92,7 @@ function SkyDome({ mode }: { mode: "day" | "night" }) {
     return { holder, material };
   }, [scene, mode]);
   useFrame((_, dt) => {
-    const n = ambience.night, w = mode === "day" ? 1 - n : n;
+    const n = ambience.night, w = mode === "day" ? 1 - (skyState.nightReady ? n : 0) : n;
     material.uniforms.uOp.value = w; holder.visible = w > 0.003;
     if (!holder.visible || !mesh.current) return;
     // matrice « sphère → repère du décor » et position de la caméra dans ce repère (le ciel se lit depuis l'œil, pas depuis le centre)
@@ -102,6 +107,7 @@ function SkyDome({ mode }: { mode: "day" | "night" }) {
     if (dev) { if (dev.a0 !== undefined) u.uA0.value = dev.a0; if (dev.e0 !== undefined) u.uE0.value = dev.e0; if (dev.f !== undefined) u.uF.value = dev.f; }
     else u.uA0.value = SKY_VIEW[mode].a0 + 0.6 * Math.sin(performance.now() * 0.00006); // va-et-vient lent (période ≈ 105 s, crête ≈ 0,04 rad/s) : les nuages passent sans que le soleil ne sorte du cadre
   });
+  useEffect(() => { if (mode === "night") { skyState.nightReady = true; return () => { skyState.nightReady = false; }; } }, [mode]);
   return <primitive object={holder} />;
 }
 
@@ -112,7 +118,7 @@ const PUFFS = 150, PUFF_LIFE = 9;
 const PUFF_VERT = /* glsl */ `attribute float aAlpha; varying vec2 vUv; varying float vA; void main(){ vUv = uv; vA = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`;
 const PUFF_FRAG = /* glsl */ `varying vec2 vUv; varying float vA; uniform vec3 uColor; void main(){ float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(uColor, smoothstep(1.0, 0.15, d) * vA); }`;
 
-function Sky({ tilt }: { tilt: React.RefObject<THREE.Group | null> }) {
+function Airliner() {
   const { scene: planeScene } = useGLTF(MODELS.plane);
   const planeG = useRef<THREE.Group>(null);
   const puffMesh = useRef<THREE.InstancedMesh>(null);
@@ -149,15 +155,14 @@ function Sky({ tilt }: { tilt: React.RefObject<THREE.Group | null> }) {
 
   useFrame((st, dt) => {
     const n = ambience.night, t = st.clock.elapsedTime;
-    // incliné vers la caméra vue d'en haut ; presque droit quand on est face à la vitre (vue « regarder dehors »)
-    if (tilt.current) tilt.current.rotation.x = THREE.MathUtils.lerp(-0.5, -0.14, THREE.MathUtils.smootherstep(windowView.e, 0, 1));
     const a = air.current, g = planeG.current, pm = puffMesh.current;
     if (!g || !pm) return;
     // avion : de temps en temps (toutes les 14 à 30 s, le premier au bout de 3 à 6 s), d'un bord à l'autre
-    if (!a.active && t >= a.next) {
+    if (!a.active && t >= a.next && n < 0.5) { // l'avion ne vole que de jour : la nuit, c'est la soucoupe
       a.active = true; a.dir = Math.random() < 0.5 ? 1 : -1; a.x = -a.dir * 1.3; a.y = 0.26 + Math.random() * 0.16; a.speed = 0.09 + Math.random() * 0.03; a.bank = (Math.random() - 0.5) * 0.1;
       g.visible = true;
     }
+    if (a.active && n > 0.6) { a.active = false; g.visible = false; a.next = t + 20; } // un avion encore en vol quand la nuit tombe disparaît
     if (a.active) {
       a.x += a.dir * a.speed * dt; a.y += 0.002 * dt;
       g.position.set(a.x, a.y, -0.8);
@@ -192,10 +197,6 @@ function Sky({ tilt }: { tilt: React.RefObject<THREE.Group | null> }) {
 
   return (
     <group>
-      <group position={[0, 0.25, -0.2]}>
-        <SkyDome mode="day" />
-        <SkyDome mode="night" />
-      </group>
       <instancedMesh ref={puffMesh} args={[undefined, puffMat, PUFFS]} frustumCulled={false} renderOrder={4}>
         <planeGeometry args={[1, 1]}><primitive object={puffs.alpha} attach="attributes-aAlpha" /></planeGeometry>
       </instancedMesh>
@@ -203,7 +204,98 @@ function Sky({ tilt }: { tilt: React.RefObject<THREE.Group | null> }) {
     </group>
   );
 }
-Object.values(MODELS).forEach((u) => useGLTF.preload(u));
+
+
+// Soucoupe volante : elle remplace l'avion la nuit. Plus lente, avec un petit balancement et une lueur verte dessous, et pas de traînée.
+const UFO_W = 0.1;
+function Ufo() {
+  const { scene: ufoScene } = useGLTF(MODELS.ufo);
+  const g = useRef<THREE.Group>(null);
+  const spin = useRef<THREE.Group>(null);
+  const st = useRef({ active: false, next: 2 + Math.random() * 3, dir: 1, x: 0, y: 0.3, speed: 0.06, ph: 0 });
+  if (import.meta.env.DEV) (globalThis as { __ufo?: unknown }).__ufo = st.current;
+  const holder = useMemo(() => {
+    const root = ufoScene.clone(true);
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const src = m.material as THREE.MeshStandardMaterial;
+      m.material = new THREE.MeshBasicMaterial({ map: src.map, color: "#c9d2e6", side: THREE.DoubleSide, toneMapped: false, fog: false, ...IN_PORTAL });
+      m.renderOrder = 5; m.frustumCulled = false;
+    });
+    root.updateWorldMatrix(true, true);
+    const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+    const h = new THREE.Group();
+    root.position.copy(c).multiplyScalar(-1);
+    h.add(root); h.scale.setScalar(UFO_W / Math.max(size.x, size.z));
+    return h;
+  }, [ufoScene]);
+  const glow = useMemo(() => new THREE.ShaderMaterial({ vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "varying vec2 vUv; void main(){ float d = length((vUv - 0.5) * vec2(1.0, 1.6)) * 2.0; gl_FragColor = vec4(vec3(0.55, 1.0, 0.8), smoothstep(1.0, 0.0, d) * 0.28); }",
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, ...IN_PORTAL }), []);
+  useFrame((state, dt) => {
+    const n = ambience.night, t = state.clock.elapsedTime, a = st.current, grp = g.current;
+    if (!grp) return;
+    if (!a.active && t >= a.next && n > 0.5) {
+      a.active = true; a.dir = Math.random() < 0.5 ? 1 : -1; a.x = -a.dir * 1.2; a.y = 0.3 + Math.random() * 0.14; a.speed = 0.05 + Math.random() * 0.03; a.ph = Math.random() * 6;
+      grp.visible = true;
+    }
+    if (!a.active) return;
+    a.x += a.dir * a.speed * dt;
+    grp.position.set(a.x, a.y + Math.sin(t * 1.6 + a.ph) * 0.006, -0.8);
+    grp.rotation.set(0.22, 0, Math.sin(t * 1.1 + a.ph) * 0.14); // vue d'un peu au-dessus, léger roulis
+    if (spin.current) spin.current.rotation.y += dt * 1.2;
+    if (Math.abs(a.x) > 1.3) { a.active = false; grp.visible = false; a.next = t + 12 + Math.random() * 14; }
+  });
+  return (
+    <group ref={g} visible={false}>
+      <group ref={spin}><primitive object={holder} /></group>
+      <mesh position={[0, -UFO_W * 0.2, 0.01]} renderOrder={4} material={glow}><planeGeometry args={[UFO_W * 1.2, UFO_W * 0.6]} /></mesh>
+    </group>
+  );
+}
+
+// true une fois la scène du bureau prête + `extraMs` (ou tout de suite si on ouvre la fenêtre) : ce qui est à la vitre se charge APRÈS l'affichage du bureau,
+// pas pendant (le décodage des modèles bloque le fil principal, et c'est ce qui pesait sur le temps d'interactivité).
+function useAfterReady(extraMs: number) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let t = 0;
+    const go = () => { t = window.setTimeout(() => setOn(true), extraMs); };
+    const now = () => setOn(true);
+    if (loadState.ready) go(); else window.addEventListener(SCENE_READY, go, { once: true });
+    window.addEventListener(OPEN_WINDOW, now);
+    return () => { clearTimeout(t); window.removeEventListener(SCENE_READY, go); window.removeEventListener(OPEN_WINDOW, now); };
+  }, [extraMs]);
+  return on;
+}
+
+// Le ciel de la fenêtre, chargé en trois temps, chacun dans sa propre zone de chargement (Suspense) pour ne jamais masquer le bureau :
+//  1. le ciel de jour, 2,5 s après l'affichage du bureau ; 2. l'avion et sa traînée, 7 s après ; 3. le ciel de nuit, seulement quand on passe
+//  en mode nuit (ou qu'on ouvre la fenêtre, ou si le site démarre déjà de nuit) : 300 Ko et un gros décodage évités à qui ne va jamais de nuit.
+function Sky({ tilt }: { tilt: React.RefObject<THREE.Group | null> }) {
+  const dayOn = useAfterReady(2500), planeOn = useAfterReady(7000);
+  const [nightOn, setNightOn] = useState(() => ambience.target > 0.5 || ambience.night > 0.01);
+  useEffect(() => {
+    const on = () => setNightOn(true);
+    window.addEventListener(TOGGLE_NIGHT, on); window.addEventListener(OPEN_WINDOW, on);
+    return () => { window.removeEventListener(TOGGLE_NIGHT, on); window.removeEventListener(OPEN_WINDOW, on); };
+  }, []);
+  useFrame(() => {
+    // incliné vers la caméra vue d'en haut ; presque droit quand on est face à la vitre (vue « regarder dehors »)
+    if (tilt.current) tilt.current.rotation.x = THREE.MathUtils.lerp(-0.5, -0.14, THREE.MathUtils.smootherstep(windowView.e, 0, 1));
+  });
+  return (
+    <group>
+      <group position={[0, 0.25, -0.2]}>
+        {dayOn && <Suspense fallback={null}><SkyDome mode="day" /></Suspense>}
+        {nightOn && <Suspense fallback={null}><SkyDome mode="night" /></Suspense>}
+      </group>
+      {planeOn && <Suspense fallback={null}><Airliner /></Suspense>}
+      {nightOn && <Suspense fallback={null}><Ufo /></Suspense>}
+    </group>
+  );
+}
 
 const Box = ({ p, s, mat, shadow = false }: { p: [number, number, number]; s: [number, number, number]; mat: THREE.Material; shadow?: boolean }) => (
   <mesh position={p} castShadow={shadow} receiveShadow material={mat}>

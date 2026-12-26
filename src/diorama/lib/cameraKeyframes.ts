@@ -11,7 +11,7 @@ export const TABLE_POSE = { position: [-0.016, 0, -0.184] as [number, number, nu
 // Fenêtre : un pan de mur posé sur le bord gauche de la table (repère de la table). `turn` = lacet en plus pour l'offrir à la caméra.
 // pan de mur de la taille de la table : exactement sa profondeur (71 cm ; `front` / `back` = longueur de part et d'autre du centre de la fenêtre), posé SUR le bord gauche du plateau (face extérieure à fleur du chant, base enfoncée de 1 cm dans le plateau : pas de jour)
 export const WALL = { front: 0.355, back: 0.355, h: 1.8, t: 0.03, y0: -0.01 }; // 1,8 m : assez haut pour remplir tout l'écran quand on regarde par la fenêtre (le champ vertical d'un téléphone est large)
-export const WIN = { w: 0.46, h: 0.42, cy: 0.5 }; // ouverture, centrée en x
+export const WIN = { w: 0.46, h: 0.5, cy: 0.5 }; // ouverture, centrée en x
 export const WINDOW_POSE = { position: [-0.605, 0, 0] as [number, number, number], turn: 0 };
 // centre de la vitre et normale (vers l'intérieur), dans le monde : cibles de la caméra quand on « regarde dehors »
 export function windowFrame() {
