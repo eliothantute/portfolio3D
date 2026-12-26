@@ -201,7 +201,7 @@ const Scene: React.FC<{
               write
               progress={progress}
               range={[at(k, PITCH_IN[0]), at(k, PITCH_IN[1])]}
-              className="font-accent italic max-w-3xl text-[26px] leading-[1.15] text-white sm:text-[34px] lg:text-[42px]"
+              className="font-accent italic max-w-3xl text-2xl font-light leading-[1.2] text-white sm:text-[30px] lg:text-[38px]"
             />
           </Link>
         </motion.div>
