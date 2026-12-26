@@ -236,7 +236,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       {/* souris saisie : rappel discret */}
       <div className={`pointer-events-none fixed bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full border border-zinc-900/20 bg-[#eae6df]/80 px-4 py-2 text-xs uppercase tracking-wider text-zinc-900 backdrop-blur transition pointer-coarse:bottom-[max(1.5rem,env(safe-area-inset-bottom))] pointer-coarse:w-max pointer-coarse:max-w-[calc(100vw-32px)] pointer-coarse:text-center pointer-coarse:text-[11px] pointer-coarse:leading-relaxed ${grabbed && !entering ? "opacity-100" : "opacity-0"}`}>
         <span className="pointer-coarse:hidden">Souris en main — pointe « Entrer » sur l’écran et clique · clic ailleurs pour la lâcher</span>
-        <span className="hidden pointer-coarse:inline">Glisse sur l’écran pour viser<br />tape la souris pour cliquer</span>
+        <span className="hidden pointer-coarse:inline">Fais glisser la souris pour viser<br />tape-la pour cliquer</span>
       </div>
     </div>,
     document.body,

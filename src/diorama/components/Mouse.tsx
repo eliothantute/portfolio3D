@@ -3,8 +3,10 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { DESK_CLICK, GRAB_CHANGED, deskCursor, notebook, scroll, site } from "@/src/diorama/lib/scroll";
 import { useTap } from "@/src/diorama/lib/useTap";
+import type { ThreeEvent } from "@react-three/fiber";
 import { play } from "@/src/diorama/lib/sound";
 import { laptop } from "@/src/diorama/lib/laptop";
+import { PLACEMENT } from "@/src/diorama/lib/cameraKeyframes";
 import { LITE } from "@/src/diorama/lib/device";
 
 // Souris du bureau : un clic dessus la « saisit ». Ensuite, quand le vrai curseur survole l'écran du MacBook, la flèche
@@ -29,6 +31,16 @@ const ACTIVE_FROM = LITE ? 0 : 0.25;
 // vraie souris). Le défilement est bloqué tant que le doigt est sur l'écran ; toucher ailleurs relâche la souris.
 // Desktop : inchangé.
 const TOUCH_MARGIN = 0.06; // tolérance hors de la dalle au posé du doigt (fraction de l'écran)
+// Tactile : la souris du bureau se saisit et se fait glisser au doigt, comme une vraie souris sur la table ; la flèche de
+// l'écran suit son déplacement, et elle reste où on la lâche. Amplitude du glissement autour de sa place (m).
+const DRAG_X = 0.1, DRAG_Z = 0.07;
+// Comme une vraie souris, la flèche avance de ce que le doigt parcourt (pas de position absolue) : 0,12 m de glissement
+// en largeur, 0,09 m en hauteur couvrent tout l'écran. La souris, elle, contourne le bol (elle ne passe pas dedans).
+const ARROW_W = 0.12, ARROW_H = 0.09;
+const BOWL_AT: [number, number] = [PLACEMENT.bowl.position[0], PLACEMENT.bowl.position[2]];
+const BOWL_KEEPOUT = 0.125;
+const tablePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const tablePt = new THREE.Vector3();
 const ndc = new THREE.Vector2();
 const touchRay = new THREE.Raycaster();
 const vibrate = (ms: number) => { try { navigator.vibrate?.(ms); } catch {} }; // Android : petit retour haptique
@@ -56,6 +68,7 @@ export function Mouse({
   const touchMode = useRef(false); // dernière saisie au doigt : la position vient des touchers, pas du survol
   const touching = useRef(false); // doigt posé sur l'écran du MacBook
   const mouseTap = useRef<[number, number] | null>(null); // doigt posé sur la souris du bureau (clic au lever)
+  const drag = useRef<{ start: THREE.Vector3; last: THREE.Vector3; x: number; z: number; moved: boolean } | null>(null); // glissement de la souris au doigt
   const { camera, gl } = useThree();
   // point de l'écran du MacBook sous (cx, cy) en coordonnées (u, v), avec une marge de tolérance ; null si hors
   const aim = (cx: number, cy: number) => {
@@ -75,6 +88,40 @@ export function Mouse({
     const u = 0.5 + hit.x / SCREEN_W, v = 0.5 + hit.dot(SCREEN_UP) / SCREEN_H;
     if (u < -margin || u > 1 + margin || v < -margin || v > 1 + margin) return null;
     return [THREE.MathUtils.clamp(u, 0, 1), THREE.MathUtils.clamp(v, 0, 1)] as const;
+  };
+  // point de la table sous le doigt
+  const tableAt = (cx: number, cy: number) => {
+    aim(cx, cy);
+    return touchRay.ray.intersectPlane(tablePlane, tablePt) ? tablePt.clone() : null;
+  };
+  const beginDrag = (cx: number, cy: number) => {
+    const pt = tableAt(cx, cy);
+    if (!pt) return;
+    drag.current = { start: pt, last: pt.clone(), x: offset.current.x, z: offset.current.z, moved: false };
+    touching.current = true; // bloque le défilement de la page pendant qu'on tient la souris
+    deskCursor.active = laptop.c < 0.01;
+  };
+  const dragTo = (cx: number, cy: number) => {
+    const d = drag.current;
+    if (!d) return;
+    const pt = tableAt(cx, cy);
+    if (!pt) return;
+    let x = THREE.MathUtils.clamp(d.x + pt.x - d.start.x, -DRAG_X, DRAG_X);
+    let z = THREE.MathUtils.clamp(d.z + pt.z - d.start.z, -DRAG_Z, DRAG_Z);
+    // la souris contourne le bol : repoussée sur le cercle d'exclusion s'il y entre
+    const wx = position[0] + x - BOWL_AT[0], wz = position[2] + z - BOWL_AT[1];
+    const dist = Math.hypot(wx, wz);
+    if (dist < BOWL_KEEPOUT && dist > 1e-6) {
+      x = BOWL_AT[0] + (wx / dist) * BOWL_KEEPOUT - position[0];
+      z = BOWL_AT[1] + (wz / dist) * BOWL_KEEPOUT - position[2];
+    }
+    if (Math.hypot(pt.x - d.start.x, pt.z - d.start.z) > 0.004) d.moved = true;
+    offset.current.x = x; offset.current.z = z;
+    // la flèche de l'écran avance de ce que le doigt a parcouru (pousser vers l'avant = flèche vers le haut)
+    deskCursor.u = THREE.MathUtils.clamp(deskCursor.u + (pt.x - d.last.x) / ARROW_W, 0, 1);
+    deskCursor.v = THREE.MathUtils.clamp(deskCursor.v - (pt.z - d.last.z) / ARROW_H, 0, 1);
+    d.last.copy(pt);
+    deskCursor.active = laptop.c < 0.01;
   };
   const moveTo = (u: number, v: number) => {
     deskCursor.u = u; deskCursor.v = v;
@@ -102,6 +149,20 @@ export function Mouse({
       if (touchMode.current && laptop.c < 0.01) { moveTo(0.5, 0.5); deskCursor.active = true; }
     }
   });
+  // au doigt : appuyer sur la souris la saisit tout de suite et on peut la faire glisser sans lever le doigt
+  const pressDown = (e: ThreeEvent<PointerEvent>) => {
+    tap.onPointerDown(e);
+    if (e.nativeEvent.pointerType === "mouse") return;
+    if (scroll.progress < ACTIVE_FROM || notebook.open || site.index >= 0) return;
+    e.stopPropagation();
+    touchMode.current = true;
+    if (!deskCursor.grabbed) {
+      setGrab(true);
+      // la flèche réapparaît là où on l'avait laissée (au centre la toute première fois) ; la souris ne revient pas à sa place
+      if (laptop.c < 0.01) deskCursor.active = true;
+    }
+    beginDrag(e.nativeEvent.clientX, e.nativeEvent.clientY);
+  };
   const click = () => {
     press.current = 1;
     play("click");
@@ -116,7 +177,7 @@ export function Mouse({
       if (e.pointerType !== "mouse") {
         // doigt : sur la souris → clic au lever ; sur l'écran → la flèche s'y place (pas de clic) ; ailleurs → relâche
         touchMode.current = true;
-        if (onDeskMouse(e.clientX, e.clientY)) { mouseTap.current = [e.clientX, e.clientY]; return; }
+        if (onDeskMouse(e.clientX, e.clientY)) { mouseTap.current = [e.clientX, e.clientY]; beginDrag(e.clientX, e.clientY); return; }
         const uv = laptop.c < 0.01 ? screenUV(e.clientX, e.clientY, TOUCH_MARGIN) : null;
         if (uv) { touching.current = true; moveTo(uv[0], uv[1]); deskCursor.active = true; }
         else { suppressTap.current = true; setGrab(false); }
@@ -130,16 +191,19 @@ export function Mouse({
       }
     };
     const move = (e: PointerEvent) => {
+      if (drag.current) { dragTo(e.clientX, e.clientY); return; }
       if (!touching.current) return;
       const uv = screenUV(e.clientX, e.clientY, 1); // le doigt peut déborder : la flèche reste collée au bord
       if (uv) moveTo(uv[0], uv[1]);
     };
     const up = (e: PointerEvent) => {
       touching.current = false; // lever le doigt de l'écran : la flèche reste où elle est, rien ne s'ouvre
+      const dragged = drag.current?.moved ?? false;
+      drag.current = null; // la souris reste là où on l'a posée
       const m = mouseTap.current;
       mouseTap.current = null;
       // tap sur la souris du bureau (doigt resté en place) = clic sur ce que vise la flèche
-      if (m && e.type === "pointerup" && Math.hypot(e.clientX - m[0], e.clientY - m[1]) < 12) click();
+      if (m && !dragged && e.type === "pointerup" && Math.hypot(e.clientX - m[0], e.clientY - m[1]) < 12) click();
       requestAnimationFrame(() => { suppressTap.current = false; });
     };
     // doigt sur l'écran : pas de défilement de la page (sinon la scène part pendant qu'on vise)
@@ -222,6 +286,7 @@ export function Mouse({
       onPointerOver={(e) => { e.stopPropagation(); hovered.current = true; if (!deskCursor.grabbed && scroll.progress >= ACTIVE_FROM) document.body.style.cursor = "pointer"; }}
       onPointerOut={() => { hovered.current = false; if (!deskCursor.grabbed) document.body.style.cursor = ""; }}
       {...tap}
+      onPointerDown={pressDown}
     >
       <group scale={scale}>
         <group ref={shellRef}>
