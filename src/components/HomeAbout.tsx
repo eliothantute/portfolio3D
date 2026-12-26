@@ -1,72 +1,40 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { Link } from 'react-router';
-import { motion, useReducedMotion, useScroll } from 'framer-motion';
-import { Compass, PenTool, Wrench, type LucideIcon } from 'lucide-react';
 import { Language, Project } from '../types';
 import { contentFor } from '../content/projets';
 import { HIDDEN_FROM_SELECTION } from '../content/siteMenu';
-import { DA_CONTAINER, DA_EASE } from './da';
-import { Reveal } from './ScrollReveal';
+import { DA_CONTAINER } from './da';
 import { CountUp } from './CountUp';
 
-/** Apparition d'un visuel : il monte et se dévoile à l'arrivée à l'écran (immédiat avec « réduire les animations »). */
-const pop = (reduced: boolean, delay = 0) => ({
-  initial: reduced ? false : { opacity: 0, y: 28, scale: 0.96 },
-  whileInView: { opacity: 1, y: 0, scale: 1 },
-  viewport: { once: true, amount: 0.3 },
-  transition: { duration: 0.8, delay, ease: DA_EASE },
-});
-
-/** Dernier chapitre : la boîte à outils, en pastilles qui apparaissent en cascade. */
 const STACK = ['React', 'Next.js', 'TypeScript', 'Tailwind', 'GSAP', 'Three.js', 'GLSL'];
-const StackVisual: React.FC = () => {
-  const reduced = !!useReducedMotion();
-  return (
-    <ul className="flex flex-wrap gap-2 sm:gap-2.5">
-      {STACK.map((t, i) => (
-        <motion.li
-          key={t}
-          {...pop(reduced, i * 0.06)}
-          className="rounded-full border border-ink/40 px-4 py-2.5 font-ui text-label uppercase tracking-label sm:px-5 sm:py-3 sm:text-xs"
-        >
-          {t}
-        </motion.li>
-      ))}
-    </ul>
-  );
-};
 
 /**
- * Un chapitre de l'histoire, dans la même langue que le reste du site (lignes d'information des pages de projets,
- * contact) : un filet noir, le libellé (icône + question, en mono capitales) à gauche, la réponse à droite, en grand,
- * qui « s'écrit » lettre après lettre au défilement (Reveal). Le chapitre est haut, texte en haut : la page respire.
- * Avec « réduire les animations », le texte est affiché en entier.
+ * Bande de technos qui défile en continu (la seule chose qui bouge dans la section). La liste est écrite deux fois et
+ * la bande glisse d'une moitié : la boucle est invisible. Elle s'arrête au survol, et reste immobile (et se replie sur
+ * plusieurs lignes) avec « réduire les animations ». La copie sert de décor : les lecteurs d'écran lisent la liste une fois.
  */
-const Chapter: React.FC<{ icon: LucideIcon; question: string; text: string; extra?: React.ReactNode }> = ({ icon: Icon, question, text, extra }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
-  // la réponse s'écrit pendant que le texte lui-même monte du bas de l'écran vers son milieu
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.85', 'end 0.5'] });
-  return (
-    <div className="min-h-[60svh] border-t border-ink pt-5 sm:min-h-[68svh] sm:pt-7 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,2.3fr)] md:gap-10">
-      <h3 className="flex items-center gap-2.5 font-ui text-label font-normal uppercase tracking-label text-ink sm:text-xs md:self-start">
-        <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-        {question}
-      </h3>
-      <div ref={ref} className="mt-10 flex flex-col gap-8 md:mt-0">
-        <p className="max-w-[24ch] font-accent text-[clamp(1.75rem,6.4vw,3.25rem)] font-light italic leading-[1.14] sm:max-w-[30ch]">
-          {reduced ? text : <Reveal text={text} progress={scrollYProgress} range={[0, 1]} write />}
-        </p>
-        {extra}
-      </div>
+const StackMarquee: React.FC<{ label: string }> = ({ label }) => (
+  <div className="-mx-4 overflow-hidden border-y border-ink py-4 sm:-mx-6 sm:py-6 lg:-mx-10">
+    <p className="sr-only">{label}</p>
+    <div aria-hidden="true" className="flex w-max animate-marquee gap-6 whitespace-nowrap hover:[animation-play-state:paused] motion-reduce:w-auto motion-reduce:animate-none motion-reduce:flex-wrap motion-reduce:whitespace-normal sm:gap-10">
+      {[0, 1].map((copy) => (
+        <ul key={copy} className="flex shrink-0 gap-6 sm:gap-10 motion-reduce:flex-wrap" {...(copy === 1 ? { 'aria-hidden': true } : {})}>
+          {STACK.map((t) => (
+            <li key={t} className="flex items-center gap-6 sm:gap-10">
+              <span className="font-title text-[clamp(2.25rem,9.5vw,6rem)] font-bold uppercase leading-none tracking-title">{t}</span>
+              <span className="font-title text-[clamp(2.25rem,9.5vw,6rem)] leading-none opacity-30">/</span>
+            </li>
+          ))}
+        </ul>
+      ))}
     </div>
-  );
-};
+  </div>
+);
 
 /**
- * « En bref » raconté en trois chapitres (d'où je viens, ce que je fais, avec quoi), un par écran, puis les
- * chiffres en conclusion : ils comptent de 0 à leur valeur en gonflant. Uniquement des faits déjà publiés sur le site
- * (pages Offres et Projets) ; aucun statut de disponibilité tant qu'il n'est pas décidé.
+ * « En bref » : de quoi décider en dix secondes. Une bande de technos qui défile, deux phrases (parcours, ce que je fais),
+ * puis les chiffres, qui comptent de 0 à leur valeur en gonflant. Uniquement des faits déjà publiés sur le site (pages Offres
+ * et Projets) ; aucun statut de disponibilité tant qu'il n'est pas décidé.
  */
 export const HomeAbout: React.FC<{ lang: Language; projects: Project[] }> = ({ lang, projects }) => {
   const fr = lang === 'fr';
@@ -77,58 +45,42 @@ export const HomeAbout: React.FC<{ lang: Language; projects: Project[] }> = ({ l
     { n: live.length, label: fr ? 'projets en ligne' : 'projects online' },
     ...(clients > 0 ? [{ n: clients, label: fr ? (clients > 1 ? 'projets clients' : 'projet client') : clients > 1 ? 'client projects' : 'client project' }] : []),
   ];
-  // l'ordre raconte une histoire : d'où je viens → ce que j'en fais → avec quels outils
-  const chapters: { icon: LucideIcon; question: string; text: string; extra?: React.ReactNode }[] = fr
+  const story = fr
     ? [
-        {
-          icon: Compass,
-          question: 'D’où je viens ?',
-          text: 'Musique depuis 2018 : producteur electro, DJ, sound designer. Cinq ans de cuisine, chef de ramen. Aujourd’hui développeur front-end autodidacte : OpenClassrooms, tutoriels et pratique.',
-        },
-        {
-          icon: PenTool,
-          question: 'Que fais-je ?',
-          text: 'Sites et interfaces web sur mesure : direction visuelle, intégration fidèle au pixel, animation et 3D quand elle sert le propos.',
-        },
-        { icon: Wrench, question: 'Avec quoi ?', text: 'React, Next.js, TypeScript, Tailwind, GSAP, Three.js, GLSL.', extra: <StackVisual /> },
+        'Musique depuis 2018 : producteur electro, DJ, sound designer. Cinq ans de cuisine, chef de ramen. Aujourd’hui développeur front-end autodidacte : OpenClassrooms, tutoriels et pratique.',
+        'Sites et interfaces web sur mesure : direction visuelle, intégration fidèle au pixel, animation et 3D quand elle sert le propos.',
       ]
     : [
-        {
-          icon: Compass,
-          question: 'Where from?',
-          text: 'Music since 2018: electro producer, DJ, sound designer. Five years in kitchens, as a ramen chef. Today a self-taught front-end developer: OpenClassrooms, tutorials and practice.',
-        },
-        {
-          icon: PenTool,
-          question: 'What do I do?',
-          text: 'Custom websites and interfaces: art direction, pixel-perfect integration, animation and 3D when it serves the idea.',
-        },
-        { icon: Wrench, question: 'With what?', text: 'React, Next.js, TypeScript, Tailwind, GSAP, Three.js, GLSL.', extra: <StackVisual /> },
+        'Music since 2018: electro producer, DJ, sound designer. Five years in kitchens, as a ramen chef. Today a self-taught front-end developer: OpenClassrooms, tutorials and practice.',
+        'Custom websites and interfaces: art direction, pixel-perfect integration, animation and 3D when it serves the idea.',
       ];
   return (
-    <section aria-labelledby="home-about-title" className="relative z-10 bg-paper pb-section pt-8 text-ink sm:pt-12">
+    <section aria-labelledby="home-about-title" className="relative z-10 bg-paper pb-section pt-section text-ink">
       <div className={DA_CONTAINER}>
-        {/* titre de la section : masqué à l'écran (l'histoire se suffit), conservé pour les lecteurs d'écran */}
+        {/* titre de la section : masqué à l'écran, conservé pour les lecteurs d'écran */}
         <h2 id="home-about-title" className="sr-only">
           {fr ? 'En bref' : 'In short'}
         </h2>
-        <div>
-          {chapters.map((c) => (
-            <Chapter key={c.question} {...c} />
-          ))}
+        <StackMarquee label={STACK.join(', ')} />
+        <div className="mt-10 grid gap-12 sm:mt-14 md:grid-cols-[1.5fr_1fr] md:gap-16">
+          <div className="flex max-w-[52ch] flex-col gap-5 font-ui text-[15px] leading-relaxed text-ink/85 sm:text-base">
+            {story.map((t) => (
+              <p key={t}>{t}</p>
+            ))}
+            <Link to="/offres" className="mt-2 w-fit font-ui text-label uppercase tracking-label text-ink underline-offset-[6px] hover:underline sm:text-xs">
+              {fr ? 'Voir mes offres →' : 'See my services →'}
+            </Link>
+          </div>
+          {/* les chiffres vérifiables (sites réellement en ligne, dont combien pour des clients), qui gonflent de 0 à leur valeur */}
+          <ul className="flex gap-10 sm:gap-16 md:flex-col md:gap-10">
+            {stats.map((st) => (
+              <li key={st.label}>
+                <CountUp to={st.n} className="font-title text-[clamp(4.5rem,17vw,8rem)] font-bold leading-[0.9] tracking-title" />
+                <span className="mt-3 block font-ui text-label uppercase tracking-label text-ink/60 sm:text-xs">{st.label}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-        {/* conclusion : les chiffres vérifiables (sites réellement en ligne, dont combien pour des clients), qui gonflent de 0 à leur valeur */}
-        <ul className="flex gap-10 border-t border-ink pt-10 sm:gap-20 sm:pt-12">
-          {stats.map((st) => (
-            <li key={st.label}>
-              <CountUp to={st.n} className="font-title text-[clamp(4.5rem,17vw,9rem)] font-bold leading-[0.9] tracking-title" />
-              <span className="mt-3 block font-ui text-label uppercase tracking-label text-ink/60 sm:text-xs">{st.label}</span>
-            </li>
-          ))}
-        </ul>
-        <Link to="/offres" className="mt-12 inline-block font-ui text-label uppercase tracking-label underline-offset-[6px] hover:underline sm:text-xs">
-          {fr ? 'Voir mes offres →' : 'See my services →'}
-        </Link>
       </div>
     </section>
   );
