@@ -25,6 +25,16 @@
           // mobile (même règle que src/diorama/lib/device.ts) : modèles allégés
           var lq = new URLSearchParams(location.search).get('lite');
           var lite = lq === '1' || (lq !== '0' && (matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600));
+          // morceaux de code de la scène (liste écrite au build par vite.config.ts) : téléchargés en parallèle de main.js
+          // (liste de base ; celle du post-traitement ne sert qu'hors mobile)
+          var lq0 = new URLSearchParams(location.search).get('lite');
+          var lite0 = lq0 === '1' || (lq0 !== '0' && (matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600));
+          (/*INTRO_CHUNKS*/[]).concat(lite0 ? [] : /*INTRO_CHUNKS_DESKTOP*/[]).forEach(function (h) {
+            var l = document.createElement('link');
+            l.rel = 'modulepreload';
+            l.href = h;
+            document.head.appendChild(l);
+          });
           window.__glb = {};
           ['macbook', 'noodles_bowl_sf', 'lays_bag', 'mini_figurine'].forEach(function (n) {
             var u = '/diorama/models/' + (lite ? 'mobile/' : '') + n + '.glb';

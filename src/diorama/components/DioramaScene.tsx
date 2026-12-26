@@ -4,7 +4,10 @@ import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type React
 import * as THREE from "three";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import CameraRig from "./CameraRig";
-import Effects from "./Effects";
+import { lazy } from "react";
+// Post-traitement (bibliothèque « postprocessing », ~100 Ko compressés) : chargé seulement hors mobile, où il sert.
+// Il reste dans le même <Suspense> que la scène : tout apparaît ensemble, comme avant.
+const Effects = lazy(() => import("./Effects"));
 import OptionalModel from "./OptionalModel";
 import Notebook from "./Notebook";
 import { KeyCard, Leaflet } from "./Props";

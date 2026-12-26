@@ -72,12 +72,59 @@ const soundCloudProxyPlugin = () => {
   };
 };
 
+
+/**
+ * Précharge les morceaux de code de l'intro 3D dès le départ. Sans cela, le navigateur les découvre en cascade :
+ * d'abord main.js, puis le composant Diorama, puis la scène, puis three.js : sur mobile, la scène arrivait après
+ * ~10 s. Ici, la liste des morceaux (le composant Diorama, la scène et leurs dépendances) est écrite dans index.html au
+ * build ; le petit script d'index.html la lit seulement quand l'intro doit se jouer (les visiteurs de retour ne
+ * téléchargent rien en plus).
+ */
+const introChunksPlugin = () => {
+  let base = '/';
+  return {
+    name: 'intro-chunks-preload',
+    configResolved(config: any) {
+      base = config.base;
+    },
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(html: string, ctx: any) {
+        const bundle = ctx.bundle as Record<string, any> | undefined;
+        if (!bundle) return html;
+        const chunks = Object.values(bundle).filter((c: any) => c.type === 'chunk');
+        const byFile = new Map(chunks.map((c: any) => [c.fileName, c]));
+        const roots = chunks.filter((c: any) => /diorama\/components\/(Diorama|DioramaScene)\.tsx$/.test(c.facadeModuleId ?? ''));
+        const entries = new Set(chunks.filter((c: any) => c.isEntry).map((c: any) => c.fileName));
+        const out = new Set<string>();
+        const visit = (c: any) => {
+          if (!c || out.has(c.fileName) || entries.has(c.fileName)) return;
+          out.add(c.fileName);
+          [...c.imports, ...(c.dynamicImports ?? []).filter((d: string) => /DioramaScene/.test(d))].forEach((f: string) => visit(byFile.get(f)));
+        };
+        roots.forEach(visit);
+        const list = [...out].map((f) => base + f);
+        // post-traitement : seulement hors mobile (voir DioramaScene.tsx)
+        const effects = chunks.find((c: any) => /diorama\/components\/Effects\.tsx$/.test(c.facadeModuleId ?? ''));
+        const desktop: string[] = [];
+        const visitDesktop = (c: any) => {
+          if (!c || out.has(c.fileName) || desktop.includes(base + c.fileName) || entries.has(c.fileName)) return;
+          desktop.push(base + c.fileName);
+          c.imports.forEach((f: string) => visitDesktop(byFile.get(f)));
+        };
+        visitDesktop(effects);
+        return html.replace('/*INTRO_CHUNKS*/[]', JSON.stringify(list)).replace('/*INTRO_CHUNKS_DESKTOP*/[]', JSON.stringify(desktop));
+      },
+    },
+  };
+};
+
 export default defineConfig(() => {
   const base = process.env.VITE_BASE || '/';
 
   return {
     base,
-    plugins: [react(), tailwindcss(), soundCloudProxyPlugin()],
+    plugins: [react(), tailwindcss(), soundCloudProxyPlugin(), introChunksPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
