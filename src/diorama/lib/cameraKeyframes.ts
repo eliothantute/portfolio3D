@@ -28,7 +28,7 @@ export const KEYFRAMES_PORTRAIT: Keyframe[] = [
   // écran pleine largeur, visée un peu sous l'écran : il remonte vers le haut du cadre (plus de vide en haut, le bol respire)
   { t: 0, pos: SCREEN_CENTER.clone().addScaledVector(S_NORMAL, 0.68), target: P_INTRO_TARGET, fov: 58 },
   { t: 0.25, pos: SCREEN_CENTER.clone().addScaledVector(S_NORMAL, 0.68), target: P_INTRO_TARGET, fov: 58 },
-  { t: 0.55, pos: v(0.09, 0.74, 0.44), target: v(0.09, 0.0, -0.05), fov: 58 },                          // groupe central vu de haut (cadré serré : il remplit l'écran)
+  { t: 0.55, pos: v(0.105, 0.9, 0.48), target: v(0.105, 0.0, -0.06), fov: 58 },                          // groupe central vu de haut, un peu plus large et décalé à droite : bouteille et chips entiers dans le cadre
   { t: 0.66, pos: v(-0.3, 0.62, 0.3), target: v(-0.3, 0.0, -0.18), fov: 56 },                            // carnet + figurine
   { t: 0.8, pos: v(0.45, 0.74, 0.3), target: v(0.45, 0.03, -0.29), fov: 58 },                              // ventilateur et PQ (x = 0,5) au centre, bouteille sur le bord gauche : toute la partie droite de la table tient dans le cadre
   // fin = chapitre « projets » : MacBook au centre, assez près pour que la liste de l'écran se lise et se touche du doigt
