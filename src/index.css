@@ -38,11 +38,13 @@ html.diorama-intro #root {
 :root {
   --paper: #0b0d14;
   --ink: #f4f1ea;
+  --paper-hi: #0b0d14; /* haut du hero : le fond se fond jusqu'au blanc le jour */
   --surface: #161924; /* panneaux posés sur le fond (barre latérale, puces) : un cran plus clair que le fond */
 }
 :root.dark {
   --paper: #e6dfd5;
   --ink: #09090b;
+  --paper-hi: #fbf9f5;
   --surface: #efeae1; /* papier crème posé sur la table : plus clair que le fond, jamais grisé par du noir */
 }
 /* Karma (/lab/karma) : la scène est un cosmos noir, la navigation passe en encre claire quel que soit le thème */
@@ -50,6 +52,7 @@ html.diorama-intro #root {
 :root.karma-night.dark {
   --paper: #03040a;
   --ink: #ffffff;
+  --paper-hi: #03040a;
   --surface: #0d0f18;
 }
 @theme inline {

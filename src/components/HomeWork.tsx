@@ -39,16 +39,16 @@ const WorkCard: React.FC<{ project: Project; index: number; onHoverItem?: (t: st
         {...handlers}
         className="group block outline-none focus-visible:ring-2 focus-visible:ring-ink"
       >
-        <span className="relative block aspect-[5/4] overflow-hidden bg-surface">
+        <span className="relative block aspect-[5/4] overflow-hidden bg-ink/[0.06]">
           {seen && <ProjectMedia project={project} index={index} />}
           {/* statut (client, proposition…) en étiquette sur l'image : le type du projet est dans la ligne du bandeau */}
           {kindLabel(project) && (
-            <span className="absolute left-3 top-3 rounded-full bg-surface/90 px-2.5 py-1 font-ui text-[10px] uppercase tracking-[0.08em] text-ink backdrop-blur-sm">
+            <span className="absolute left-3 top-3 rounded-full bg-paper/90 px-2.5 py-1 font-ui text-[10px] uppercase tracking-[0.08em] text-ink backdrop-blur-sm">
               {kindLabel(project)}
             </span>
           )}
         </span>
-        <span className={`relative isolate flex items-center justify-between gap-3 overflow-hidden bg-surface px-4 py-3.5 transition-colors duration-300 ${textClass}`}>
+        <span className={`relative isolate flex items-center justify-between gap-3 overflow-hidden bg-ink/[0.045] px-4 py-3.5 transition-colors duration-300 ${textClass}`}>
           {layer}
           <span className="min-w-0">
             <span className="block truncate font-ui text-[11px] uppercase tracking-[0.06em] opacity-60">{disciplineLine(project)}</span>
@@ -87,7 +87,7 @@ export const HomeWork: React.FC<{ lang: Language; projects: Project[]; onHoverIt
       <div className={`${DA_CONTAINER} grid items-start gap-8 md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)] xl:gap-12`}>
         <ProjectsSidebar lang={lang} projects={projects} only={ids} className="md:sticky md:top-20 md:h-[calc(100svh-6rem)]" />
         <div className="min-w-0 pt-2 lg:pt-6">
-          <span className="inline-block bg-surface px-3 py-1.5 font-title text-xs font-bold uppercase tracking-title">{fr ? 'Projets' : 'Work'}</span>
+          <span className="inline-block bg-ink/[0.07] px-3 py-1.5 font-title text-xs font-bold uppercase tracking-title">{fr ? 'Projets' : 'Work'}</span>
           <h2 id="home-work-title" className="mt-6 font-title text-[clamp(2.25rem,4.4vw,4rem)] font-bold uppercase leading-[0.95] tracking-title">
             {fr ? 'Sélection' : 'Selected work'}
           </h2>
@@ -98,7 +98,7 @@ export const HomeWork: React.FC<{ lang: Language; projects: Project[]; onHoverIt
           </p>
           <div className="mb-6 mt-12 flex items-center gap-3">
             <h3 className="font-title text-xl font-bold uppercase tracking-title">{fr ? 'Tous les projets' : 'All projects'}</h3>
-            <span className="bg-surface px-2.5 py-1 font-title text-sm font-bold">{list.length}</span>
+            <span className="bg-ink/[0.07] px-2.5 py-1 font-title text-sm font-bold">{list.length}</span>
           </div>
           <ul className="grid gap-x-5 gap-y-8 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
             {list.map((p, i) => (
