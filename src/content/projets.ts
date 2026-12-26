@@ -165,6 +165,11 @@ export const PROJETS: Record<string, ProjectContent> = {
         'Responsive pensé dès le départ pour le mobile.',
         'Intégration menée avec le MCP Figma, directement à partir de la maquette.',
       ],
+      defi: {
+        texte:
+          'Des animations fluides et un rendu fidèle à la maquette. Certaines mises en page ont dû être adaptées pour que la version mobile reste accessible et cohérente.',
+        outils: ['Figma', 'MCP Figma', 'Animations', 'Responsive mobile', 'Accessibilité'],
+      },
       processus: [
         'Le designer et responsable du branding m’a remis la maquette Figma, ainsi que les assets et les effets.',
         'Je n’étais pas en contact avec le client final : tout est passé par le designer.',
