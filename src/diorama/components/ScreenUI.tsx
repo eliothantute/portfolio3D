@@ -17,7 +17,7 @@ const MONO = `"Space Mono", ui-monospace, Menlo, Consolas, monospace`;
 const BX0 = 96, BX1 = CW - 96, BY0 = 380, BY1 = 980;
 
 // même papier que le site (index.css, --paper) : on plonge dans l'écran et on arrive sur la même matière
-const PAPER = "#e6dfd5";
+const PAPER = "#e4e0d8";
 
 function draw(ctx: CanvasRenderingContext2D, hover: number) {
   const on = hover === 0;

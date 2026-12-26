@@ -175,7 +175,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       data-lenis-prevent=""
       data-diorama-intro=""
       aria-label="Intro : bureau 3D interactif"
-      className={`fixed inset-0 z-[200] touch-pan-y overflow-y-auto overscroll-contain bg-[#e6dfd5] font-mono text-zinc-900 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-opacity ease-out motion-reduce:transition-none ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      className={`fixed inset-0 z-[200] touch-pan-y overflow-y-auto overscroll-contain bg-[#e4e0d8] font-mono text-zinc-900 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-opacity ease-out motion-reduce:transition-none ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
       style={{ transitionDuration: `${FADE_MS}ms` }}
     >
       {/* longueur du parcours au scroll */}
@@ -228,13 +228,13 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       <button
         type="button"
         onClick={() => window.dispatchEvent(new Event(CLOSE_NOTEBOOK))}
-        className={`fixed right-6 top-6 z-20 rounded-full border border-zinc-900/30 bg-[#e6dfd5]/70 px-4 py-2 text-xs uppercase tracking-wider text-zinc-900 backdrop-blur transition hover:bg-zinc-900 hover:text-white ${nbOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`fixed right-6 top-6 z-20 rounded-full border border-zinc-900/30 bg-[#e4e0d8]/70 px-4 py-2 text-xs uppercase tracking-wider text-zinc-900 backdrop-blur transition hover:bg-zinc-900 hover:text-white ${nbOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
       >
         Fermer le carnet ✕
       </button>
 
       {/* souris saisie : rappel discret */}
-      <div className={`pointer-events-none fixed bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full border border-zinc-900/20 bg-[#e6dfd5]/80 px-4 py-2 text-xs uppercase tracking-wider text-zinc-900 backdrop-blur transition pointer-coarse:bottom-[max(1.5rem,env(safe-area-inset-bottom))] pointer-coarse:w-max pointer-coarse:max-w-[calc(100vw-32px)] pointer-coarse:text-center pointer-coarse:text-[11px] pointer-coarse:leading-relaxed ${grabbed && !entering ? "opacity-100" : "opacity-0"}`}>
+      <div className={`pointer-events-none fixed bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full border border-zinc-900/20 bg-[#e4e0d8]/80 px-4 py-2 text-xs uppercase tracking-wider text-zinc-900 backdrop-blur transition pointer-coarse:bottom-[max(1.5rem,env(safe-area-inset-bottom))] pointer-coarse:w-max pointer-coarse:max-w-[calc(100vw-32px)] pointer-coarse:text-center pointer-coarse:text-[11px] pointer-coarse:leading-relaxed ${grabbed && !entering ? "opacity-100" : "opacity-0"}`}>
         <span className="pointer-coarse:hidden">Souris en main — pointe « Entrer » sur l’écran et clique · clic ailleurs pour la lâcher</span>
         <span className="hidden pointer-coarse:inline">Glisse sur l’écran pour viser<br />tape la souris pour cliquer</span>
       </div>

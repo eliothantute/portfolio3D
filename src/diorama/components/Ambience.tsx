@@ -113,7 +113,7 @@ export function Sunlight() {
 
 // ——— Transition jour → nuit ———
 // La nuit : pièce bleutée, lune faible, l'écran du MacBook devient la source principale (halo renforcé).
-const DAY = { bg: new THREE.Color("#e6dfd5"), sky: new THREE.Color("#f0f9ff"), ground: new THREE.Color("#e7e5e4"), dir: new THREE.Color("#fff5e6") };
+const DAY = { bg: new THREE.Color("#e4e0d8"), sky: new THREE.Color("#f0f9ff"), ground: new THREE.Color("#e7e5e4"), dir: new THREE.Color("#fff5e6") };
 const WARM = new THREE.Color("#8a6a45");
 const NIGHT = { bg: new THREE.Color("#0b0d14"), sky: new THREE.Color("#3b4a78"), ground: new THREE.Color("#15151c"), dir: new THREE.Color("#9fb3ff") };
 

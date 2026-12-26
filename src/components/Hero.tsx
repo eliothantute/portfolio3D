@@ -164,7 +164,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
             <div className="flex min-w-0 flex-col gap-2 sm:gap-3">
             <h1
               style={{ animationDelay: '0.2s' }}
-              className={`${heroIn}flex flex-wrap items-center gap-x-2 gap-y-1 max-sm:whitespace-nowrap font-ui text-[10px] font-normal uppercase tracking-[0.12em] text-ink/80 sm:text-label sm:tracking-label`}
+              className={`${heroIn}flex flex-wrap items-center gap-x-2 gap-y-1 max-sm:whitespace-nowrap font-ui text-[11px] font-normal uppercase tracking-[0.12em] text-ink sm:text-xs sm:tracking-label`}
             >
               {/* le point pulse sur ordinateur et tablette, où le statut freelance est affiché à côté du titre */}
               <span aria-hidden="true" className="relative flex h-1.5 w-1.5 shrink-0">
@@ -176,7 +176,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
                 <ScrambleText text={roleLabel} />
               </span>
               {/* sur sa propre ligne : plus longue, elle passerait sous l'arbre */}
-              <span className="basis-full pl-[0.875rem] text-ink/55 max-sm:hidden">{lang === 'fr' ? 'Disponible : freelance, sous-traitance' : 'Available: freelance, subcontracting'}</span>
+              <span className="basis-full pl-[0.875rem] text-ink/70 max-sm:hidden">{lang === 'fr' ? 'Disponible : freelance, sous-traitance' : 'Available: freelance, subcontracting'}</span>
             </h1>
             <p
               style={{ animationDelay: '0.3s' }}
@@ -218,7 +218,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
 
           <p
             data-rain
-            className={`${heroIn}-ml-1 mt-1 select-none whitespace-nowrap font-title font-bold uppercase leading-none text-ink`}
+            className={`${heroIn}-ml-1 mt-1 select-none whitespace-nowrap font-title font-normal uppercase leading-none text-ink`}
             style={{ fontSize: '18.5cqw', letterSpacing: '-0.02em', animationDelay: '0.35s' }}
           >
             {/* Survol : les lettres se tranchent et s'écartent en clignotant, un réticule suit le curseur (voir SliceText) */}

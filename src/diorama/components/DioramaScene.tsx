@@ -94,7 +94,7 @@ function Ready() {
 // Rendu « studio » clair (jour). Toutes les valeurs d'ambiance sont ici pour pouvoir basculer vers un futur mode « Nuit Chiang Mai ».
 // La scène est en mètres réels (table 1,24 m) : les distances (fog, lumière, ombres) sont à l'échelle de la scène.
 export const SCENE_CONFIG = {
-  background: "#e6dfd5",
+  background: "#e4e0d8",
   fogNear: 3, // ≈ 10/24 d'une scène 3,4× plus grande, ramené à l'échelle réelle
   fogFar: 7,
   fov: 34,
@@ -104,7 +104,7 @@ export const SCENE_CONFIG = {
   dirLightIntensity: 1.8,
   envIntensity: 0.55,
   contactShadowOpacity: 0.55,
-  tableColor: "#e6dfd5",
+  tableColor: "#e4e0d8",
   screenGlow: 0.9, // halo de l'écran du MacBook sur la table
 } as const;
 

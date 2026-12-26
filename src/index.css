@@ -13,7 +13,7 @@
    Le curseur personnalisé n'est pas monté pendant l'intro : on garde le curseur système (la scène s'en sert). */
 html.diorama-intro {
   overflow: hidden;
-  background: #e6dfd5;
+  background: #e4e0d8;
 }
 html.diorama-intro #root {
   visibility: hidden;
@@ -42,10 +42,10 @@ html.diorama-intro #root {
   --surface: #161924; /* panneaux posés sur le fond (barre latérale, puces) : un cran plus clair que le fond */
 }
 :root.dark {
-  --paper: #e6dfd5;
+  --paper: #e4e0d8;
   --ink: #09090b;
-  --paper-hi: #fbf9f5;
-  --surface: #efeae1; /* papier crème posé sur la table : plus clair que le fond, jamais grisé par du noir */
+  --paper-hi: #f7f5f0;
+  --surface: #edeae3; /* papier crème posé sur la table : plus clair que le fond, jamais grisé par du noir */
 }
 /* Karma (/lab/karma) : la scène est un cosmos noir, la navigation passe en encre claire quel que soit le thème */
 :root.karma-night,
