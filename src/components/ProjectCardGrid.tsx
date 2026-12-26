@@ -9,6 +9,7 @@ import ProjectArtwork from './ProjectArtwork';
 import { DA_EASE } from './da';
 import { useHoverTextColor } from './ColorRow';
 import { sfx } from './sfx';
+import { LITE } from '../diorama/lib/device';
 import { CHOUQUETTE_IMAGES } from '../content/chouquetteImages';
 import confituresImg from '../assets/chouquette/confitures.jpg';
 import epicerie1Img from '../assets/chouquette/epicerie-1.jpg';
@@ -34,7 +35,7 @@ interface ProjectCardGridProps {
  * - `videos` : à la place de l'image, des vidéos enchaînées l'une après l'autre (voir ThumbVideos).
  * Les mouvements sont des animations CSS, sans JavaScript : le navigateur les calcule sur la carte graphique.
  */
-type ThumbMotion = { wrap: string; img?: string; origin?: string; slides?: string[]; videos?: { src: string; poster: string }[] };
+type ThumbMotion = { wrap: string; img?: string; origin?: string; slides?: string[]; videos?: { src: string; poster: string; sd?: string }[] };
 
 // Photos de la mosaïque de l'offre Food & Hôtellerie, en commençant par la 2e (le pain).
 // Retirées du carrousel : les pots de confiture et les deux photos d'épicerie (boîtes de conserve).
@@ -48,6 +49,11 @@ const CHOUQUETTE_SLIDES = [...CHOUQUETTE_IMAGES.slice(1), CHOUQUETTE_IMAGES[0]]
 
 const FRAME = 'absolute inset-0 block';
 const MOTIONS: Record<string, ThumbMotion> = {
+  // Spirit of Siam : le montage rendu sous Blender (gros plans matière, dos « 8 Weapons », veste entre les barres de lumière) ; version légère sur téléphone
+  'spirit-of-siam': {
+    wrap: FRAME,
+    videos: [{ src: '/video/siam-ad.mp4', sd: '/video/siam-ad-sd.mp4', poster: '/video/siam-ad-poster.jpg' }],
+  },
   'atelier-berger': { wrap: `${FRAME} thumb-travel` },
   // Carré plus grand que la carte (124 % = couvre rotation + pulsation sans jamais montrer les coins)
   // Le Sept Cinq : rendu 3D net du néon (les anciennes vidéos de visite, filmées au téléphone, étaient floues en carte)
@@ -116,12 +122,13 @@ const ThumbSlideshow: React.FC<{ slides: string[]; className?: string }> = ({ sl
  * Vidéos enchaînées : chacune joue en entier puis laisse place à la suivante, en boucle.
  * Elles ne tournent que si la carte est à l'écran ; image fixe (affiche) si l'utilisateur réduit les animations.
  */
-const ThumbVideos: React.FC<{ videos: { src: string; poster: string }[] }> = ({ videos }) => {
+const ThumbVideos: React.FC<{ videos: { src: string; poster: string; sd?: string }[] }> = ({ videos }) => {
   const ref = useRef<HTMLVideoElement>(null);
   const inView = useInView(ref, { amount: 0.2 });
   const reduced = useReducedMotion();
   const [current, setCurrent] = useState(0);
-  const { src, poster } = videos[current];
+  const { poster } = videos[current];
+  const src = LITE && videos[current].sd ? videos[current].sd : videos[current].src;
 
   useEffect(() => {
     const video = ref.current;
@@ -142,6 +149,7 @@ const ThumbVideos: React.FC<{ videos: { src: string; poster: string }[] }> = ({ 
       muted
       playsInline
       preload="none"
+      loop={videos.length === 1}
       onEnded={() => setCurrent((c) => (c + 1) % videos.length)}
       className="absolute inset-0 h-full w-full object-cover"
     />
