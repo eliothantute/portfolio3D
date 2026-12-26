@@ -57,6 +57,8 @@ type Pose = { position: [number, number, number]; rotationY: number; scale?: num
 export const PHOTO_CAMERA = { pos: [0.238, 0.457, 0.387] as const, target: [0.015, -0.032, -0.207] as const, vfov: 58.8 };
 export const TABLE_POSE = { position: [-0.016, 0, -0.184] as [number, number, number], rotationY: -0.253, depthScale: 0.9 };
 export const WALL_POSE = { position: [0.078, 0.55, -0.55] as [number, number, number], rotationY: -0.253 };
+// souris du bureau sur mobile : posée devant le bol, dans le tout premier plan (on peut la saisir dès l'arrivée)
+export const MOUSE_MOBILE: Pose = { position: [0.108, 0, 0.14], rotationY: 1.5, scale: 1.15 };
 export const PLACEMENT: Record<"bowl" | "bag" | "mouse" | "figurine" | "card" | "flyer", Pose> = {
   bowl: { position: [0.045, 0, 0.05], rotationY: 0.4 }, // centre du bol ≈ (0, 0.07) ; baguettes vers le sac
   bag: { position: [0.257, 0, -0.07], rotationY: 0.075, scale: 1.12 },

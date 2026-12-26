@@ -5,6 +5,7 @@ import { DESK_CLICK, GRAB_CHANGED, deskCursor, notebook, scroll, site } from "@/
 import { useTap } from "@/src/diorama/lib/useTap";
 import { play } from "@/src/diorama/lib/sound";
 import { laptop } from "@/src/diorama/lib/laptop";
+import { LITE } from "@/src/diorama/lib/device";
 
 // Souris du bureau : un clic dessus la « saisit ». Ensuite, quand le vrai curseur survole l'écran du MacBook, la flèche
 // dessinée sur l'écran se place exactement dessous (deskCursor → ScreenUI) et la souris du bureau bouge en miroir sur
@@ -21,7 +22,8 @@ const SCREEN_UP = new THREE.Vector3(0, Math.cos(TILT), Math.sin(TILT));
 const SCREEN_W = 0.286, SCREEN_H = 0.186;
 const screenPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(SCREEN_N, SCREEN_C);
 const hit = new THREE.Vector3();
-const ACTIVE_FROM = 0.25; // saisissable une fois passé derrière l'écran
+// saisissable une fois passé derrière l'écran ; sur mobile, dès l'arrivée (la souris est dans le premier plan)
+const ACTIVE_FROM = LITE ? 0 : 0.25;
 // Tactile (pas de survol) : une fois la souris prise, glisser le doigt sur l'écran du MacBook déplace la flèche (et la
 // souris du bureau en miroir) et allume la ligne visée, sans rien ouvrir ; taper sur la souris du bureau = clic (comme une
 // vraie souris). Le défilement est bloqué tant que le doigt est sur l'écran ; toucher ailleurs relâche la souris.

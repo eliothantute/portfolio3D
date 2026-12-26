@@ -26,7 +26,7 @@ import { TABLE_TAP } from "@/src/diorama/lib/airflow";
 import { useTap } from "@/src/diorama/lib/useTap";
 import { deskCursor, scroll, site } from "@/src/diorama/lib/scroll";
 import Steam from "./Steam";
-import { PLACEMENT, POCARI_TARGET, TABLE_POSE } from "@/src/diorama/lib/cameraKeyframes";
+import { MOUSE_MOBILE, PLACEMENT, POCARI_TARGET, TABLE_POSE } from "@/src/diorama/lib/cameraKeyframes";
 import { normalizer } from "@/src/diorama/lib/tuneModel";
 import { STAND } from "@/src/diorama/lib/stand";
 import { LaptopStand } from "./LaptopStand";
@@ -94,7 +94,7 @@ function Ready() {
 // Rendu « studio » clair (jour). Toutes les valeurs d'ambiance sont ici pour pouvoir basculer vers un futur mode « Nuit Chiang Mai ».
 // La scène est en mètres réels (table 1,24 m) : les distances (fog, lumière, ombres) sont à l'échelle de la scène.
 export const SCENE_CONFIG = {
-  background: "#e4e0d8",
+  background: "#eae6df",
   fogNear: 3, // ≈ 10/24 d'une scène 3,4× plus grande, ramené à l'échelle réelle
   fogFar: 7,
   fov: 34,
@@ -104,7 +104,7 @@ export const SCENE_CONFIG = {
   dirLightIntensity: 1.8,
   envIntensity: 0.55,
   contactShadowOpacity: 0.55,
-  tableColor: "#e4e0d8",
+  tableColor: "#e6dfd5",
   screenGlow: 0.9, // halo de l'écran du MacBook sur la table
 } as const;
 
@@ -271,7 +271,7 @@ function Scene({ quality, mobile }: { quality: 0 | 1 | 2; mobile: boolean }) {
       {/* lampe de bureau articulée : éclaire la scène la nuit, clic = allumer / éteindre */}
       <DeskLamp shadows={!mobile} />
       <MiniFan />
-      <Mouse position={PLACEMENT.mouse.position} rotation={[0, PLACEMENT.mouse.rotationY - Math.PI / 2, 0]} />
+      <Mouse position={(mobile ? MOUSE_MOBILE : PLACEMENT.mouse).position} rotation={[0, (mobile ? MOUSE_MOBILE : PLACEMENT.mouse).rotationY - Math.PI / 2, 0]} />
       {/* figurine : vacille quand on tapote la table */}
       <Wobble position={PLACEMENT.figurine.position} gain={1.3}>
         <OptionalModel name="mini_figurine" rotationY={PLACEMENT.figurine.rotationY} onLoad={normalizer("figurine")} placeholder={{ size: [0.035, 0.045, 0.035], color: "#c9a27a" }} />
