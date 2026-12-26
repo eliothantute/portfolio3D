@@ -92,7 +92,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
       )}
 
       {/* mobile : l'arbre remonte un peu, pour que son socle ne passe pas sous le texte du bas */}
-      <div className="absolute inset-0 max-sm:-translate-y-[9svh]">
+      <div className="absolute inset-0 max-sm:-translate-y-[11.5svh]">
         {/* Poster : rendu statique de l'arbre, au même cadrage que la caméra 3D (carré centré, hauteur du hero).
             Présent dans le HTML pré-rendu, il s'affiche tout de suite puis s'efface quand la 3D est prête. */}
         <img
@@ -158,7 +158,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
       >
         <div>
           {/* Au-dessus du grand titre : sa zone de survol déborde vers le haut et capterait le clic du bouton */}
-          <div className="relative z-10 flex items-end justify-between gap-4 px-1">
+          <div className="relative z-10 flex flex-col gap-5 px-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
             <div className="flex min-w-0 flex-col gap-2 sm:gap-3">
             <h1
               style={{ animationDelay: '0.2s' }}
@@ -177,7 +177,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
             </h1>
             <p
               style={{ animationDelay: '0.3s' }}
-              className={`${heroIn}max-w-[20ch] font-accent text-2xl font-light italic leading-[1.12] text-ink sm:text-subtitle lg:text-[40px]`}
+              className={`${heroIn}max-w-[20ch] font-accent text-[28px] font-light italic leading-[1.1] text-ink sm:text-subtitle lg:text-[40px]`}
             >
               {pitch}
             </p>
@@ -186,7 +186,8 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
             <nav
               aria-label={lang === 'fr' ? 'Actions principales' : 'Main actions'}
               style={{ animationDelay: '0.5s' }}
-              className={`${heroIn}pointer-events-auto flex shrink-0 flex-col items-end gap-3 font-ui text-label uppercase tracking-label text-ink sm:flex-row sm:items-center sm:gap-5 sm:text-xs`}
+              // mobile : deux boutons de même largeur côte à côte, sous la phrase (au lieu de se serrer à sa droite) ; dès la tablette : lien + bouton à droite
+              className={`${heroIn}pointer-events-auto flex shrink-0 items-stretch gap-2.5 font-ui text-label uppercase tracking-label text-ink sm:items-center sm:gap-5 sm:text-xs`}
             >
               <a
                 href="#projets"
@@ -197,7 +198,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
                 }}
                 onMouseEnter={() => onHoverItem?.(lang === 'fr' ? 'PROJETS' : 'WORK')}
                 onMouseLeave={onLeaveItem}
-                className="underline-offset-[6px] transition-opacity hover:underline hover:decoration-1"
+                className="flex min-h-12 flex-1 items-center justify-center whitespace-nowrap rounded-full border border-ink/40 px-3 text-center max-sm:tracking-[0.07em] transition-opacity active:opacity-70 sm:min-h-0 sm:flex-none sm:justify-start sm:rounded-none sm:border-0 sm:px-0 sm:underline-offset-[6px] sm:hover:underline sm:hover:decoration-1"
               >
                 {lang === 'fr' ? 'Voir les projets ↓' : 'See the work ↓'}
               </a>
@@ -205,7 +206,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
                 href={`mailto:${EMAIL}`}
                 onMouseEnter={() => onHoverItem?.(lang === 'fr' ? 'M’ÉCRIRE' : 'EMAIL ME')}
                 onMouseLeave={onLeaveItem}
-                className="rounded-full bg-ink px-5 py-3 text-paper transition-opacity hover:opacity-80 sm:px-6"
+                className="flex min-h-12 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-ink px-3 text-center max-sm:tracking-[0.07em] text-paper transition-opacity hover:opacity-80 active:opacity-70 sm:min-h-0 sm:flex-none sm:px-6 sm:py-3"
               >
                 {lang === 'fr' ? 'M’écrire' : 'Email me'}
               </a>
