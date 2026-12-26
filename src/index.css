@@ -55,6 +55,10 @@ html.diorama-intro #root {
   --paper-hi: #03040a;
   --surface: #0d0f18;
 }
+@keyframes cursor-blink {
+  0%, 55% { opacity: 1; }
+  56%, 100% { opacity: 0; }
+}
 @theme inline {
   --animate-marquee: marquee 32s linear infinite;
   --color-paper: var(--paper);

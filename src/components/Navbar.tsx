@@ -1,3 +1,4 @@
+import { LogoMark } from './LogoMark';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useLocation } from 'react-router';
@@ -105,10 +106,9 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
               prefetchPath('/');
             }}
             onMouseLeave={onLeaveItem}
-            className="flex shrink-0 items-center gap-2 font-title text-sm font-bold uppercase tracking-title transition-opacity hover:opacity-70 sm:text-base"
+            className="flex shrink-0 items-center font-title text-sm font-bold uppercase tracking-title transition-opacity hover:opacity-70 sm:text-base"
           >
-            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" aria-hidden="true" />
-            Eliot Lab
+            <LogoMark />
           </Link>
 
           <div className="flex items-center gap-4 sm:gap-7">
