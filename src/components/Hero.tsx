@@ -164,7 +164,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
             <div className="flex min-w-0 flex-col gap-2 sm:gap-3">
             <h1
               style={{ animationDelay: '0.2s' }}
-              className={`${heroIn}flex items-center gap-2 whitespace-nowrap font-ui text-[10px] font-normal uppercase tracking-[0.12em] text-ink/80 sm:text-label sm:tracking-label`}
+              className={`${heroIn}flex flex-wrap items-center gap-x-2 gap-y-1 max-sm:whitespace-nowrap font-ui text-[10px] font-normal uppercase tracking-[0.12em] text-ink/80 sm:text-label sm:tracking-label`}
             >
               {/* le point pulse sur ordinateur et tablette, où le statut freelance est affiché à côté du titre */}
               <span aria-hidden="true" className="relative flex h-1.5 w-1.5 shrink-0">
@@ -175,7 +175,8 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
               <span aria-hidden="true">
                 <ScrambleText text={roleLabel} />
               </span>
-              <span className="text-ink/55 max-sm:hidden">· {lang === 'fr' ? 'Disponible : freelance, sous-traitance' : 'Available: freelance, subcontracting'}</span>
+              {/* sur sa propre ligne : plus longue, elle passerait sous l'arbre */}
+              <span className="basis-full pl-[0.875rem] text-ink/55 max-sm:hidden">{lang === 'fr' ? 'Disponible : freelance, sous-traitance' : 'Available: freelance, subcontracting'}</span>
             </h1>
             <p
               style={{ animationDelay: '0.3s' }}
