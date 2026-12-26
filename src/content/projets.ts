@@ -158,13 +158,19 @@ export const PROJETS: Record<string, ProjectContent> = {
       contexte:
         'Le designer UI Dylan Rambinaising avait conçu une maquette Figma détaillée pour le site Elora et cherchait un développeur pour la mettre en ligne.',
       besoin: 'Traduire fidèlement la maquette en un site réactif et performant, sans perdre les détails du design.',
-      role: 'Développement front-end et intégration de la maquette Figma, en collaboration étroite avec le designer.',
+      role: 'Développement front-end et intégration de la maquette Figma, en lien avec le designer (sans passer par le client final).',
       choixTechniques: [
         'React et TypeScript pour des composants fiables et réutilisables.',
         'Tailwind CSS pour reproduire au pixel près les espacements et la typographie de la maquette.',
         'Responsive pensé dès le départ pour le mobile.',
+        'Intégration menée avec le MCP Figma, directement à partir de la maquette.',
       ],
-      resultat: 'Site en ligne, fidèle à la maquette. [À COMPLÉTER : retour du designer]',
+      processus: [
+        'Le designer et responsable du branding m’a remis la maquette Figma, ainsi que les assets et les effets.',
+        'Je n’étais pas en contact avec le client final : tout est passé par le designer.',
+        'Intégration complète du site en 3 jours, avec le MCP Figma.',
+      ],
+      resultat: 'Site intégré en 3 jours à partir de la maquette et des assets fournis. Le designer était content du résultat.',
       // Deux portraits verticaux : côte à côte, cadrés sur les visages pour voir toute la tête
       mosaique: { colonnes: true, cadrages: ['72% 50%', '100% 50%'] },
     },
