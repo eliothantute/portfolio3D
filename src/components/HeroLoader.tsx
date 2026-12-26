@@ -1,21 +1,16 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Language } from '../types';
-import { ClientOnly } from './ClientOnly';
-import { ErrorBoundary } from './ErrorBoundary';
-
-// Sablier 3D (Three.js) : chargé à part, pour que l'écran de chargement s'affiche tout de suite.
-// En attendant (ou sans WebGL), le cercle de progression reste affiché.
-const LoaderHourglass3D = lazy(() => import('./LoaderHourglass3D'));
+import FanMark from '../diorama/components/FanMark';
 
 /**
- * Écran de chargement de l'accueil, avant le hero : fond blanc, sablier 3D dans le style de l'arbre
- * (ses bulles s'écoulent au rythme du chargement) ; le cercle minimal le remplace tant que la 3D n'est pas prête.
+ * Écran de chargement de l'accueil, avant le hero : le même petit ventilateur que dans l'intro « bureau 3D » (FanMark),
+ * dont le régime monte au rythme du chargement (OFF → LENT → TURBO). Tout en SVG : il s'affiche tout de suite, sans WebGL.
  *
  * Déroulé :
- * 1. le cercle se remplit progressivement jusqu'à ce que la page soit chargée (au moins MIN_DURATION) ;
+ * 1. le ventilateur monte en régime jusqu'à ce que la page soit chargée (au moins MIN_DURATION) ;
  * 2. le site s'ouvre seul (pas de bouton) : la musique démarre au premier clic, toucher ou touche,
  *    n'importe où sur la page (les navigateurs interdisent le son sans geste ; AudioPlayer l'écoute) ;
- * 3. le cercle s'efface tandis qu'une ligne d'horizon s'étire sur toute la largeur ;
+ * 3. le ventilateur s'efface tandis qu'une ligne d'horizon s'étire sur toute la largeur ;
  * 4. l'écran blanc s'ouvre en deux à partir de cette ligne et révèle le hero.
  *
  * Il ne s'affiche qu'une fois par visite : en revenant à l'accueil depuis une autre page, le hero apparaît directement.
@@ -35,17 +30,12 @@ const MAX_WAIT = 6000; // ms : on n'attend jamais plus longtemps la fin du charg
 const STRETCH = 650; // ms : ouverture de la ligne d'horizon avant la séparation
 const OPEN = 1100; // ms : ouverture de l'écran
 
-const STATES = {
-  fr: ['calibrage', 'initialisation', 'respiration', 'mise au point'],
-  en: ['calibrating', 'initializing', 'breathing', 'focusing'],
-} as const;
-
 // Avance « organique » : rapide au début, puis de plus en plus lente (ne dépasse jamais 0,92 tant qu'on attend)
 const easeWait = (t: number) => 0.92 * (1 - Math.pow(1 - Math.min(1, t), 2.4));
 
 type Phase = 'loading' | 'stretch' | 'open';
 
-const fadeCircle = (phase: Phase): React.CSSProperties => ({
+const fadeMark = (phase: Phase): React.CSSProperties => ({
   opacity: phase === 'loading' ? 1 : 0,
   transform: phase === 'loading' ? 'scale(1)' : 'scale(1.06)',
   filter: phase === 'loading' ? 'none' : 'blur(6px)',
@@ -58,28 +48,15 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
   onDone,
 }) => {
   const [progress, setProgress] = useState(0);
-  // La progression est aussi lue par le sablier 3D à chaque image (ref : pas de rendu React supplémentaire)
-  const progressRef = useRef(0);
-  progressRef.current = progress;
-  const [hourglassReady, setHourglassReady] = useState(false);
   const [phase, setPhase] = useState<Phase>('loading');
-  const [stateIndex, setStateIndex] = useState(0);
   const callbacks = useRef({ onReveal, onDone });
   callbacks.current = { onReveal, onDone };
-  const states = STATES[lang === 'fr' ? 'fr' : 'en'];
   // Une fois le JavaScript actif, on coupe la sécurité CSS qui masque l'écran au bout de 7 s
   // (elle ne sert que sans JavaScript) : l'ouverture est alors pilotée par le code ci-dessous
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
-
-  // Ligne d'état : un mot toutes les 0,9 s
-  useEffect(() => {
-    if (phase !== 'loading') return;
-    const id = window.setInterval(() => setStateIndex((i) => (i + 1) % states.length), 900);
-    return () => window.clearInterval(id);
-  }, [phase, states.length]);
 
   /** Fin du chargement : la ligne d'horizon s'étire, puis l'écran s'ouvre sur le hero. */
   const open = (reduced: boolean) => {
@@ -150,8 +127,8 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
       aria-valuemax={100}
       aria-valuenow={pct}
     >
-      <div className="absolute inset-x-0 top-0 h-1/2 bg-white" style={half(-1)} />
-      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-white" style={half(1)} />
+      <div className="absolute inset-x-0 top-0 h-1/2 bg-[#eae6df]" style={half(-1)} />
+      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[#eae6df]" style={half(1)} />
 
       {/* Ligne d'horizon lors de la transition finale avant la séparation de l'écran */}
       <div className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center">
@@ -165,109 +142,14 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
         />
       </div>
 
-      {/* Cercle minimal futuriste qui se remplit au centre de l'écran */}
+      {/* Le ventilateur de l'intro, au centre : son régime suit le chargement (le logo est déjà dans la barre du haut) */}
       <div
-        className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-zinc-950"
-        style={fadeCircle(phase)}
+        className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center font-mono text-zinc-900"
+        style={fadeMark(phase)}
       >
-        <div className="relative flex h-56 w-48 items-center justify-center sm:h-64 sm:w-56">
-          {/* Cercle : affiché pendant que le sablier 3D se charge, puis fondu enchaîné */}
-          <div className="absolute inset-0 flex items-center justify-center transition-opacity duration-700" style={{ opacity: hourglassReady ? 0 : 1 }}>
-            <FuturisticCircle progress={progress} pct={pct} />
-          </div>
-          <ClientOnly>
-            <ErrorBoundary fallback={null}>
-              <Suspense fallback={null}>
-                <div className="absolute inset-0 transition-opacity duration-700" style={{ opacity: hourglassReady ? 1 : 0 }}>
-                  <LoaderHourglass3D progressRef={progressRef} onReady={() => setHourglassReady(true)} />
-                </div>
-              </Suspense>
-            </ErrorBoundary>
-          </ClientOnly>
-        </div>
-        {/* Pourcentage sous le sablier (le cercle a le sien au centre) */}
-        <span
-          className="mt-1 h-4 pl-[0.25em] font-title text-xs font-bold tabular-nums tracking-label text-zinc-950 transition-opacity duration-700 sm:text-sm"
-          style={{ opacity: hourglassReady ? 1 : 0 }}
-        >
-          {String(pct).padStart(3, '0')}
-        </span>
-        <p className="mt-5 h-4 pl-[0.3em] font-ui text-label lowercase tracking-label text-zinc-400 sm:text-label">
-          {phase === 'loading' && (
-            <span key={stateIndex} className="hero-loader-word inline-block">
-              {states[stateIndex]}
-            </span>
-          )}
-        </p>
+        <FanMark shown={progress} ready={phase !== 'loading'} />
       </div>
 
-    </div>
-  );
-};
-
-const RING_RADIUS = 44;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-
-/** Cercle minimal futuriste : anneau orbital gradué, remplissage radial subtil et arc de progression précis. */
-const FuturisticCircle: React.FC<{ progress: number; pct: number }> = ({ progress, pct }) => {
-  const clamped = Math.max(0, Math.min(1, progress));
-  const dashOffset = RING_CIRCUMFERENCE * (1 - clamped);
-  const tipAngle = -Math.PI / 2 + clamped * Math.PI * 2;
-  const tipX = 60 + RING_RADIUS * Math.cos(tipAngle);
-  const tipY = 60 + RING_RADIUS * Math.sin(tipAngle);
-
-  return (
-    <div className="relative flex h-36 w-36 items-center justify-center sm:h-40 sm:w-40">
-      <svg viewBox="0 0 120 120" fill="none" className="h-full w-full" aria-hidden="true">
-        {/* Anneau orbital extérieur pointillé en rotation lente */}
-        <circle
-          cx="60"
-          cy="60"
-          r="54"
-          stroke="rgba(9,9,11,0.16)"
-          strokeWidth="0.75"
-          strokeDasharray="1.5 5.5"
-          className="hero-loader-orbit"
-          style={{ transformOrigin: '60px 60px' }}
-        />
-
-        {/* Repères cardinaux fins */}
-        <line x1="60" y1="2" x2="60" y2="7" stroke="rgba(9,9,11,0.35)" strokeWidth="0.9" />
-        <line x1="60" y1="113" x2="60" y2="118" stroke="rgba(9,9,11,0.35)" strokeWidth="0.9" />
-        <line x1="2" y1="60" x2="7" y2="60" stroke="rgba(9,9,11,0.35)" strokeWidth="0.9" />
-        <line x1="113" y1="60" x2="118" y2="60" stroke="rgba(9,9,11,0.35)" strokeWidth="0.9" />
-
-        {/* Piste du cercle principal */}
-        <circle cx="60" cy="60" r={RING_RADIUS} stroke="rgba(9,9,11,0.10)" strokeWidth="1.25" />
-
-        {/* Remplissage intérieur progressif depuis le centre */}
-        <circle cx="60" cy="60" r={RING_RADIUS * clamped} fill="rgba(9,9,11,0.045)" />
-
-        {/* Arc de progression noir qui se remplit dans le sens horaire */}
-        <circle
-          cx="60"
-          cy="60"
-          r={RING_RADIUS}
-          stroke="#09090b"
-          strokeWidth="1.5"
-          strokeDasharray={RING_CIRCUMFERENCE}
-          strokeDashoffset={dashOffset}
-          transform="rotate(-90 60 60)"
-        />
-
-        {/* Point lumineux noir à l'extrémité de l'arc */}
-        <circle cx={tipX} cy={tipY} r="2" fill="#09090b" />
-      </svg>
-
-      {/* Pourcentage et libellé centrés à l'intérieur du cercle */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="pl-[0.25em] font-title text-xs font-bold tabular-nums tracking-label text-zinc-950 sm:text-sm">
-          {String(pct).padStart(3, '0')}
-        </span>
-        <span className="mt-1 pl-[0.35em] font-ui text-label uppercase tracking-label text-zinc-950/45">
-          Loading
-        </span>
-      </div>
     </div>
   );
 };

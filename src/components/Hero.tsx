@@ -177,7 +177,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
             </h1>
             <p
               style={{ animationDelay: '0.3s' }}
-              className={`${heroIn}max-w-[30ch] font-ui text-[17px] leading-[1.45] text-ink/85 sm:text-xl lg:text-2xl`}
+              className={`${heroIn}max-w-[28ch] font-title text-[17px] leading-[1.35] tracking-[-0.02em] text-ink sm:text-xl lg:text-2xl`}
             >
               {pitch}
             </p>

@@ -201,7 +201,7 @@ const Scene: React.FC<{
               write
               progress={progress}
               range={[at(k, PITCH_IN[0]), at(k, PITCH_IN[1])]}
-              className="font-ui max-w-3xl text-lg leading-[1.45] text-white sm:text-xl lg:text-2xl"
+              className="font-title max-w-3xl text-lg leading-[1.4] tracking-[-0.03em] text-white sm:text-xl lg:text-2xl"
             />
           </Link>
         </motion.div>
