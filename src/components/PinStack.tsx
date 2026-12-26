@@ -37,9 +37,9 @@ const PinCard: React.FC<{
     };
   }, [cardRef]);
 
-  // voile sombre : 0 tant que la carte suivante est sous l'écran, 0,15 quand elle atteint le haut (plus fort, le beige virait au gris)
+  // voile sombre : 0 tant que la carte suivante est sous l'écran, 0,05 quand elle atteint le haut (le noir grisait le beige : on laisse surtout l’ombre portée parler)
   const { scrollYProgress } = useScroll({ target: nextRef, offset: ['start end', 'start start'] });
-  const dim = useTransform(scrollYProgress, [0, 1], [0, 0.15]);
+  const dim = useTransform(scrollYProgress, [0, 1], [0, 0.05]);
 
   return (
     <div ref={cardRef} style={{ position: 'sticky', top, zIndex: 10 + index }} className={def.className}>

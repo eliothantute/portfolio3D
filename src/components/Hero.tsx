@@ -85,7 +85,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
     <section
       ref={heroRef}
       id="top"
-      className="relative h-[100vh] w-full touch-pan-y overflow-hidden bg-[linear-gradient(to_bottom,var(--paper-hi),var(--paper)_85%)] text-ink transition-colors duration-500 supports-[height:100svh]:h-[100svh]"
+      className="relative h-[100vh] w-full touch-pan-y overflow-hidden bg-[linear-gradient(to_bottom,var(--paper-hi),var(--paper)_55%)] text-ink transition-colors duration-500 supports-[height:100svh]:h-[100svh]"
       onMouseEnter={() => onHoverItem?.('ELIOT LAB // 3D')}
       onMouseLeave={onLeaveItem}
     >
