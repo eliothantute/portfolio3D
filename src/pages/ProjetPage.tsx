@@ -1,12 +1,13 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { KIND_LABELS, TAG_LABELS, contentFor } from '../content/projets';
+import { KIND_LABELS, contentFor } from '../content/projets';
 import { projectsData } from '../data/projects';
 import { BackLink, DA_CONTAINER, DA_DISPLAY, DA_LABEL, daReveal } from '../components/da';
 import { NextLink } from '../components/NextLink';
 import { CaseMosaic, MOSAIC_MAX, tilesFor } from '../components/CaseMosaic';
 import { HIDDEN_FROM_SELECTION } from '../content/siteMenu';
-import { Pill, PillCards, PillList } from '../components/Pills';
+import { PillList } from '../components/Pills';
+import { ColorPill } from '../components/ColorRow';
 
 /** Projets de la sélection, dans l'ordre du menu : sert au lien « Projet suivant ». */
 const SELECTION = projectsData.fr.filter((p) => contentFor(p.id) && !HIDDEN_FROM_SELECTION.includes(p.id));
@@ -25,7 +26,7 @@ const Block: React.FC<{ id: string; title: string; children: React.ReactNode }> 
 );
 
 /**
- * Étude de cas en « double page de magazine » : sur grand écran, tout tient dans un seul écran.
+ * Étude de cas en trois colonnes : sur grand écran, les images restent à l'écran pendant qu'on lit les textes de chaque côté.
  * - à gauche : titre, sous-titre, contexte et besoin, lien vers le site ;
  * - au centre : mosaïque d'images (ou une seule image / vidéo centrée) ;
  * - à droite : rôle, choix techniques, résultat et outils.
@@ -54,17 +55,16 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
   return (
     <main className="min-h-screen bg-paper pb-16 pt-24 text-ink sm:pt-28">
       <article className={DA_CONTAINER}>
-        <div className="grid grid-cols-1 gap-x-8 gap-y-10 lg:h-[calc(100svh-8.5rem)] lg:min-h-[560px] lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:gap-y-0 xl:gap-x-10">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-10 lg:grid-cols-12 lg:items-start lg:gap-y-0 xl:gap-x-10">
           {/* Colonne gauche : l'ouverture de l'article */}
-          <header className="flex min-h-0 flex-col lg:col-span-3 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
+          <header className="flex flex-col lg:col-span-3">
             <BackLink to="/projets">Tous les projets</BackLink>
-            <div className="mt-6 flex flex-wrap gap-2">
-              <Pill tone="solid">{KIND_LABELS[content.kind]}</Pill>
-              <Pill tone="outline">{project.year}</Pill>
-            </div>
+            <p className={`mt-6 text-ink-muted ${DA_LABEL} !text-label sm:!text-label`}>
+              {[KIND_LABELS[content.kind], project.year].join(' · ')}
+            </p>
             <motion.h1
               {...daReveal()}
-              className={`mt-3 break-words text-ink ${DA_DISPLAY} text-[11vw] sm:text-[7vw] lg:text-[clamp(1.9rem,2.7vw,3.1rem)]`}
+              className={`mt-4 break-words text-ink ${DA_DISPLAY} text-[11vw] sm:text-[7vw] lg:text-[clamp(1.9rem,2.7vw,3.1rem)]`}
             >
               {project.title}
             </motion.h1>
@@ -75,23 +75,14 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
               {project.subtitle}
             </motion.p>
             {link && (
-              <motion.a
-                {...daReveal(0.12)}
-                href={link}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-ink px-6 py-3 font-ui text-label uppercase tracking-label text-paper transition-opacity hover:opacity-80 sm:text-xs"
-              >
-                Voir le site <span aria-hidden="true">↗</span>
-              </motion.a>
-            )}
-            {content.tags.length > 0 && (
-              <div className="mt-5">
-                <PillList items={content.tags.map((t) => TAG_LABELS[t])} tone="soft" label="Domaines" />
-              </div>
+              <motion.div {...daReveal(0.12)} className="mt-6">
+                <ColorPill href={link} className="inline-flex w-fit items-center gap-2 rounded-full px-6 py-3 font-ui text-label uppercase tracking-label sm:text-xs">
+                  Voir le site <span aria-hidden="true">↗</span>
+                </ColorPill>
+              </motion.div>
             )}
 
-            <div className="mt-6 sm:columns-2 sm:gap-8 lg:columns-1">
+            <div className="mt-6 sm:columns-2 sm:gap-8 lg:[columns:auto]">
               {texts.contexte && (
                 <Block id="contexte" title="Contexte">
                   <p>{texts.contexte}</p>
@@ -107,7 +98,7 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
           </header>
 
           {/* Centre : les images */}
-          <motion.div {...daReveal(0.05)} className="min-h-0 lg:col-span-6">
+          <motion.div {...daReveal(0.05)} className="lg:sticky lg:top-24 lg:col-span-6 lg:h-[calc(100svh-8rem)] lg:min-h-[480px]">
             <CaseMosaic
               project={project}
               tiles={tiles}
@@ -117,25 +108,32 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
           </motion.div>
 
           {/* Colonne droite : le détail du travail */}
-          <aside className="min-h-0 sm:columns-2 sm:gap-8 lg:col-span-3 lg:columns-1 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
+          <aside className="sm:columns-2 sm:gap-8 lg:col-span-3 lg:[columns:auto]">
             {(project.role.length > 0 || texts.role) && (
               <Block id="role" title="Mon rôle">
                 {project.role.length > 0 && <PillList items={project.role} tone="outline" label="Rôles" />}
-                {texts.role && <p className={project.role.length > 0 ? 'mt-3 text-ink/70' : ''}>{texts.role}</p>}
+                {texts.role && <p className={project.role.length > 0 ? 'mt-3' : ''}>{texts.role}</p>}
               </Block>
             )}
             {texts.choix.length > 0 && (
             <Block id="tech" title="Choix techniques">
-              <PillCards items={texts.choix} label="Choix techniques" />
+              <ul className="flex flex-col gap-2.5">
+                {texts.choix.map((t) => (
+                  <li key={t} className="flex gap-2.5">
+                    <span aria-hidden="true" className="select-none text-ink-muted">—</span>
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
             </Block>
             )}
             {texts.resultat && (
               <Block id="resultat" title="Résultat">
-                <p className="font-accent text-[19px] font-light italic leading-[1.3] text-ink">{texts.resultat}</p>
+                <p>{texts.resultat}</p>
               </Block>
             )}
             <Block id="outils" title="Outils">
-              <PillList items={project.stack} tone="solid" label="Outils" />
+              <PillList items={project.stack} tone="outline" label="Outils" />
             </Block>
           </aside>
         </div>
