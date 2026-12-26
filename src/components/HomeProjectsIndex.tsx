@@ -6,7 +6,6 @@ import { ArrowUpRight } from 'lucide-react';
 import { Language, Project } from '../types';
 import { DA_CONTAINER, DA_EASE } from './da';
 import { ProjectMedia } from './ProjectCardGrid';
-import ProjectArtwork from './ProjectArtwork';
 import { useHoverColor } from './ColorRow';
 import { BandItem, BandList, BandSub, BandTitle, useBandSurface } from './Bands';
 import { SELECTED } from '../content/siteMenu';
@@ -88,7 +87,8 @@ const Row: React.FC<{
           <BandTitle text={project.title} className="max-sm:text-[26px]! max-sm:leading-[1.05]!" />
         </span>
         <span aria-hidden="true" className="relative block h-[72px] w-[72px] shrink-0 overflow-hidden rounded-card bg-line sm:hidden">
-          <ProjectArtwork project={project} mode="card" className="h-full w-full object-cover" />
+          {/* même média animé que la carte de la page Projets (vidéo, diaporama ou mouvement lent) ; il ne tourne que s'il est à l'écran */}
+          <ProjectMedia project={project} index={index} />
         </span>
       </Link>
     </BandItem>
