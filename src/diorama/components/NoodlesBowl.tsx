@@ -131,7 +131,9 @@ vec2 bdrops(vec2 p, float dens){
 `;
 
 function brothMaterial() {
-  const m = new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.2, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.3 });
+  // Spécularité réduite : à plat sous les lumières directes de la scène (très puissantes), le reflet blanc d'un vernis plein
+  // noyait la crème orange et le bouillon sortait rose pâle (surtout sur mobile). L'huile garde son éclat par sa rugosité très basse.
+  const m = new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.2, metalness: 0, specularIntensity: 0.3, clearcoat: 0.25, clearcoatRoughness: 0.12, envMapIntensity: 0.4 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, brothUniforms);
     sh.vertexShader = sh.vertexShader
