@@ -11,12 +11,12 @@ import { useHoverTextColor } from './ColorRow';
 import { sfx } from './sfx';
 import { LITE } from '../diorama/lib/device';
 import { CHOUQUETTE_IMAGES } from '../content/chouquetteImages';
-import confituresImg from '../assets/chouquette/confitures.jpg';
-import epicerie1Img from '../assets/chouquette/epicerie-1.jpg';
-import epicerie2Img from '../assets/chouquette/epicerie-2.jpg';
-import disfocusLive1 from '../assets/images/disfocus/disfocus-live-1.jpg';
-import disfocusLive2 from '../assets/images/disfocus/disfocus-live-2.jpg';
-import disfocusMockup from '../assets/images/disfocus/disfocus-mockup.jpg';
+import confituresImg from '../assets/chouquette/confitures.webp';
+import epicerie1Img from '../assets/chouquette/epicerie-1.webp';
+import epicerie2Img from '../assets/chouquette/epicerie-2.webp';
+import disfocusLive1 from '../assets/images/disfocus/disfocus-live-1.webp';
+import disfocusLive2 from '../assets/images/disfocus/disfocus-live-2.webp';
+import disfocusMockup from '../assets/images/disfocus/disfocus-mockup.webp';
 
 interface ProjectCardGridProps {
   projects: Project[];

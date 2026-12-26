@@ -3,12 +3,12 @@ import { motion } from 'framer-motion';
 import { Language } from '../types';
 import { DA_CONTAINER, SectionHead } from './da';
 import { SECTION_NUM } from '../content/siteMenu';
-import photo1 from '../assets/gallery/photo-1.jpg';
-import photo2 from '../assets/gallery/photo-2.jpg';
-import photo3 from '../assets/gallery/photo-3.jpg';
-import photo4 from '../assets/gallery/photo-4.jpg';
-import photo5 from '../assets/gallery/photo-5.jpg';
-import pixelAvatar from '../assets/gallery/pixel-avatar.png';
+import photo1 from '../assets/gallery/photo-1.webp';
+import photo2 from '../assets/gallery/photo-2.webp';
+import photo3 from '../assets/gallery/photo-3.webp';
+import photo4 from '../assets/gallery/photo-4.webp';
+import photo5 from '../assets/gallery/photo-5.webp';
+import pixelAvatar from '../assets/gallery/pixel-avatar.webp';
 
 const photos = [photo1, photo2, photo3, photo4, photo5];
 

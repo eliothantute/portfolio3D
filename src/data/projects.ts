@@ -1,30 +1,30 @@
 import { Project, StackCategory, ProfilePillar } from '../types';
-import pingParisImg from '../assets/images/regenerated_image_1782446553640.jpg';
-import pingParisHoverImg from '../assets/images/ping-paris-hover.jpg';
+import pingParisImg from '../assets/images/regenerated_image_1782446553640.webp';
+import pingParisHoverImg from '../assets/images/ping-paris-hover.webp';
 import atelierBergerImg from '../assets/images/atelierberger-chaumet.jpg'; // mur d'épis d'or (Chaumet Vendôme), photo de la carte interactive
-import atelierBergerHoverImg from '../assets/images/atelierberger-map-card.jpg'; // capture du globe du site (version allégée)
-import eloraImg from '../assets/images/elora-header-crop.jpg'; // sans la bande blanche du bas de l'original
-import eloraHoverImg from '../assets/images/elora-services.jpg'; // photo de la page Services du site Elora
-import mindheartImg from '../assets/images/mindheart-photo.jpg';
-import qwertyImg from '../assets/images/qwerty-card.jpg'; // la photo seule, sans le texte de la capture
-import qwertyHoverImg from '../assets/images/qwerty-project.jpg';
-import nariOsImg from '../assets/images/nari-os-animation.gif';
-import nariOsProjectImg from '../assets/images/nari-os-project.jpg';
-import mindheartProjectImg from '../assets/images/mindheart-project.jpg';
-import aumParisImg from '../assets/images/aum-paris-product.jpg';
-import aumParisHoverImg from '../assets/images/aum-paris-hand.jpg';
-import disfocusImg from '../assets/images/disfocus/disfocus-portrait.jpg'; // portrait recadré en 16/10 (tête entière)
-import disfocusHoverImg from '../assets/images/hover/disfocus-detail.jpg';
-import chouquetteImg from '../assets/chouquette/pains.jpg'; // 2e photo de la mosaïque Food & Hôtellerie
-import chouquetteHoverImg from '../assets/chouquette.jpg';
-import roadmapImg from '../assets/images/roadmap-project.jpg';
-import roadmapHoverImg from '../assets/images/roadmap-hover.jpg';
-import spiritOfSiamImg from '../assets/images/spirit-of-siam/varsity-front.jpg'; // rendu 3D Cycles de la veste varsity, studio noir
-import spiritOfSiamHoverImg from '../assets/images/spirit-of-siam/varsity-back.jpg';
+import atelierBergerHoverImg from '../assets/images/atelierberger-map-card.webp'; // capture du globe du site (version allégée)
+import eloraImg from '../assets/images/elora-header-crop.webp'; // sans la bande blanche du bas de l'original
+import eloraHoverImg from '../assets/images/elora-services.webp'; // photo de la page Services du site Elora
+import mindheartImg from '../assets/images/mindheart-photo.webp';
+import qwertyImg from '../assets/images/qwerty-card.webp'; // la photo seule, sans le texte de la capture
+import qwertyHoverImg from '../assets/images/qwerty-project.webp';
+import nariOsImg from '../assets/images/nari-os-animation.webp';
+import nariOsProjectImg from '../assets/images/nari-os-project.webp';
+import mindheartProjectImg from '../assets/images/mindheart-project.webp';
+import aumParisImg from '../assets/images/aum-paris-product.webp';
+import aumParisHoverImg from '../assets/images/aum-paris-hand.webp';
+import disfocusImg from '../assets/images/disfocus/disfocus-portrait.webp'; // portrait recadré en 16/10 (tête entière)
+import disfocusHoverImg from '../assets/images/hover/disfocus-detail.webp';
+import chouquetteImg from '../assets/chouquette/pains.webp'; // 2e photo de la mosaïque Food & Hôtellerie
+import chouquetteHoverImg from '../assets/chouquette.webp';
+import roadmapImg from '../assets/images/roadmap-project.webp';
+import roadmapHoverImg from '../assets/images/roadmap-hover.webp';
+import spiritOfSiamImg from '../assets/images/spirit-of-siam/varsity-front.webp'; // rendu 3D Cycles de la veste varsity, studio noir
+import spiritOfSiamHoverImg from '../assets/images/spirit-of-siam/varsity-back.webp';
 const motionStudyHoverImg = 'https://img.youtube.com/vi/p_tCq55WbfA/hqdefault.jpg';
 // Rendus 3D nets (1024 px) : le néon « 7·5 » en image principale (il se lit tout de suite), la pierre et le verre au survol
-const septCinqImg = '/leseptcinq/images/hero_75_neon.jpg';
-const septCinqHoverImg = '/leseptcinq/images/hero_75_pierre_verre.jpg';
+const septCinqImg = '/leseptcinq/images/hero_75_neon.webp';
+const septCinqHoverImg = '/leseptcinq/images/hero_75_pierre_verre.webp';
 
 export const projectsData: Record<'fr' | 'en', Project[]> = {
   fr: [

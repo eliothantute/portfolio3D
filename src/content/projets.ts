@@ -3,9 +3,9 @@
 // Règle : jamais de client, de chiffre ou de témoignage inventé. Si une info manque, laissez [À COMPLÉTER].
 
 import { CHOUQUETTE_IMAGES, type FoodImage } from './chouquetteImages';
-import disfocusLive1 from '../assets/images/disfocus/disfocus-live-1.jpg';
-import disfocusLive2 from '../assets/images/disfocus/disfocus-live-2.jpg';
-import disfocusMockup from '../assets/images/disfocus/disfocus-mockup.jpg';
+import disfocusLive1 from '../assets/images/disfocus/disfocus-live-1.webp';
+import disfocusLive2 from '../assets/images/disfocus/disfocus-live-2.webp';
+import disfocusMockup from '../assets/images/disfocus/disfocus-mockup.webp';
 
 export type ProjectTag = 'startup' | 'food' | 'marque-blanche' | 'experimentation-3d' | 'e-commerce';
 
