@@ -57,8 +57,8 @@ export const HomeAbout: React.FC<{ lang: Language; projects: Project[] }> = ({ l
   return (
     <section aria-labelledby="home-about-title" className="relative z-10 bg-paper pb-section pt-section text-ink">
       <div className={DA_CONTAINER}>
-        {/* titre de la section : masqué à l'écran, conservé pour les lecteurs d'écran */}
-        <h2 id="home-about-title" className="sr-only">
+        <h2 id="home-about-title" className="mb-8 flex items-center gap-2.5 font-ui text-label font-normal uppercase tracking-label text-ink/80">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />
           {fr ? 'En bref' : 'In short'}
         </h2>
         <StackMarquee label={STACK.join(', ')} />
