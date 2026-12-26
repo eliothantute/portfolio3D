@@ -66,7 +66,7 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({ cursorText = '', isH
     >
       {/* une seule teinte (l'encre du site) cernée d'un liseré de la couleur du fond : lisible partout, sans jamais se
           mélanger aux couleurs des survols (boutons, cartes) */}
-      <svg viewBox="-60 -60 120 120" className="absolute left-0 top-0 h-[20px] w-[20px] -translate-x-1/2 -translate-y-1/2">
+      <svg viewBox="-60 -60 120 120" className="absolute left-0 top-0 h-[24px] w-[24px] -translate-x-1/2 -translate-y-1/2">
         <g ref={bladesRef} fill="none" strokeLinejoin="round">
           {[0, 72, 144, 216, 288].map((a) => (
             <path key={a} d={BLADE} transform={`rotate(${a})`} stroke="var(--paper)" strokeWidth="12" />
@@ -75,6 +75,9 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({ cursorText = '', isH
             <path key={`i${a}`} d={BLADE} transform={`rotate(${a})`} stroke="var(--ink)" strokeWidth="6" />
           ))}
         </g>
+        {/* grille de protection : c'est elle qui fait lire « ventilateur » plutôt que « fleur » */}
+        <circle r="57" fill="none" stroke="var(--paper)" strokeWidth="11" />
+        <circle r="57" fill="none" stroke="var(--ink)" strokeWidth="4.5" />
         <circle r="10" fill="var(--paper)" />
         <circle r="6" fill="var(--ink)" />
       </svg>
