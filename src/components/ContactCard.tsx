@@ -132,8 +132,8 @@ export const ContactCard: React.FC<{
       </motion.div>
 
       <p className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-ui text-label uppercase tracking-label text-ink/70">
-        <a href={`tel:${PHONE_TEL}`} className="underline-offset-[6px] hover:underline">{PHONE}</a>
-        <Link to="/contact" className="underline-offset-[6px] hover:underline">{fr ? 'Un message détaillé →' : 'A detailed message →'}</Link>
+        <a href={`tel:${PHONE_TEL}`} className="inline-block py-1.5 underline-offset-[6px] hover:underline">{PHONE}</a>
+        <Link to="/contact" className="inline-block py-1.5 underline-offset-[6px] hover:underline">{fr ? 'Un message détaillé →' : 'A detailed message →'}</Link>
       </p>
     </div>
   );

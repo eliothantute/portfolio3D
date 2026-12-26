@@ -92,12 +92,12 @@ export const MenuPanel: React.FC<{
                   <button
                     type="button"
                     onClick={() => setLang(fr ? 'en' : 'fr')}
-                    aria-label={fr ? 'Switch to English' : 'Passer en français'}
+                    aria-label={fr ? 'FR / EN — Switch to English' : 'FR / EN — Passer en français'}
                     className="flex min-h-11 items-center gap-1 rounded-full border border-ink/25 px-5"
                   >
-                    <span className={fr ? '' : 'opacity-40'}>FR</span>
+                    <span className={fr ? '' : 'opacity-60'}>FR</span>
                     <span className="opacity-40">/</span>
-                    <span className={fr ? 'opacity-40' : ''}>EN</span>
+                    <span className={fr ? 'opacity-60' : ''}>EN</span>
                   </button>
                 )}
                 {toggleTheme && (
@@ -138,7 +138,7 @@ export const MenuPanel: React.FC<{
                             className={`group ${ROW_HEAD} ${h.colorClass}`}
                           >
                             {h.layer}
-                            <span className={`shrink-0 opacity-40 ${DA_LABEL}`}>{s.num}</span>
+                            <span className={`shrink-0 opacity-65 ${DA_LABEL}`}>{s.num}</span>
                             <span className={`flex-1 ${isCurrent ? 'underline decoration-2 underline-offset-[0.12em]' : ''}`}>{s.label}</span>
                             {/* Le + tourne en × quand la rubrique est ouverte */}
                             <Plus
@@ -163,7 +163,7 @@ export const MenuPanel: React.FC<{
                             className={`group ${ROW_HEAD} ${h.colorClass}`}
                           >
                             {h.layer}
-                            <span className={`shrink-0 opacity-40 ${DA_LABEL}`}>{s.num}</span>
+                            <span className={`shrink-0 opacity-65 ${DA_LABEL}`}>{s.num}</span>
                             <span className={`flex-1 ${isCurrent ? 'underline decoration-2 underline-offset-[0.12em]' : ''}`}>{s.label}</span>
                             <ArrowUpRight
                               className="h-6 w-6 shrink-0 self-center transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1 sm:h-8 sm:w-8"

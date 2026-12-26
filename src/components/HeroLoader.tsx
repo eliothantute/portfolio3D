@@ -123,9 +123,7 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
       style={hydrated ? { animation: 'none' } : undefined}
       role={phase === 'loading' ? 'progressbar' : undefined}
       aria-label={phase === 'loading' ? (lang === 'fr' ? 'Chargement' : 'Loading') : undefined}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={pct}
+      {...(phase === 'loading' ? { 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct } : {})}
     >
       <div className="absolute inset-x-0 top-0 h-1/2 bg-[#e6dfd5]" style={half(-1)} />
       <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[#e6dfd5]" style={half(1)} />

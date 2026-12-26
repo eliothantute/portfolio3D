@@ -119,12 +119,12 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, setLang, theme, toggleThem
               onClick={() => setLang(fr ? 'en' : 'fr')}
               onMouseEnter={hover('LANG')}
               onMouseLeave={onLeaveItem}
-              aria-label={fr ? 'Switch to English' : 'Passer en français'}
+              aria-label={fr ? 'FR / EN — Switch to English' : 'FR / EN — Passer en français'}
               className={`hidden whitespace-nowrap sm:inline ${ITEM}`}
             >
-              <span className={fr ? '' : 'opacity-40'}>FR</span>
+              <span className={fr ? '' : 'opacity-60'}>FR</span>
               <span className="opacity-40"> / </span>
-              <span className={fr ? 'opacity-40' : ''}>EN</span>
+              <span className={fr ? 'opacity-60' : ''}>EN</span>
             </button>
 
             <button

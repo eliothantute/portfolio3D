@@ -61,13 +61,13 @@ export const ProjectsSidebar: React.FC<{ lang: Language; projects: Project[]; on
               <ColorRow className="border-b-0" onEnter={() => prefetchPath(s.to)}>
                 {s.children ? (
                   <button type="button" aria-expanded={isOpen} aria-controls={`side-${s.id}`} onClick={() => setExpanded(isOpen ? null : s.id)} className={head}>
-                    <span className={`opacity-40 ${DA_LABEL}`}>{s.num}</span>
+                    <span className={`opacity-65 ${DA_LABEL}`}>{s.num}</span>
                     <span className="flex-1">{s.label}</span>
                     <Plus className={`h-4 w-4 transition-transform duration-500 ${isOpen ? 'rotate-45' : ''}`} aria-hidden="true" />
                   </button>
                 ) : (
                   <Link to={s.to} className={head}>
-                    <span className={`opacity-40 ${DA_LABEL}`}>{s.num}</span>
+                    <span className={`opacity-65 ${DA_LABEL}`}>{s.num}</span>
                     <span className="flex-1">{s.label}</span>
                   </Link>
                 )}
