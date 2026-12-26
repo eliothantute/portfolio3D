@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Language, Project } from '../types';
 import { SELECTED, buildMenu } from '../content/siteMenu';
 import { DA_EASE, DA_LABEL } from './da';
-import { ColorRow } from './ColorRow';
+import { ColorPill, ColorRow } from './ColorRow';
 import { EMAIL, GITHUB, LINKEDIN } from './Contact';
 import { prefetchPath } from '../routes/pageLoaders';
 
@@ -111,12 +111,12 @@ export const ProjectsSidebar: React.FC<{ lang: Language; projects: Project[]; on
         })}
       </ul>
       <div className="shrink-0 px-3 pb-3">
-        <a
+        <ColorPill
           href={`mailto:${EMAIL}`}
-          className="mb-3 flex w-full items-center justify-center rounded-full bg-ink px-5 py-3 font-ui text-label uppercase tracking-label text-paper transition-opacity hover:opacity-85"
+          className="mb-3 flex w-full items-center justify-center rounded-full px-5 py-3 font-ui text-label uppercase tracking-label"
         >
           {fr ? 'M’écrire' : 'Email me'}
-        </a>
+        </ColorPill>
         <div className="grid grid-cols-3 gap-px bg-line">
           {social.map((l) => (
             <a

@@ -6,6 +6,7 @@ import { ClientOnly } from './ClientOnly';
 import { ErrorBoundary } from './ErrorBoundary';
 import { SliceText } from './SliceText';
 import { EMAIL } from './Contact';
+import { ColorPill } from './ColorRow';
 import { HeroLoader, loaderAlreadyShown, markLoaderShown } from './HeroLoader';
 import { introActive, useIntroDone } from '../diorama/intro';
 
@@ -202,14 +203,14 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
               >
                 {lang === 'fr' ? 'Voir les projets ↓' : 'See the work ↓'}
               </a>
-              <a
+              <ColorPill
                 href={`mailto:${EMAIL}`}
-                onMouseEnter={() => onHoverItem?.(lang === 'fr' ? 'M’ÉCRIRE' : 'EMAIL ME')}
-                onMouseLeave={onLeaveItem}
-                className="flex min-h-12 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-ink px-3 text-center max-sm:tracking-[0.07em] text-paper transition-opacity hover:opacity-80 active:opacity-70 sm:min-h-0 sm:flex-none sm:px-6 sm:py-3"
+                onEnter={() => onHoverItem?.(lang === 'fr' ? 'M’ÉCRIRE' : 'EMAIL ME')}
+                onLeave={onLeaveItem}
+                className="flex min-h-12 flex-1 items-center justify-center whitespace-nowrap rounded-full px-3 text-center max-sm:tracking-[0.07em] active:opacity-70 sm:min-h-0 sm:flex-none sm:px-6 sm:py-3"
               >
                 {lang === 'fr' ? 'M’écrire' : 'Email me'}
-              </a>
+              </ColorPill>
             </nav>
           </div>
 

@@ -113,3 +113,27 @@ export const ColorLink: React.FC<{ href: string; children: React.ReactNode; exte
     </a>
   );
 };
+
+/**
+ * Bouton plein (fond encre) avec l'effet « couleur de l'arbre » au survol : le fond prend une couleur de l'arbre,
+ * le texte passe en blanc ou en noir selon la couleur, puis tout revient à l'encre. Pour les CTA « M'écrire ».
+ */
+export const ColorPill: React.FC<{
+  href: string;
+  className?: string;
+  onEnter?: () => void;
+  onLeave?: () => void;
+  children: React.ReactNode;
+}> = ({ href, className = '', onEnter, onLeave, children }) => {
+  const { active, handlers, textClass, layer } = useHoverColor(onEnter, onLeave);
+  return (
+    <a
+      href={href}
+      {...handlers}
+      className={`relative isolate overflow-hidden bg-ink transition-colors duration-500 ${active ? textClass : 'text-paper'} ${className}`}
+    >
+      {layer}
+      {children}
+    </a>
+  );
+};

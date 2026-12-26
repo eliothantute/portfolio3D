@@ -27,7 +27,7 @@ const StackVisual: React.FC = () => {
         <motion.li
           key={t}
           {...pop(reduced, i * 0.06)}
-          className="rounded-full border border-ink/25 px-4 py-2.5 font-title text-sm font-bold tracking-title sm:px-5 sm:py-3 sm:text-base"
+          className="rounded-full border border-ink/40 px-4 py-2.5 font-ui text-label uppercase tracking-label sm:px-5 sm:py-3 sm:text-xs"
         >
           {t}
         </motion.li>
@@ -37,9 +37,10 @@ const StackVisual: React.FC = () => {
 };
 
 /**
- * Un chapitre de l'histoire : une icône et une question, puis la réponse en grand, qui « s'écrit » lettre après lettre
- * à mesure qu'on défile (Reveal). Chaque chapitre occupe presque un écran, texte centré : la page respire, un chapitre
- * à la fois. Avec « réduire les animations », le texte est affiché en entier.
+ * Un chapitre de l'histoire, dans la même langue que le reste du site (lignes d'information des pages de projets,
+ * contact) : un filet noir, le libellé (icône + question, en mono capitales) à gauche, la réponse à droite, en grand,
+ * qui « s'écrit » lettre après lettre au défilement (Reveal). Le chapitre est haut, texte en haut : la page respire.
+ * Avec « réduire les animations », le texte est affiché en entier.
  */
 const Chapter: React.FC<{ icon: LucideIcon; question: string; text: string; extra?: React.ReactNode }> = ({ icon: Icon, question, text, extra }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -47,15 +48,13 @@ const Chapter: React.FC<{ icon: LucideIcon; question: string; text: string; extr
   // la réponse s'écrit pendant que le texte lui-même monte du bas de l'écran vers son milieu
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.85', 'end 0.5'] });
   return (
-    <div className="flex min-h-[78svh] items-center sm:min-h-[85svh]">
-      <div ref={ref} className="flex flex-col gap-6 sm:gap-8">
-        <div className="flex items-center gap-3.5">
-          <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-ink/25 text-ink">
-            <Icon className="h-5 w-5" strokeWidth={1.5} />
-          </span>
-          <h3 className="font-ui text-label uppercase tracking-label text-ink/70 sm:text-xs">{question}</h3>
-        </div>
-        <p className="max-w-[22ch] font-accent text-[clamp(1.875rem,7.2vw,3.5rem)] font-light italic leading-[1.14] sm:max-w-[28ch]">
+    <div className="min-h-[60svh] border-t border-ink pt-5 sm:min-h-[68svh] sm:pt-7 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,2.3fr)] md:gap-10">
+      <h3 className="flex items-center gap-2.5 font-ui text-label font-normal uppercase tracking-label text-ink sm:text-xs md:self-start">
+        <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+        {question}
+      </h3>
+      <div ref={ref} className="mt-10 flex flex-col gap-8 md:mt-0">
+        <p className="max-w-[24ch] font-accent text-[clamp(1.75rem,6.4vw,3.25rem)] font-light italic leading-[1.14] sm:max-w-[30ch]">
           {reduced ? text : <Reveal text={text} progress={scrollYProgress} range={[0, 1]} write />}
         </p>
         {extra}
@@ -119,7 +118,7 @@ export const HomeAbout: React.FC<{ lang: Language; projects: Project[] }> = ({ l
           ))}
         </div>
         {/* conclusion : les chiffres vérifiables (sites réellement en ligne, dont combien pour des clients), qui gonflent de 0 à leur valeur */}
-        <ul className="mt-12 flex gap-10 border-t border-ink pt-12 sm:mt-20 sm:gap-20">
+        <ul className="flex gap-10 border-t border-ink pt-10 sm:gap-20 sm:pt-12">
           {stats.map((st) => (
             <li key={st.label}>
               <CountUp to={st.n} className="font-title text-[clamp(4.5rem,17vw,9rem)] font-bold leading-[0.9] tracking-title" />
