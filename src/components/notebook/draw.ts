@@ -29,7 +29,7 @@ export type Rect = { x: number; y: number; w: number; h: number };
 /** Les polices du site doivent être prêtes avant de dessiner (sinon le canvas prend la police par défaut). */
 export function fontsReady() {
   return Promise.all(
-    [`700 40px ${TITLE}`, `400 30px ${MONO}`, `italic 300 40px ${SERIF}`].map((f) => document.fonts.load(f).catch(() => null))
+    [`700 40px ${TITLE}`, `400 30px ${MONO}`].map((f) => document.fonts.load(f).catch(() => null))
   );
 }
 

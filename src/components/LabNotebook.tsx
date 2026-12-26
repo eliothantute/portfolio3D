@@ -84,7 +84,7 @@ export const LabNotebook: React.FC<{ lang: Language }> = ({ lang }) => {
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />
             02 — {label}
           </h2>
-          <p className="max-w-[18ch] font-accent text-3xl font-light italic leading-[1.1] text-ink sm:text-subtitle lg:text-[44px]">
+          <p className="max-w-[28ch] font-ui text-xl leading-[1.4] text-ink sm:text-2xl lg:text-3xl">
             {fr ? 'Ce que je teste quand personne ne me le demande.' : 'What I build when nobody asks me to.'}
           </p>
         </motion.div>

@@ -61,7 +61,6 @@ html.diorama-intro #root {
   /* Typos : trois rôles */
   --font-title: 'Space Mono', 'Space Mono Fallback', ui-monospace, monospace; /* titres : font-title */
   --font-ui: 'JetBrains Mono', ui-monospace, monospace; /* texte et interface : font-ui */
-  --font-accent: 'Newsreader', Georgia, 'Times New Roman', serif; /* accroches, en italique : font-accent italic */
 
   /* Échelle de tailles (6 marches ; le display des grands titres reste en cqw, calé sur la largeur) */
   --text-label: 0.6875rem; /* 11 px : libellés en capitales */
