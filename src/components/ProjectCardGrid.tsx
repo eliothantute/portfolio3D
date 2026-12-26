@@ -56,11 +56,18 @@ const MOTIONS: Record<string, ThumbMotion> = {
   },
   'atelier-berger': { wrap: `${FRAME} thumb-travel` },
   // Carré plus grand que la carte (124 % = couvre rotation + pulsation sans jamais montrer les coins)
-  // Le Sept Cinq : rendu 3D net du néon (les anciennes vidéos de visite, filmées au téléphone, étaient floues en carte)
-  'le-7-5-club': { wrap: `${FRAME} thumb-breathe` },
+  // Le Sept Cinq : enregistrement du site sur iPhone (rogné sur le titre et le bouton, sans barre d'état)
+  'le-7-5-club': {
+    wrap: FRAME,
+    videos: [{ src: '/video/sept-cinq-mobile.mp4', sd: '/video/sept-cinq-mobile-sd.mp4', poster: '/video/sept-cinq-mobile-poster.jpg' }],
+  },
   // Cadré tout en haut de la photo (la tête entière tient dans la carte), puis travelling dynamique
   // Cadré en haut de la photo (la tête entière tient dans la carte), simple respiration lente
-  elora: { wrap: `${FRAME} thumb-breathe`, img: 'object-[50%_0%]', origin: '50% 15%' },
+  // Elora : la publicité sur le mur d'écrans (vidéo)
+  elora: {
+    wrap: FRAME,
+    videos: [{ src: '/video/elora-ad.mp4', sd: '/video/elora-ad-sd.mp4', poster: '/video/elora-ad-poster.jpg' }],
+  },
   'ping-paris': { wrap: `${FRAME} thumb-float` },
   mindheart: { wrap: `${FRAME} thumb-breathe`, img: 'thumb-tilt' },
   'qwerty-studio': { wrap: `${FRAME} thumb-breathe` },
