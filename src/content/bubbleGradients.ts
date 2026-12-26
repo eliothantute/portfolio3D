@@ -2,15 +2,15 @@
 // Partagés avec la liste des projets, qui reprend les mêmes couleurs au survol.
 // Fichier sans Three.js : il peut être importé partout sans alourdir la page.
 export const BUBBLE_GRADIENTS: [string, string, string][] = [
-  ['#ff4e50', '#fc913a', '#f9d423'], // coucher de soleil
-  ['#00c9a7', '#92fe9d', '#f9f871'], // tropical
-  ['#1fa2ff', '#12d8fa', '#a6ffcb'], // océan
-  ['#8e2de2', '#e040fb', '#ff6ec4'], // baie
-  ['#7f00ff', '#3a86ff', '#00f5d4'], // aurore boréale
-  ['#ff6ec4', '#7873f5', '#4adede'], // bonbon
-  ['#c31432', '#ff512f', '#ffb347'], // feu
-  ['#56ab2f', '#a8e063', '#fff95b'], // citron vert
-  ['#ff3cac', '#784ba0', '#2b86c5'], // néon
+  // Palette « famille de l'arbre » : chaque dégradé reste dans une seule teinte (foncé → milieu → clair), et les six
+  // teintes vont ensemble avec le beige, l'encre et le vert d'accent du site (verts, bleus-verts, terre cuite, ambre).
+  // Pas de rose, de violet ni de néon : ils juraient avec le reste.
+  ['#047857', '#10b981', '#6ee7b7'], // émeraude (l'accent du site)
+  ['#0f766e', '#14b8a6', '#99f6e4'], // lagon
+  ['#155e75', '#0891b2', '#67e8f9'], // mer
+  ['#3f6b5b', '#7fb69e', '#cfe8da'], // sauge
+  ['#9a3412', '#ea580c', '#fdba74'], // terre cuite
+  ['#b45309', '#f59e0b', '#fcd34d'], // ambre
 ];
 
 /** Luminosité perçue moyenne d'un dégradé (0 = noir, 1 = blanc), pour choisir un texte noir ou blanc lisible. */

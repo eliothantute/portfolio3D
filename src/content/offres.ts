@@ -33,7 +33,7 @@ export const ETAPES = [
 export const OFFRES: Offre[] = [
   {
     slug: 'studios',
-    carte: 'Agences & studios : Intégration de maquettes, renfort et sous-traitance',
+    carte: 'Agences & studios : Intégration de maquettes et renfort d’équipe',
     seoTitle: 'Intégration de maquettes Figma en Next.js — Eliot Hantute',
     seoDescription:
       'Vos maquettes Figma deviennent des sites Next.js fidèles au pixel, animés avec GSAP, responsives et accessibles. Marque blanche possible.',
@@ -45,7 +45,7 @@ export const OFFRES: Offre[] = [
       'Animations GSAP et 3D quand le design le demande',
       'Responsive et accessibilité, du mobile au grand écran',
       'Code propre en TypeScript, marque blanche possible',
-      'Missions à la journée, renfort d’équipe ou sous-traitance ; ouvert à une collaboration plus longue ou à une embauche selon le projet',
+      'Missions à la journée, renfort d’équipe en agence ; ouvert à une collaboration plus longue ou à une embauche selon le projet',
     ],
     projets: ['atelier-berger', 'elora', 'aum-paris', 'disfocus'],
     argument: 'Un projet se livre en général en 1 à 2 jours, et encore plus vite quand vous arrivez avec une idée précise, vos assets et vos références.',

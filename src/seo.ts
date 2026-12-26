@@ -25,7 +25,7 @@ export const PAGES: PageMeta[] = [
   {
     path: '/offres',
     title: 'Offres — Eliot Hantute, développeur front-end',
-    description: 'Intégration de maquettes, renfort et sous-traitance pour agences et studios ; landing pages et interfaces React pour les startups ; sites vitrines et réservation pour la food et l’hôtellerie.',
+    description: 'Intégration de maquettes et renfort d’équipe pour agences et studios ; landing pages et interfaces React pour les startups ; sites vitrines et réservation pour la food et l’hôtellerie.',
   },
   {
     path: '/projets',

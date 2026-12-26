@@ -176,7 +176,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
                 <ScrambleText text={roleLabel} />
               </span>
               {/* sur sa propre ligne : plus longue, elle passerait sous l'arbre */}
-              <span className="basis-full pl-[0.875rem] text-ink/70 max-sm:hidden">{lang === 'fr' ? 'Disponible : freelance, sous-traitance' : 'Available: freelance, subcontracting'}</span>
+              <span className="basis-full pl-[0.875rem] text-ink/70 max-sm:hidden">{lang === 'fr' ? 'Disponible : freelance et missions en agence' : 'Available: freelance and agency missions'}</span>
             </h1>
             <p
               style={{ animationDelay: '0.3s' }}
