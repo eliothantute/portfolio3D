@@ -31,11 +31,11 @@ const SKY_R = 3; // rayon des sphères de ciel (m) : la caméra reste à l'inté
 // l'agrandirait ~7 fois (flou). Dans les deux panoramas, le ciel est la moitié basse de l'image (l'autre moitié est « le sol »).
 const SKY_VIEW = {
   day: { a0: 1.6, e0: 0.6, f: 1.7, gain: 1.0, sgn: -1 }, // texture 6K à l'endroit : sens vertical inversé (sgn)
-  night: { a0: 3.1, e0: 0.25, f: 2.0, gain: 1.7, sgn: 1 }, // champ plus large : moins d'agrandissement, donc moins de flou // la texture de nuit est très sombre : on l'éclaircit
+  night: { a0: -1.9, e0: 1.25, f: 1.4, gain: 2.1, sgn: 1 }, // champ plus large : moins d'agrandissement, donc moins de flou // la texture de nuit est très sombre : on l'éclaircit
 };
 const SKY_VERT = /* glsl */ `uniform mat4 uToHolder; uniform vec3 uCam; varying vec3 vDir;
   void main(){ vec3 p = (uToHolder * vec4(position, 1.0)).xyz; vDir = p - uCam; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const SKY_FRAG = /* glsl */ `uniform sampler2D uMap; uniform vec2 uSize; uniform float uGain, uOp, uA0, uE0, uF, uStars, uTime, uSgn; varying vec3 vDir;
+const SKY_FRAG = /* glsl */ `uniform sampler2D uMap; uniform vec2 uSize; uniform float uSharp, uGain, uOp, uA0, uE0, uF, uStars, uTime, uSgn; varying vec3 vDir;
   float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   // échantillonnage bicubique (4 lectures bilinéaires) : bien plus doux que le bilinéaire quand on agrandit beaucoup
   vec4 cubic(float v){ vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v; vec4 s = n * n * n; float x = s.x, y = s.y - 4.0 * s.x, z = s.z - 4.0 * s.y + 6.0 * s.x, w = 6.0 - x - y - z; return vec4(x, y, z, w) * (1.0 / 6.0); }
@@ -49,6 +49,12 @@ const SKY_FRAG = /* glsl */ `uniform sampler2D uMap; uniform vec2 uSize; uniform
     float v0 = 0.5 + uSgn * (el * uF + uE0) / 3.14159265;
     vec2 uv = vec2(0.5 + (azi * uF + uA0) / 6.2831853, clamp(v0, 0.002, 0.998));
     vec3 col = texBicubic(uv).rgb * uGain;
+    // netteté (masque flou) : quand la texture est agrandie, on accentue les contours des nuages
+    if (uSharp > 0.0) { vec2 px = 1.6 / uSize; vec3 bl = (texture2D(uMap, uv + vec2(px.x, 0.0)).rgb + texture2D(uMap, uv - vec2(px.x, 0.0)).rgb + texture2D(uMap, uv + vec2(0.0, px.y)).rgb + texture2D(uMap, uv - vec2(0.0, px.y)).rgb) * 0.25 * uGain; col = max(col + (col - bl) * uSharp, 0.0); }
+    // nuit : on retranche un seuil, les étoiles faibles disparaissent et seules les plus brillantes restent (ciel plus clairsemé, comme le fond de la scène)
+    // + une brume bleue (la Voie lactée, très douce : moyenne de la texture sur un large voisinage) : le bleu de la nuit, sans étoiles en plus
+    vec3 haze = textureLod(uMap, uv, 5.0).rgb * uGain; // niveau flou du mipmap : la lueur sans les étoiles
+    col = mix(col, max(col - 0.2, 0.0) * 1.3 + haze * 0.85, uStars);
     // étoiles nettes (nuit) : la texture n'en a que de floues une fois agrandie ; on ajoute de petits points précis qui scintillent,
     // fixés au ciel (grille en coordonnées de la texture : 1° par case, une case sur ~30 porte une étoile)
     vec2 g = vec2(uv.x * 360.0, uv.y * 180.0), id = floor(g);
@@ -56,7 +62,7 @@ const SKY_FRAG = /* glsl */ `uniform sampler2D uMap; uniform vec2 uSize; uniform
     vec2 jit = vec2(hash(id + 7.3), hash(id + 3.1)) - 0.5;
     float dd = length(fract(g) - 0.5 - jit * 0.6);
     float star = step(0.985, h) * (1.0 - smoothstep(0.0, 0.1 + 0.08 * hash(id + 1.7), dd)) * (0.6 + 0.4 * sin(uTime * (1.5 + 3.0 * hash(id + 5.5)) + h * 30.0));
-    col += vec3(1.0, 0.97, 0.9) * star * uStars * 1.8;
+    col += vec3(1.0, 0.97, 0.9) * star * uStars * 0.3;
     // nuit : aux pôles du panorama la projection s'étire en traînées verticales ; on fond vers le noir avant d'y arriver
     col *= mix(1.0, smoothstep(0.0, 0.14, v0) * (1.0 - smoothstep(0.86, 1.0, v0)), uStars);
     gl_FragColor = vec4(col, uOp);
@@ -76,10 +82,10 @@ function SkyDome({ mode }: { mode: "day" | "night" }) {
     const root = scene.clone(true);
     let map: THREE.Texture | null = null, found: THREE.Mesh | null = null;
     root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { const src = m.material as THREE.MeshStandardMaterial; map = src.map ?? src.emissiveMap ?? map; found = m; } });
-    if (map) { const t = map as THREE.Texture; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
+    if (map) { const t = map as THREE.Texture; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = mode === "night"; t.minFilter = mode === "night" ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.needsUpdate = true; }
     const material = new THREE.ShaderMaterial({
       vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.DoubleSide, transparent: true, depthWrite: false, toneMapped: false, fog: false, ...IN_PORTAL,
-      uniforms: { uMap: { value: map }, uSize: { value: new THREE.Vector2(((map as THREE.Texture | null)?.image as { width?: number } | undefined)?.width ?? 1024, ((map as THREE.Texture | null)?.image as { height?: number } | undefined)?.height ?? 512) }, uGain: { value: SKY_VIEW[mode].gain }, uOp: { value: 1 }, uA0: { value: SKY_VIEW[mode].a0 }, uE0: { value: SKY_VIEW[mode].e0 }, uF: { value: SKY_VIEW[mode].f }, uSgn: { value: SKY_VIEW[mode].sgn }, uStars: { value: mode === "night" ? 1 : 0 }, uTime: { value: 0 }, uToHolder: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() } },
+      uniforms: { uMap: { value: map }, uSize: { value: new THREE.Vector2(((map as THREE.Texture | null)?.image as { width?: number } | undefined)?.width ?? 1024, ((map as THREE.Texture | null)?.image as { height?: number } | undefined)?.height ?? 512) }, uGain: { value: SKY_VIEW[mode].gain }, uOp: { value: 1 }, uA0: { value: SKY_VIEW[mode].a0 }, uE0: { value: SKY_VIEW[mode].e0 }, uF: { value: SKY_VIEW[mode].f }, uSgn: { value: SKY_VIEW[mode].sgn }, uSharp: { value: mode === "day" ? 1.1 : 0 }, uStars: { value: mode === "night" ? 1 : 0 }, uTime: { value: 0 }, uToHolder: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() } },
     });
     root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = material; m.renderOrder = mode === "day" ? 1 : 2; m.frustumCulled = false; } });
     mesh.current = found;
@@ -105,7 +111,7 @@ function SkyDome({ mode }: { mode: "day" | "night" }) {
     const u = material.uniforms;
     u.uTime.value = performance.now() * 0.001;
     if (dev) { if (dev.a0 !== undefined) u.uA0.value = dev.a0; if (dev.e0 !== undefined) u.uE0.value = dev.e0; if (dev.f !== undefined) u.uF.value = dev.f; }
-    else u.uA0.value = SKY_VIEW[mode].a0 + 0.6 * Math.sin(performance.now() * 0.00006); // va-et-vient lent (période ≈ 105 s, crête ≈ 0,04 rad/s) : les nuages passent sans que le soleil ne sorte du cadre
+    else u.uA0.value = SKY_VIEW[mode].a0 + (mode === "day" ? 0.6 * Math.sin(performance.now() * 0.00006) : 0); // (la nuit, le ciel est fixe, comme le fond étoilé autour) va-et-vient lent (période ≈ 105 s, crête ≈ 0,04 rad/s) : les nuages passent sans que le soleil ne sorte du cadre
   });
   useEffect(() => { if (mode === "night") { skyState.nightReady = true; return () => { skyState.nightReady = false; }; } }, [mode]);
   return <primitive object={holder} />;

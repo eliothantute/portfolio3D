@@ -23,7 +23,9 @@ import { Ambience, Sunlight } from "./Ambience";
 import { DeskLamp } from "./DeskLamp";
 import { LaptopLid } from "./LaptopLid";
 import { laptop } from "@/src/diorama/lib/laptop";
-import { Squash, Wobble } from "./Reactions";
+import { Wobble } from "./Reactions";
+import { PenKit } from "./PenKit";
+import { Crumple } from "./Crumple";
 import { TABLE_TAP } from "@/src/diorama/lib/airflow";
 import { useTap } from "@/src/diorama/lib/useTap";
 import { deskCursor, scroll, site } from "@/src/diorama/lib/scroll";
@@ -274,10 +276,10 @@ function Scene({ quality, mobile }: { quality: 0 | 1 | 2; mobile: boolean }) {
         </group>
       </group>
       <group position={PLACEMENT.bag.position} rotation={[0, PLACEMENT.bag.rotationY, 0]} scale={PLACEMENT.bag.scale ?? 1}>
-        {/* clic : le paquet s'écrase et rebondit */}
-        <Squash>
+        {/* clic ou glisser : le paquet se froisse, garde sa forme, puis se regonfle doucement */}
+        <Crumple>
           <OptionalModel name="lays_bag" onLoad={normalizer("food")} />
-        </Squash>
+        </Crumple>
       </group>
       {/* souris procédurale interactive : axe long orienté comme sur la photo (boutons vers l'arrière) */}
       {/* lampe de bureau articulée : éclaire la scène la nuit, clic = allumer / éteindre */}
@@ -285,6 +287,7 @@ function Scene({ quality, mobile }: { quality: 0 | 1 | 2; mobile: boolean }) {
       <MiniFan />
       {/* iPhone : contact (survol = appel manqué de maman, clic = fiche de contact) */}
       <Phone />
+      <PenKit />
       <Mouse position={(mobile ? MOUSE_MOBILE : PLACEMENT.mouse).position} rotation={[0, (mobile ? MOUSE_MOBILE : PLACEMENT.mouse).rotationY - Math.PI / 2, 0]} />
       {/* figurine : vacille quand on tapote la table */}
       <Wobble position={PLACEMENT.figurine.position} gain={1.3}>

@@ -85,6 +85,8 @@ export const PLACEMENT: Record<"bowl" | "bag" | "mouse" | "figurine" | "card" | 
   card: { position: [-0.2, 0.0012, -0.33], rotationY: 0.13 },
   flyer: { position: [-0.411, 0.0015, -0.499], rotationY: 0.75 },
 };
+// pot à stylos : coin avant gauche de la table, devant le carnet
+export const PEN_KIT: Pose = { position: [-0.46, 0, -0.01], rotationY: 0.5, scale: 0.1 };
 // iPhone posé écran vers le haut, devant le carnet, côté gauche de la table (y négatif : l'objectif arrière s'enfonce dans le plateau, le corps repose dessus)
 export const PHONE_POSE = { position: [-0.19, -0.004, 0.06] as [number, number, number], rotationY: 0.35 };
 // portrait (téléphone) : couché devant le carnet, dans le plan « carnet + figurine » (le plan large le coupait au bord)

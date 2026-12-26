@@ -17,7 +17,7 @@ import { LITE } from "@/src/diorama/lib/device";
  */
 const R = 8;
 // le champ de la caméra ne couvre qu'une petite part du ciel, et la table en cache une autre : il faut beaucoup d'étoiles
-const N_STARS = LITE ? 6000 : 3200;
+const N_STARS = LITE ? 9000 : 9000; // aussi dense que le ciel de la fenêtre : raccord invisible entre la vitre et le fond
 const N_METEORS = 3; // étoiles filantes possibles en même temps
 const N_TRAIL = 44;
 
