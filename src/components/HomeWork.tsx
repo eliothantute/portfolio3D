@@ -7,7 +7,7 @@ import { DA_CONTAINER, DA_EASE } from './da';
 import { ProjectMedia } from './ProjectCardGrid';
 import { ProjectsSidebar } from './ProjectsSidebar';
 import { useHoverColor } from './ColorRow';
-import { homeProjectList, typeLine } from './HomeProjectsIndex';
+import { disciplineLine, homeProjectList, kindLabel } from './HomeProjectsIndex';
 import { prefetchPath } from '../routes/pageLoaders';
 
 /**
@@ -39,12 +39,20 @@ const WorkCard: React.FC<{ project: Project; index: number; onHoverItem?: (t: st
         {...handlers}
         className="group block outline-none focus-visible:ring-2 focus-visible:ring-ink"
       >
-        <span className="relative block aspect-[5/4] overflow-hidden bg-ink/[0.06]">{seen && <ProjectMedia project={project} index={index} />}</span>
+        <span className="relative block aspect-[5/4] overflow-hidden bg-ink/[0.06]">
+          {seen && <ProjectMedia project={project} index={index} />}
+          {/* statut (client, proposition…) en étiquette sur l'image : le type du projet est dans la ligne du bandeau */}
+          {kindLabel(project) && (
+            <span className="absolute left-3 top-3 rounded-full bg-paper/90 px-2.5 py-1 font-ui text-[10px] uppercase tracking-[0.08em] text-ink backdrop-blur-sm">
+              {kindLabel(project)}
+            </span>
+          )}
+        </span>
         <span className={`relative isolate flex items-center justify-between gap-3 overflow-hidden bg-ink/[0.045] px-4 py-3.5 transition-colors duration-300 ${textClass}`}>
           {layer}
           <span className="min-w-0">
-            <span className="block truncate font-title text-sm font-bold uppercase tracking-title">{project.title}</span>
-            <span className="mt-0.5 block truncate font-ui text-[11px] uppercase tracking-[0.06em] opacity-60">{typeLine(project)}</span>
+            <span className="block truncate font-ui text-[11px] uppercase tracking-[0.06em] opacity-60">{disciplineLine(project)}</span>
+            <span className="mt-0.5 block truncate font-title text-sm font-bold uppercase tracking-title">{project.title}</span>
           </span>
           <ArrowUpRight className="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
         </span>

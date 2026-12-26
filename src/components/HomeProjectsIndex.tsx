@@ -9,7 +9,7 @@ import { ProjectMedia } from './ProjectCardGrid';
 import { useHoverColor } from './ColorRow';
 import { BandItem, BandList, BandSub, BandTitle, useBandSurface } from './Bands';
 import { SELECTED } from '../content/siteMenu';
-import { KIND_LABELS, TAG_LABELS, contentFor } from '../content/projets';
+import { KIND_LABELS, contentFor, type ProjectTag } from '../content/projets';
 import { prefetchPath } from '../routes/pageLoaders';
 
 /** Projets mis en avant : ils ouvrent la liste, dans cet ordre (les autres de SELECTED suivent). */
@@ -29,10 +29,20 @@ export const homeProjectList = (projects: Project[]) => {
   return ids.flatMap((id) => byId.get(id) ?? []);
 };
 
-/** Type de projet (client, proposition…) puis ses étiquettes, comme dans l'index de la page Projets. */
-export const typeLine = (p: Project) => {
+/** Libellés courts des disciplines, pour la ligne au-dessus du nom (« Web · E-commerce · 3D »). */
+const SHORT_TAGS: Record<ProjectTag, string> = {
+  startup: 'Startup',
+  food: 'Food',
+  'marque-blanche': 'Marque blanche',
+  'experimentation-3d': '3D',
+  'e-commerce': 'E-commerce',
+};
+/** Disciplines du projet : « Web » (tous sont des sites), puis ses domaines, sans le statut (affiché à part). */
+export const disciplineLine = (p: Project) => ['Web', ...(contentFor(p.id)?.tags.map((t) => SHORT_TAGS[t]) ?? [])].join(' · ');
+/** Statut du projet (client, proposition, concept, personnel), en entier. */
+export const kindLabel = (p: Project) => {
   const c = contentFor(p.id);
-  return c ? [KIND_LABELS[c.kind], ...c.tags.map((t) => TAG_LABELS[t])].join(' · ') : p.category;
+  return c ? KIND_LABELS[c.kind] : null;
 };
 
 const PREVIEW_W = 400; // largeur de la miniature (px)
@@ -79,11 +89,7 @@ const Row: React.FC<{
       >
         {layer}
         <span className="flex min-w-0 flex-col gap-2 sm:contents">
-          <BandSub>
-            {/* mobile : seulement le type (client, proposition…), jamais coupé ; tablette et plus : la ligne complète */}
-            <span className="sm:hidden">{typeLine(project).split(' · ')[0]}</span>
-            <span className="max-sm:hidden">{typeLine(project)}</span>
-          </BandSub>
+          <BandSub>{disciplineLine(project)}</BandSub>
           <BandTitle text={project.title} className="max-sm:text-[26px]! max-sm:leading-[1.05]!" />
         </span>
         <span aria-hidden="true" className="relative block h-[72px] w-[72px] shrink-0 overflow-hidden rounded-card bg-line sm:hidden">
