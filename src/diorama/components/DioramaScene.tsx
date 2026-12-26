@@ -105,6 +105,9 @@ export const SCENE_CONFIG = {
   envIntensity: 0.55,
   contactShadowOpacity: 0.55,
   tableColor: "#e6dfd5",
+  // mobile : sans les ombres ni le post-traitement du bureau, la table rendue tire sur le gris ; on la réchauffe et l'éclaircit
+  // pour qu'elle sorte en beige pâle
+  tableColorLite: "#f6ead6",
   screenGlow: 0.9, // halo de l'écran du MacBook sur la table
 } as const;
 
@@ -181,7 +184,8 @@ function Scene({ quality, mobile }: { quality: 0 | 1 | 2; mobile: boolean }) {
 
       {/* éclairage studio : ciel/sol doux + clé chaude qui porte les ombres */}
       <ambientLight ref={refs.ambient} intensity={SCENE_CONFIG.ambientIntensity} />
-      <hemisphereLight ref={refs.hemi} args={["#f0f9ff", "#e7e5e4", SCENE_CONFIG.hemisphereIntensity]} />
+      {/* mobile : pas de soleil chaud, la lumière de ciel (plus forte) pilote la couleur de la table : on la réchauffe pour éviter le gris */}
+      <hemisphereLight ref={refs.hemi} args={mobile ? ["#fff6e8", "#efe4d2", SCENE_CONFIG.hemisphereIntensity] : ["#f0f9ff", "#e7e5e4", SCENE_CONFIG.hemisphereIntensity]} />
       <directionalLight
         ref={refs.dir}
         position={[1.2, 2.1, 1.5]}
@@ -222,7 +226,7 @@ function Scene({ quality, mobile }: { quality: 0 | 1 | 2; mobile: boolean }) {
       {/* plateau : bloc arrondi propre (remplace le verre à motif qui scintillait) ; dessus à y = 0 */}
       <group position={TABLE_POSE.position} rotation={[0, TABLE_POSE.rotationY, 0]}>
         <RoundedBox args={[1.24, 0.04, 0.79 * TABLE_POSE.depthScale]} radius={0.012} smoothness={4} position={[0, -0.02, 0]} castShadow receiveShadow {...tableTap}>
-          <meshStandardMaterial color={SCENE_CONFIG.tableColor} roughness={0.85} metalness={0} />
+          <meshStandardMaterial color={mobile ? SCENE_CONFIG.tableColorLite : SCENE_CONFIG.tableColor} roughness={0.85} metalness={0} />
         </RoundedBox>
       </group>
       <LaptopStand />
