@@ -23,12 +23,16 @@ uniform vec3 uLunar;
 attribute float aMine;
 attribute float aBorn;
 attribute float aIndex;
+attribute float aSize;
 attribute vec3 aTint;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vAngle;
 varying float vSpike;
 varying float vMine;
+varying float vBright;
+varying float vNear;
+varying float vSeed;
 
 void main() {
   vec3 p = position + vec3(0.0, sin(uTime * 0.6 + position.x * 2.0) * 0.04, 0.0);
@@ -48,10 +52,16 @@ void main() {
   vAngle = aIndex * 0.9 + uTime * 0.04;
   vSpike = (0.8 + 0.2 * sin(uTime * 0.9 + aIndex)) * (1.0 + hover * 0.4 + flash);
   vMine = aMine;
+  vBright = clamp(aSize + aMine * 0.35 + hover * 0.3, 0.0, 1.0);
+  vSeed = fract(aIndex * 0.6180339 + aSize * 7.13);
+  // De près : le cœur vire au blanc chaud, les éruptions se détaillent
+  vNear = smoothstep(0.9, 1.6, uCamDist / max(-mv.z, 0.001));
   // Taille presque constante à l'écran (un peu plus grande de près), pour rester visible dans chaque plan
   float scale = clamp(uCamDist / -mv.z, 0.75, 1.5);
-  float size = (78.0 + aMine * 18.0 + hover * 26.0 + flash * 50.0) * twinkle * scale * uPixelRatio;
-  gl_PointSize = min(size, 150.0 * uPixelRatio);
+  // Tailles variées : quelques grosses étoiles, beaucoup de petites
+  float variety = 0.5 + 1.15 * aSize;
+  float size = (78.0 * variety + aMine * 18.0 + hover * 26.0 + flash * 50.0) * twinkle * scale * uPixelRatio;
+  gl_PointSize = min(size, 170.0 * uPixelRatio);
 }
 `;
 
@@ -61,8 +71,12 @@ varying float vAlpha;
 varying float vAngle;
 varying float vSpike;
 varying float vMine;
+varying float vBright;
+varying float vNear;
+varying float vSeed;
 
 uniform float uReveal;
+uniform float uTime;
 
 float ray(vec2 r, float thin, float len) {
   return exp(-abs(r.y) * thin) * pow(max(0.0, 1.0 - abs(r.x) * len), 3.0);
@@ -77,16 +91,41 @@ void main() {
   vec2 r = vec2(c * uv.x - s * uv.y, s * uv.x + c * uv.y);
   vec2 q = vec2(r.x + r.y, r.x - r.y) * 0.7071;
 
-  // Cœur adouci (la roche de l'astéroïde reste visible dessous), halo large et puissant autour
-  // Au centre (là où se trouve la roche), le halo s'éclaircit : on devine l'astéroïde dans sa lumière
+  // Halo irrégulier : le contour respire, il n'est jamais un disque parfait
+  float a = atan(uv.y, uv.x);
+  float wob = 1.0 + (0.10 * sin(a * 3.0 + uTime * 0.35 + vSeed * 6.28) + 0.06 * sin(a * 5.0 - uTime * 0.5 + vSeed * 17.0)) * (0.5 + vNear);
+  float dw = d * wob;
+
+  // Cœur très petit et très chaud, halo large et doux (la roche reste visible dessous)
   float hollow = mix(0.3, 1.0, smoothstep(0.04, 0.32, d));
   float core = exp(-d * d * 60.0) * 0.25;
-  float glow = (exp(-d * d * 9.0) * 0.6 + exp(-d * 3.2) * 0.22) * hollow;
-  float spikes = (ray(r, 55.0, 1.0) + ray(r.yx, 55.0, 1.0)) * 0.9 * vSpike;
-  float fine = (ray(q, 95.0, 1.6) + ray(q.yx, 95.0, 1.6)) * 0.35 * vSpike;
+  float glow = (exp(-dw * dw * 9.0) * 0.6 + exp(-dw * 3.2) * 0.22) * hollow;
+
+  // Branches : fines et courtes pour les petites étoiles, longues pour les brillantes
+  float thin = mix(95.0, 55.0, vBright);
+  float len = mix(2.3, 1.0, vBright);
+  float spikes = (ray(r, thin, len) + ray(r.yx, thin, len)) * 0.9 * vSpike * mix(0.45, 1.0, vBright);
+  float fine = (ray(q, 95.0, len * 1.6) + ray(q.yx, 95.0, len * 1.6)) * 0.35 * vSpike * smoothstep(0.3, 0.8, vBright);
   float ring = vMine * exp(-pow((d - 0.34) / 0.018, 2.0)) * 0.3;
-  float light = (core + glow + spikes + fine + ring) * smoothstep(1.0, 0.8, d);
-  gl_FragColor = vec4(vColor, light * vAlpha * uReveal);
+
+  // Éruptions : de temps en temps, un jet naît de la surface, s'élance puis retombe
+  float t = uTime * (0.13 + vSeed * 0.10) + vSeed * 13.1;
+  float ph = fract(t);
+  float burst = smoothstep(0.0, 0.025, ph) * exp(-ph * 9.0);
+  float ang = vSeed * 6.2831 + floor(t) * 2.4;
+  vec2 jr = vec2(cos(ang) * uv.x + sin(ang) * uv.y, -sin(ang) * uv.x + cos(ang) * uv.y);
+  float jx = jr.x;
+  float jet = exp(-abs(jr.y + 0.05 * sin(jx * 9.0 + uTime * 2.0)) * (26.0 + 70.0 * max(jx, 0.0)));
+  jet *= smoothstep(0.1, 0.16, jx) * (1.0 - smoothstep(0.12, 0.12 + 0.85 * burst, jx));
+  float flare = jet * burst * 2.3 * mix(0.5, 1.0, vBright) * (0.55 + 0.45 * vNear);
+
+  float light = (core + glow + spikes + fine + ring + flare) * smoothstep(1.0, 0.8, d);
+
+  // Cœur blanc doré qui prend le dessus à mesure qu'on s'approche
+  vec3 warm = vec3(1.0, 0.92, 0.74) * 1.5;
+  float hotCore = exp(-d * d * 85.0) * (0.3 + 0.7 * vNear);
+  vec3 col = mix(vColor, warm, clamp(hotCore, 0.0, 0.85));
+  gl_FragColor = vec4(col, light * vAlpha * uReveal);
   #include <colorspace_fragment>
 }
 `;
@@ -126,6 +165,7 @@ export const WordNodes: React.FC<{
     g.setAttribute('aMine', new THREE.Float32BufferAttribute(words.map((w) => (w.mine ? 1 : 0)), 1));
     g.setAttribute('aBorn', new THREE.Float32BufferAttribute(words.map((w) => w.born), 1));
     g.setAttribute('aIndex', new THREE.Float32BufferAttribute(words.map((_, i) => i), 1));
+    g.setAttribute('aSize', new THREE.Float32BufferAttribute(words.map((w) => Math.pow(hashId(`${w.id}:z`), 2.2)), 1));
     g.setAttribute('aTint', new THREE.Float32BufferAttribute(words.flatMap((w) => starTint(w.id).toArray()), 3));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 30);
     return g;

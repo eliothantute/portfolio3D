@@ -21,6 +21,7 @@ import { SharePrompt } from './SharePrompt';
 import { JourneyGuide } from './JourneyGuide';
 import { readMemory } from './universeStore';
 import { CoreHalo, Galaxy, GALAXY_RADIUS, Starfield } from './Galaxy';
+import { CosmicNebula } from './Nebulae';
 import { CameraCycle, CameraDirector, FocusCamera, introStartPosition } from './CameraDirector';
 import { KarmaAudio, musicUrl } from './KarmaAudio';
 
@@ -30,6 +31,29 @@ const QUOTE = {
   author: 'Thich Nhat Hanh',
 } as const;
 
+/**
+ * Introduction poétique : après la citation, pendant que la caméra plonge vers le cœur, quelques
+ * phrases disent ce qu'est cet univers et ce qu'on peut y faire, puis partent en fumée l'une après l'autre.
+ * Elle ne se joue qu'à la première visite ; un geste la fait passer.
+ */
+const INTRO = {
+  fr: (visitors: number) => [
+    'Au cœur de cet univers, une lumière respire.',
+    'Chaque geste y laisse une trace.',
+    'De chaque trace naît un fil, qui rejoint celles des autres.',
+    visitors > 1 ? `${visitors} visiteurs sont passés avant vous.` : 'D’autres sont passés avant vous.',
+    'À votre tour.',
+  ],
+  en: (visitors: number) => [
+    'At the heart of this universe, a light is breathing.',
+    'Every gesture leaves a trace.',
+    'From every trace grows a thread, reaching for the others.',
+    visitors > 1 ? `${visitors} visitors came before you.` : 'Others came before you.',
+    'Your turn.',
+  ],
+} as const;
+const INTRO_SEEN = 'karma-intro-seen';
+
 const LABEL = {
   fr: 'Œuvre générative interactive et partagée : un cœur de particules d’où pousse un mycélium lumineux. Chaque geste y laisse une trace.',
   en: 'Interactive, shared generative artwork: a particle heart from which a luminous mycelium grows. Every gesture leaves a trace.',
@@ -38,7 +62,7 @@ const LABEL = {
 const DEFINES = { MAX_RIPPLES, MAX_TRACES, MAX_PULSES };
 
 /** Matériau additif : les lumières s'additionnent là où les particules se superposent. */
-const additive = (uniforms: Record<string, THREE.IUniform>, vertexShader: string, fragmentShader: string) =>
+export const additive = (uniforms: Record<string, THREE.IUniform>, vertexShader: string, fragmentShader: string) =>
   new THREE.ShaderMaterial({
     uniforms,
     vertexShader,
@@ -89,7 +113,7 @@ const Driver: React.FC<{
 };
 
 /** Fond plein écran (nébuleuse + halo derrière le cœur). Dessiné en premier, sans profondeur. */
-const Nebula: React.FC<{ engine: KarmaEngine }> = ({ engine }) => {
+export const Nebula: React.FC<{ engine: KarmaEngine }> = ({ engine }) => {
   const { size, camera } = useThree();
   const center = useMemo(() => new THREE.Vector3(), []);
   const material = useMemo(
@@ -131,7 +155,7 @@ const Nebula: React.FC<{ engine: KarmaEngine }> = ({ engine }) => {
 };
 
 /** Le cœur : sphère de particules + filaments, qui s'efface peu à peu sous le mycélium. */
-const CoreEntity: React.FC<{ engine: KarmaEngine; quality: KarmaQuality }> = ({ engine, quality }) => {
+export const CoreEntity: React.FC<{ engine: KarmaEngine; quality: KarmaQuality }> = ({ engine, quality }) => {
   const group = useRef<THREE.Group>(null);
   const { points, filaments } = useMemo(() => buildCore(quality), [quality]);
   const pointMaterial = useMemo(() => additive({ ...engine.uniforms, uSize: { value: 2.3 } }, coreVertex, pointFragment), [engine]);
@@ -165,11 +189,13 @@ const CoreEntity: React.FC<{ engine: KarmaEngine; quality: KarmaQuality }> = ({ 
 };
 
 /** Le mycélium : filaments + spores. Il continue de pousser seul, lentement, même sans geste. */
-const Mycelium: React.FC<{ engine: KarmaEngine; network: MyceliumNetwork; reducedMotion: boolean }> = ({
-  engine,
-  network,
-  reducedMotion,
-}) => {
+export const Mycelium: React.FC<{
+  engine: KarmaEngine;
+  network: MyceliumNetwork;
+  reducedMotion: boolean;
+  /** Croissance autonome (vrai par défaut) ; le récit « Cycle » la coupe : son réseau est écrit d'avance */
+  autoGrow?: boolean;
+}> = ({ engine, network, reducedMotion, autoGrow = true }) => {
   const lineMaterial = useMemo(() => additive({ ...engine.uniforms, ...network.uniforms }, hyphaVertex, lineFragment), [engine, network]);
   const sporeMaterial = useMemo(
     () => additive({ ...engine.uniforms, ...network.uniforms, uSize: { value: 2.6 } }, sporeVertex, pointFragment),
@@ -180,7 +206,7 @@ const Mycelium: React.FC<{ engine: KarmaEngine; network: MyceliumNetwork; reduce
   useFrame(() => {
     engine.targetRadius = network.radius;
     // La croissance autonome s'arrête avant de remplir la mémoire : elle n'efface jamais les traces des visiteurs
-    if (engine.time > nextAuto.current && network.fill < 0.8) {
+    if (autoGrow && engine.time > nextAuto.current && network.fill < 0.8) {
       network.auto();
       nextAuto.current = engine.time + (reducedMotion ? 4 : 1.6) + Math.random() * 1.6;
     }
@@ -203,7 +229,7 @@ const Mycelium: React.FC<{ engine: KarmaEngine; network: MyceliumNetwork; reduce
 };
 
 /** Poussière cosmique : tourne lentement en sens inverse et s'élargit avec le réseau. */
-const CosmicDust: React.FC<{ engine: KarmaEngine; quality: KarmaQuality }> = ({ engine, quality }) => {
+export const CosmicDust: React.FC<{ engine: KarmaEngine; quality: KarmaQuality }> = ({ engine, quality }) => {
   const group = useRef<THREE.Group>(null);
   const geometry = useMemo(() => buildDust(quality), [quality]);
   const material = useMemo(() => additive({ ...engine.uniforms, uSize: { value: 1.6 } }, dustVertex, pointFragment), [engine]);
@@ -315,6 +341,33 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
   const [quote, setQuote] = useState(() => !instant && !reducedMotion);
   const [quoteRush, setQuoteRush] = useState(false);
   const [voyage, setVoyage] = useState(() => instant || reducedMotion);
+  // Introduction : les phrases en cours (une qui part en fumée, la suivante qui apparaît), ou null quand c'est fini
+  const [intro, setIntro] = useState<number[] | null>(() => {
+    if (instant || reducedMotion) return null;
+    // « ?intro » dans l'adresse : on la rejoue même si elle a déjà été vue
+    if (new URLSearchParams(window.location.search).has('intro')) return [];
+    try {
+      if (window.localStorage.getItem(INTRO_SEEN)) return null;
+    } catch {
+      /* stockage indisponible : on joue l'introduction */
+    }
+    return [];
+  });
+  const [introRush, setIntroRush] = useState(false);
+  const introSkipped = useRef(false);
+  const endIntro = () => {
+    setIntro(null);
+    try {
+      window.localStorage.setItem(INTRO_SEEN, '1');
+    } catch {
+      /* rien */
+    }
+  };
+  /** Un geste pendant l'introduction : la phrase en cours part en fumée, et l'on n'en montre plus d'autre */
+  const skipIntro = () => {
+    introSkipped.current = true;
+    setIntroRush(true);
+  };
   useEffect(() => {
     engine.acceptGestures = landed;
   }, [engine, landed]);
@@ -374,6 +427,7 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== ' ' && e.key !== 'Enter') return;
     e.preventDefault();
+    if (intro && intro.length) skipIntro();
     if (!landed) {
       if (!voyage) setQuoteRush(true);
       else hurry.current = true;
@@ -394,6 +448,7 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
         tabIndex={0}
         onKeyDown={onKeyDown}
         onPointerDown={() => {
+          if (intro && intro.length) skipIntro();
           if (landed) return;
           // Pendant la citation, un geste la fait partir en fumée ; pendant le voyage, il l'accélère
           if (!voyage) setQuoteRush(true);
@@ -421,8 +476,9 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
           />
           <Driver engine={engine} audio={audio} onState={setState} onFirstGesture={() => setTouched(true)} />
           <Nebula engine={engine} />
+          <CosmicNebula engine={engine} />
           <Suspense fallback={null}>
-            <Galaxy engine={engine} />
+            <Galaxy engine={engine} home={closest} />
             {/* Le voyage ne commence qu'une fois la galaxie chargée */}
             <CameraDirector engine={engine} reducedMotion={reducedMotion} instant={instant} hurry={hurry} paused={!voyage} onLanded={(distance) => {
                 setClosest(distance);
@@ -474,7 +530,7 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
         touched={touched}
         coarse={coarse}
         landed={landed}
-        quote={!voyage}
+        quote={!voyage || intro !== null}
         stars={words.length}
         sound={audio ? sound : null}
         onToggleSound={() => audio?.toggleMute()}
@@ -504,14 +560,14 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
       {/* Le parcours, dans l'ordre : 1. cliquer pour laisser une trace, 2. écrire, 3. partager */}
       <JourneyGuide
         lang={lang}
-        visible={landed && universe.mode !== 'loading' && !smoke && !reading && !focus}
+        visible={landed && !intro && universe.mode !== 'loading' && !smoke && !reading && !focus}
         step={universe.wordLeft ? 3 : touched ? 2 : 1}
         coarse={coarse}
       />
       {/* Trace écrite : une par visiteur, proposée seulement après une première trace (un vrai clic) */}
       <WordPrompt
         lang={lang}
-        visible={landed && touched && universe.mode !== 'loading' && !universe.wordLeft && !smoke && !reading && !focus}
+        visible={landed && !intro && touched && universe.mode !== 'loading' && !universe.wordLeft && !smoke && !reading && !focus}
         shared={universe.mode === 'shared'}
         onSubmit={(name, message) => leaveWord(name, message, SMOKE_DURATION)}
         onSent={(name, message) => setSmoke({ name: cleanName(name), message: message.trim() })}
@@ -532,9 +588,44 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
           rush={quoteRush}
           releaseAfter={1.8}
           onRelease={() => setVoyage(true)}
-          onDone={() => setQuote(false)}
+          onDone={() => {
+            setQuote(false);
+            setIntro((v) => (v ? [0] : v));
+          }}
         />
       )}
+      {intro &&
+        intro.map((i) => {
+          // Le même nombre que la pastille ; chaque phrase garde le texte qu'elle avait en apparaissant
+          const lines = INTRO[lang === 'fr' ? 'fr' : 'en'](universe.mode === 'shared' ? universe.visitors : 0);
+          return (
+            <SmokeText
+              key={`intro-${i}`}
+              message={lines[i]}
+              name=""
+              serif
+              anchorY={0.76}
+              fadeIn={1.6}
+              readTime={i === lines.length - 1 ? 2.6 : 3.4}
+              rush={introRush}
+              releaseAfter={1.5}
+              onRelease={() => {
+                if (i + 1 < lines.length && !introSkipped.current) setIntro((v) => (v ? [...v, i + 1] : v));
+              }}
+              onDone={() =>
+                setIntro((v) => {
+                  if (!v) return v;
+                  const rest = v.filter((k) => k !== i);
+                  if (rest.length === 0 && (i === lines.length - 1 || introSkipped.current)) {
+                    window.setTimeout(endIntro, 0);
+                    return v;
+                  }
+                  return rest;
+                })
+              }
+            />
+          );
+        })}
       {reading && (
         <PoeticText
           lang={lang}
@@ -551,7 +642,7 @@ export const KarmaScene: React.FC<{ lang: Language }> = ({ lang }) => {
       {/* Une fois sa trace laissée : la partager avec quelqu'un qu'on porte dans son cœur */}
       <SharePrompt
         lang={lang}
-        visible={landed && universe.wordLeft && !smoke && !reading && !flying}
+        visible={landed && !intro && universe.wordLeft && !smoke && !reading && !flying}
         starId={universe.wordLeft ? (readMemory().word?.id ?? null) : null}
       />
       {smoke && <SmokeText name={smoke.name} message={smoke.message} onDone={() => setSmoke(null)} />}

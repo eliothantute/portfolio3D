@@ -91,7 +91,7 @@ const VIEWS = [
   { name: 'normal', distance: (base: number) => base, phi: [48, 74] },
   { name: 'intermédiaire', distance: (base: number) => Math.max(base * 2.2, GALAXY_RADIUS * 0.9), phi: [28, 82] },
 ] as const;
-const VIEW_DURATION = 7;
+const VIEW_DURATION = 5;
 /** Après un geste du visiteur (glisser, zoomer), l'alternance attend ce temps sans geste avant de reprendre */
 const IDLE_BEFORE_RESUME = 12;
 
@@ -99,7 +99,7 @@ type ControlsLike = THREE.EventDispatcher<{ start: object; end: object }> & { up
 
 /**
  * Alternance automatique des plans (après l'atterrissage), en coupe franche, comme un montage :
- * toutes les 7 s, la caméra saute vers le plan suivant, sous un angle toujours différent
+ * toutes les 5 s, la caméra saute vers le plan suivant, sous un angle toujours différent
  * (l'orientation tourne d'un grand angle à chaque coupe, l'inclinaison varie un peu).
  * Entre deux coupes, la rotation lente continue. Dès que le visiteur prend la main, on s'efface.
  */

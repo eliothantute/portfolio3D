@@ -39,7 +39,9 @@ export const SmokeText: React.FC<{
   /** Appelé quand la fumée est bien engagée (on peut lancer la suite sans attendre la fin) */
   onRelease?: () => void;
   releaseAfter?: number;
-}> = ({ message, name, onDone, readTime = READ_TIME, fadeIn = 0.4, serif = false, rush = false, onRelease, releaseAfter = 1.6 }) => {
+  /** Hauteur du texte à l'écran (0 : en haut, 1 : en bas) */
+  anchorY?: number;
+}> = ({ message, name, onDone, readTime = READ_TIME, fadeIn = 0.4, serif = false, rush = false, onRelease, releaseAfter = 1.6, anchorY = 0.5 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rushRef = useRef(rush);
   rushRef.current = rush;
@@ -84,9 +86,9 @@ export const SmokeText: React.FC<{
         }
         lines.push(line);
       }
-      const top = h / 2 - ((lines.length - 1) * lineHeight) / 2 - fontSize * 0.6;
+      const top = h * anchorY - ((lines.length - 1) * lineHeight) / 2 - fontSize * 0.6;
       const signY = top + lines.length * lineHeight + fontSize * (serif ? 0.5 : 0.4);
-      const sign = `— ${name.toUpperCase()}`;
+      const sign = name ? `— ${name.toUpperCase()}` : '';
 
       // Style serif : chaque mot a sa place (alignement à gauche dans une ligne centrée), son délai, son souffle
       ctx.font = mainFont;

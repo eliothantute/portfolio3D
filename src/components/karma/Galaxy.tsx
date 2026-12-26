@@ -4,6 +4,7 @@ import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import galaxyUrl from '../../assets/need_some_space.glb?url';
 import type { KarmaEngine } from './KarmaEngine';
+import { CLASSIC_DECOR } from './Nebulae';
 
 /**
  * La galaxie : « Need some space? » de Loïc Norgeot (Sketchfab, CC BY 4.0).
@@ -27,6 +28,7 @@ const galaxyVertex = /* glsl */ `
 uniform float uPixelRatio;
 uniform float uClear;
 uniform float uReveal;
+uniform float uShare;
 attribute vec4 aColor;
 attribute float aSeed;
 varying vec3 vColor;
@@ -38,7 +40,7 @@ void main() {
 
   // Contraste autour de la structure : moins d'étoiles (on en retire une partie) et plus transparentes
   float away = smoothstep(uClear, uClear * 2.4, length(position));
-  float keep = step(aSeed, mix(0.3, 1.0, away));
+  float keep = step(aSeed, mix(0.3, 1.0, away)) * step(aSeed, uShare);
 
   // Couleurs du fichier affichées telles quelles (on annule la conversion faite à la sortie)
   vColor = pow(aColor.rgb, vec3(2.2));
@@ -68,6 +70,67 @@ void main() {
 }
 `;
 
+/**
+ * Gaz stellaire : la même galaxie, mais rendue en nuages. Un petit échantillon des points devient de grands
+ * sprites aux contours irréguliers (bruit), teintés par la couleur du fichier : orangé au cœur, bleu sur les
+ * bras. Ils s'effacent quand on s'approche (relativement à la vue principale) : de près, rien ne voile l'image.
+ */
+const gasVertex = /* glsl */ `
+uniform float uPixelRatio;
+uniform float uReveal;
+uniform float uClear;
+uniform float uCamDist;
+uniform float uHome;
+attribute vec4 aColor;
+attribute float aSeed;
+varying vec3 vColor;
+varying float vAlpha;
+varying float vSeed;
+
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float depth = -mv.z;
+  float r = length(position.xz) / ${(1.9 * 14).toFixed(2)};
+  float keep = step(aSeed, 0.035);
+  float away = smoothstep(uClear, uClear * 2.4, length(position));
+  float far = smoothstep(0.62 * uHome, 1.5 * uHome, uCamDist);
+  vColor = mix(pow(aColor.rgb, vec3(2.2)), vec3(0.4, 0.5, 1.0), 0.3);
+  float size = 3.4 + 3.6 * fract(aSeed * 91.7);
+  vAlpha = keep * (0.028 + 0.05 * exp(-r * r * 6.0)) * (0.45 + 0.55 * away) * far * uReveal * smoothstep(0.5, 3.0, depth);
+  vSeed = aSeed * 100.0;
+  gl_PointSize = clamp(size * 690.0 * uPixelRatio / depth, 2.0, 150.0 * uPixelRatio);
+  if (vAlpha < 0.0004) {
+    gl_Position = vec4(3.0, 3.0, 3.0, 1.0);
+    gl_PointSize = 0.0;
+  }
+}
+`;
+const gasFragment = /* glsl */ `
+varying vec3 vColor;
+varying float vAlpha;
+varying float vSeed;
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n2(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+  vec2 uv = gl_PointCoord * 2.0 - 1.0;
+  float d2 = dot(uv, uv);
+  if (d2 > 1.0) discard;
+  float c = cos(vSeed);
+  float s = sin(vSeed);
+  vec2 p = mat2(c, -s, s, c) * uv * 2.4 + vSeed;
+  float cloud = 0.55 * n2(p) + 0.3 * n2(p * 2.1 + 7.0) + 0.15 * n2(p * 4.3 + 3.0);
+  float f = exp(-d2 * 2.4) * smoothstep(0.18, 0.85, cloud) * (1.0 - smoothstep(0.6, 1.0, sqrt(d2)));
+  gl_FragColor = vec4(vColor, f * vAlpha);
+  #include <colorspace_fragment>
+}
+`;
+
 const mulberry32 = (seed: number) => () => {
   seed |= 0;
   seed = (seed + 0x6d2b79f5) | 0;
@@ -76,7 +139,7 @@ const mulberry32 = (seed: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-export const Galaxy: React.FC<{ engine: KarmaEngine }> = ({ engine }) => {
+export const Galaxy: React.FC<{ engine: KarmaEngine; /** Distance de la vue principale (le gaz s'estompe en deçà) */ home?: number }> = ({ engine, home = 30 }) => {
   const gltf = useGLTF(galaxyUrl);
   const spin = useRef<THREE.Group>(null);
 
@@ -106,9 +169,28 @@ export const Galaxy: React.FC<{ engine: KarmaEngine }> = ({ engine }) => {
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        uniforms: { uPixelRatio: engine.uniforms.uPixelRatio, uClear: { value: 3 }, uReveal: engine.uniforms.uReveal },
+        uniforms: { uPixelRatio: engine.uniforms.uPixelRatio, uClear: { value: 3 }, uReveal: engine.uniforms.uReveal, uShare: { value: CLASSIC_DECOR ? 1 : 0.1 } },
         vertexShader: galaxyVertex,
         fragmentShader: softFragment,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    [engine],
+  );
+
+  const gasMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uPixelRatio: engine.uniforms.uPixelRatio,
+          uReveal: engine.uniforms.uReveal,
+          uCamDist: engine.uniforms.uCamDist,
+          uClear: { value: 3 },
+          uHome: { value: home },
+        },
+        vertexShader: gasVertex,
+        fragmentShader: gasFragment,
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
@@ -120,20 +202,25 @@ export const Galaxy: React.FC<{ engine: KarmaEngine }> = ({ engine }) => {
     // La galaxie tourne sur elle-même, très lentement
     if (spin.current) spin.current.rotation.y = -engine.time * 0.006;
     // La zone éclaircie suit la taille de la structure
-    material.uniforms.uClear.value = Math.max(2.6, engine.networkRadius * 1.1);
+    const clear = Math.max(2.6, engine.networkRadius * 1.1);
+    material.uniforms.uClear.value = clear;
+    gasMaterial.uniforms.uClear.value = clear;
+    gasMaterial.uniforms.uHome.value = home;
   });
 
   useEffect(
     () => () => {
       geometry?.dispose();
       material.dispose();
+      gasMaterial.dispose();
     },
-    [geometry, material],
+    [geometry, material, gasMaterial],
   );
 
   if (!geometry) return null;
   return (
     <group ref={spin}>
+      {!CLASSIC_DECOR && <points geometry={geometry} material={gasMaterial} frustumCulled={false} renderOrder={-0.4} />}
       <points geometry={geometry} material={material} frustumCulled={false} />
     </group>
   );
