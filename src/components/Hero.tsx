@@ -93,8 +93,8 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
         <HeroLoader lang={lang} onReveal={() => setRevealed(true)} onDone={() => setShowLoader(false)} />
       )}
 
-      {/* mobile : l'arbre remonte un peu, pour que son socle ne passe pas sous le texte du bas */}
-      <div className="absolute inset-0 max-sm:-translate-y-[11.5svh]">
+      {/* mobile : la zone de l'arbre est plus basse que l'écran (78 %), pour que son socle ne passe pas sous le texte du bas, même sur un iPhone dont les barres de Safari raccourcissent l'écran. Pas de transform ici : la 3D mesure sa boîte après transformation et se rognerait. */}
+      <div className="absolute inset-0 max-sm:bottom-auto max-sm:h-[78svh]">
         {/* Poster : rendu statique de l'arbre, au même cadrage que la caméra 3D (carré centré, hauteur du hero).
             Présent dans le HTML pré-rendu, il s'affiche tout de suite puis s'efface quand la 3D est prête. */}
         <img
@@ -175,7 +175,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
               <span aria-hidden="true">
                 <ScrambleText text={roleLabel} />
               </span>
-              <span className="text-ink/55 max-sm:hidden">· {lang === 'fr' ? 'Disponible freelance' : 'Available for freelance'}</span>
+              <span className="text-ink/55 max-sm:hidden">· {lang === 'fr' ? 'Disponible : freelance, sous-traitance' : 'Available: freelance, subcontracting'}</span>
             </h1>
             <p
               style={{ animationDelay: '0.3s' }}

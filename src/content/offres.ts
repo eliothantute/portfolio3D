@@ -32,6 +32,26 @@ export const ETAPES = [
 
 export const OFFRES: Offre[] = [
   {
+    slug: 'studios',
+    carte: 'Agences & studios : Intégration de maquettes, renfort et sous-traitance',
+    seoTitle: 'Intégration de maquettes Figma en Next.js — Eliot Hantute',
+    seoDescription:
+      'Vos maquettes Figma deviennent des sites Next.js fidèles au pixel, animés avec GSAP, responsives et accessibles. Marque blanche possible.',
+    promesse: 'Vos maquettes Figma deviennent des sites Next.js fidèles au pixel, animés, livrés dans les temps.',
+    probleme:
+      'Le design est terminé, mais personne dans l’équipe ne sait coder les animations ou la 3D. Les intégrations approximatives trahissent la maquette, et les allers-retours mangent vos délais.',
+    livrables: [
+      'Intégration fidèle au pixel de vos maquettes Figma',
+      'Animations GSAP et 3D quand le design le demande',
+      'Responsive et accessibilité, du mobile au grand écran',
+      'Code propre en TypeScript, marque blanche possible',
+      'Missions à la journée, renfort d’équipe ou sous-traitance ; ouvert à une collaboration plus longue ou à une embauche selon le projet',
+    ],
+    projets: ['atelier-berger', 'elora', 'aum-paris', 'disfocus'],
+    prix: 'Tarif journalier à partir de 350 € HT',
+    cta: { label: 'M’envoyer votre maquette', href: mail('Maquette à intégrer') },
+  },
+  {
     slug: 'food',
     mosaique: CHOUQUETTE_IMAGES,
     carte: 'Lieux, food & hôtellerie : Sites vitrines & réservation',
@@ -71,25 +91,6 @@ export const OFFRES: Offre[] = [
     prix: 'À partir de 350 € HT/jour',
     // [À COMPLÉTER] Remplacer par votre lien de prise de rendez-vous (Calendly, Cal.com…).
     cta: { label: 'Réserver un appel de 20 minutes', href: mail('Appel de 20 minutes') },
-  },
-  {
-    slug: 'studios',
-    carte: 'Artisans, soin & bien-être : Univers sensoriel & contact',
-    seoTitle: 'Intégration de maquettes Figma en Next.js — Eliot Hantute',
-    seoDescription:
-      'Vos maquettes Figma deviennent des sites Next.js fidèles au pixel, animés avec GSAP, responsives et accessibles. Marque blanche possible.',
-    promesse: 'Vos maquettes Figma deviennent des sites Next.js fidèles au pixel, animés, livrés dans les temps.',
-    probleme:
-      'Le design est terminé, mais personne dans l’équipe ne sait coder les animations ou la 3D. Les intégrations approximatives trahissent la maquette, et les allers-retours mangent vos délais.',
-    livrables: [
-      'Intégration fidèle au pixel de vos maquettes Figma',
-      'Animations GSAP et 3D quand le design le demande',
-      'Responsive et accessibilité, du mobile au grand écran',
-      'Code propre en TypeScript, marque blanche possible',
-    ],
-    projets: ['atelier-berger', 'elora', 'aum-paris', 'disfocus'],
-    prix: 'Tarif journalier à partir de 350 € HT',
-    cta: { label: 'M’envoyer votre maquette', href: mail('Maquette à intégrer') },
   },
 ];
 
