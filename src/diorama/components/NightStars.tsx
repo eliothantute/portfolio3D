@@ -17,7 +17,8 @@ import { LITE } from "@/src/diorama/lib/device";
  */
 const R = 8;
 // le champ de la caméra ne couvre qu'une petite part du ciel, et la table en cache une autre : il faut beaucoup d'étoiles
-const N_STARS = LITE ? 4500 : 2000;
+const N_STARS = LITE ? 6000 : 3200;
+const N_METEORS = 3; // étoiles filantes possibles en même temps
 const N_TRAIL = 44;
 
 const STAR_VERT = /* glsl */ `
@@ -79,8 +80,8 @@ export function NightStars() {
       const k = Math.pow(Math.random(), 3.2); // surtout de petites étoiles faibles ; quelques-unes brillantes
       size[i] = (LITE ? 2.1 : 1.6) + k * 2.8;
       base[i] = 0.4 + k * 0.6 + Math.random() * 0.15;
-      amp[i] = Math.random() < 0.45 ? rand(0.35, 0.8) : rand(0.05, 0.2); // seule une partie scintille franchement
-      speed[i] = rand(0.8, 3.6);
+      amp[i] = Math.random() < 0.78 ? rand(0.55, 0.98) : rand(0.15, 0.35); // la plupart scintillent franchement (jusqu'à presque s'éteindre)
+      speed[i] = rand(1.2, 5.2);
       phase[i] = rand(0, Math.PI * 2);
       const c = TINTS[Math.random() < 0.55 ? 1 : Math.random() < 0.55 ? 0 : 2];
       const boost = k > 0.55 ? 1 + (k - 0.55) * 2.4 : 1; // les brillantes dépassent 1 : léger halo par le Bloom
@@ -111,27 +112,26 @@ export function NightStars() {
     []
   );
 
-  const trailGeo = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N_TRAIL * 3), 3));
-    g.setAttribute("aT", new THREE.BufferAttribute(Float32Array.from({ length: N_TRAIL }, (_, i) => i / (N_TRAIL - 1)), 1));
-    return g;
-  }, []);
-  const trailMat = useMemo(
+  // pool d'étoiles filantes : chacune a sa traînée et son matériau (son enveloppe de luminosité lui est propre)
+  const meteors = useMemo(
     () =>
-      new THREE.ShaderMaterial({
-        vertexShader: TRAIL_VERT,
-        fragmentShader: TRAIL_FRAG,
-        uniforms: { uEnv: { value: 0 }, uPx: { value: 1 } },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
+      Array.from({ length: N_METEORS }, () => {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N_TRAIL * 3), 3));
+        geo.setAttribute("aT", new THREE.BufferAttribute(Float32Array.from({ length: N_TRAIL }, (_, i) => i / (N_TRAIL - 1)), 1));
+        const mat = new THREE.ShaderMaterial({
+          vertexShader: TRAIL_VERT,
+          fragmentShader: TRAIL_FRAG,
+          uniforms: { uEnv: { value: 0 }, uPx: { value: 1 } },
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          toneMapped: false,
+        });
+        return { geo, mat, st: { next: 0, active: false, age: 0, life: 1, s: new THREE.Vector3(), v: new THREE.Vector3(), speed: 5, len: 1 } };
       }),
     []
   );
-
-  const m = useRef({ next: 0, active: false, age: 0, life: 1, s: new THREE.Vector3(), v: new THREE.Vector3(), speed: 5, len: 1 });
   const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3(), ndc: new THREE.Vector3() }), []);
 
   useFrame(({ camera, clock }, dt) => {
@@ -146,58 +146,62 @@ export function NightStars() {
     starMat.uniforms.uTime.value = t;
     starMat.uniforms.uNight.value = night * night; // les étoiles ne se montrent qu'à la nuit bien installée
     starMat.uniforms.uPx.value = dpr;
-    trailMat.uniforms.uPx.value = dpr;
+    meteors.forEach((me) => (me.mat.uniforms.uPx.value = dpr));
 
-    // ——— étoile filante ———
-    const st = m.current;
-    if (reduced || night < 0.8) {
-      st.active = false;
-      trailMat.uniforms.uEnv.value = 0;
-      return;
-    }
+    // ——— étoiles filantes : plusieurs, qui se croisent par moments ———
     const now = clock.elapsedTime;
-    if (!st.active) {
-      trailMat.uniforms.uEnv.value = 0;
-      if (st.next === 0) st.next = now + rand(2.5, 4.5); // la première, vite : on remarque que le ciel est vivant
-      if (now >= st.next) {
-        // point de départ : une direction dans le haut du champ de la caméra (repère monde, relatif à la caméra)
-        tmp.ndc.set(rand(-0.7, 0.7), rand(0.1, 0.75), 0.5).unproject(camera).sub(camera.position).normalize();
-        st.s.copy(tmp.ndc).multiplyScalar(R);
-        camera.matrixWorld.extractBasis(tmp.right, tmp.up, tmp.a);
-        const ang = rand(0.35, 0.7), dir = Math.random() < 0.5 ? 1 : -1; // 20° à 40° sous l'horizontale
-        st.v.copy(tmp.right).multiplyScalar(dir * Math.cos(ang)).addScaledVector(tmp.up, -Math.sin(ang)).normalize();
-        st.speed = rand(4.2, 6.5);
-        st.len = rand(0.7, 1.1);
-        st.life = rand(0.7, 1.1);
-        st.age = 0;
-        st.active = true;
-        st.next = now + rand(6, 14);
+    meteors.forEach((me, idx) => {
+      const st = me.st;
+      if (reduced || night < 0.8) {
+        st.active = false;
+        me.mat.uniforms.uEnv.value = 0;
+        return;
       }
-      return;
-    }
-    st.age += dt;
-    if (st.age >= st.life) {
-      st.active = false;
-      trailMat.uniforms.uEnv.value = 0;
-      return;
-    }
-    const k = st.age / st.life;
-    trailMat.uniforms.uEnv.value = Math.pow(Math.sin(Math.PI * k), 0.7) * night; // apparaît et s'éteint en douceur
-    const tail = st.len * (0.35 + 0.65 * Math.min(1, k * 3));
-    const attr = trailGeo.getAttribute("position") as THREE.BufferAttribute;
-    tmp.a.copy(st.s).addScaledVector(st.v, st.speed * st.age); // tête
-    for (let i = 0; i < N_TRAIL; i++) {
-      tmp.b.copy(tmp.a).addScaledVector(st.v, -(i / (N_TRAIL - 1)) * tail);
-      tmp.b.setLength(R); // la traînée reste sur le dôme
-      attr.setXYZ(i, tmp.b.x, tmp.b.y, tmp.b.z);
-    }
-    attr.needsUpdate = true;
+      if (!st.active) {
+        me.mat.uniforms.uEnv.value = 0;
+        if (st.next === 0) st.next = now + rand(1.2, 3) + idx * 1.7; // les premières vite, décalées : le ciel est vivant tout de suite
+        if (now >= st.next) {
+          // point de départ : une direction dans le haut du champ de la caméra (repère monde, relatif à la caméra)
+          tmp.ndc.set(rand(-0.8, 0.8), rand(0.05, 0.8), 0.5).unproject(camera).sub(camera.position).normalize();
+          st.s.copy(tmp.ndc).multiplyScalar(R);
+          camera.matrixWorld.extractBasis(tmp.right, tmp.up, tmp.a);
+          const ang = rand(0.3, 0.75), dir = Math.random() < 0.5 ? 1 : -1; // 17° à 43° sous l'horizontale
+          st.v.copy(tmp.right).multiplyScalar(dir * Math.cos(ang)).addScaledVector(tmp.up, -Math.sin(ang)).normalize();
+          st.speed = rand(4.2, 7);
+          st.len = rand(0.7, 1.3);
+          st.life = rand(0.7, 1.2);
+          st.age = 0;
+          st.active = true;
+          st.next = now + rand(3, 8); // une nouvelle toutes les quelques secondes par météore (≈ une toutes les 2 s en tout)
+        }
+        return;
+      }
+      st.age += dt;
+      if (st.age >= st.life) {
+        st.active = false;
+        me.mat.uniforms.uEnv.value = 0;
+        return;
+      }
+      const k = st.age / st.life;
+      me.mat.uniforms.uEnv.value = Math.pow(Math.sin(Math.PI * k), 0.7) * night; // apparaît et s'éteint en douceur
+      const tail = st.len * (0.35 + 0.65 * Math.min(1, k * 3));
+      const attr = me.geo.getAttribute("position") as THREE.BufferAttribute;
+      tmp.a.copy(st.s).addScaledVector(st.v, st.speed * st.age); // tête
+      for (let i = 0; i < N_TRAIL; i++) {
+        tmp.b.copy(tmp.a).addScaledVector(st.v, -(i / (N_TRAIL - 1)) * tail);
+        tmp.b.setLength(R); // la traînée reste sur le dôme
+        attr.setXYZ(i, tmp.b.x, tmp.b.y, tmp.b.z);
+      }
+      attr.needsUpdate = true;
+    });
   });
 
   return (
     <group ref={group} visible={false}>
       <points geometry={starGeo} material={starMat} frustumCulled={false} renderOrder={-100} />
-      <points geometry={trailGeo} material={trailMat} frustumCulled={false} renderOrder={-99} />
+      {meteors.map((me, i) => (
+        <points key={i} geometry={me.geo} material={me.mat} frustumCulled={false} renderOrder={-99} />
+      ))}
     </group>
   );
 }

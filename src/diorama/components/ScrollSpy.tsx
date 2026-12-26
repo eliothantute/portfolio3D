@@ -66,7 +66,7 @@ export default function ScrollSpy({ visible, night, onJump }: { visible: boolean
   return (
     <nav
       aria-label="Chapitres de l'intro"
-      className={`group/spy fixed right-5 top-1/2 z-20 -translate-y-1/2 select-none font-mono uppercase transition-[opacity,color] duration-700 pointer-coarse:right-3 ${night ? "text-zinc-100" : "text-zinc-900"} ${visible ? "opacity-75" : "pointer-events-none opacity-0"}`}
+      className={`group/spy pointer-events-none fixed right-5 top-1/2 z-20 -translate-y-1/2 select-none font-mono uppercase transition-[opacity,color] duration-700 pointer-coarse:right-3 ${night ? "text-zinc-100" : "text-zinc-900"} ${visible ? "opacity-75" : "opacity-0"}`}
     >
       <div className="relative h-[38vh] max-h-80 min-h-52 w-40 pointer-coarse:h-[28vh] pointer-coarse:w-32">
         {/* rail : fond + partie parcourue */}
@@ -83,7 +83,7 @@ export default function ScrollSpy({ visible, night, onJump }: { visible: boolean
               onClick={() => onJump(c.at)}
               aria-current={on ? "step" : undefined}
               aria-label={c.label}
-              className="absolute right-0 flex -translate-y-1/2 cursor-pointer items-center gap-2.5 py-2 pl-3 text-[11px] tracking-[0.2em] pointer-coarse:py-3 pointer-coarse:text-[10px]"
+              className={`${visible ? "pointer-events-auto" : "pointer-events-none"} absolute right-0 flex -translate-y-1/2 cursor-pointer items-center gap-2.5 py-2 pl-3 text-[11px] tracking-[0.2em] pointer-coarse:py-3 pointer-coarse:text-[10px]`}
               style={{ top: `${(i / LAST) * 100}%` }}
             >
               <span
