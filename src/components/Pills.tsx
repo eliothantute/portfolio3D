@@ -13,7 +13,7 @@ export type PillTone = 'outline' | 'solid' | 'soft';
 const TONES: Record<PillTone, string> = {
   outline: 'border border-ink/40 text-ink',
   solid: 'bg-ink text-paper',
-  soft: 'bg-ink/[0.07] text-ink',
+  soft: 'bg-surface text-ink',
 };
 
 export const Pill: React.FC<{ tone?: PillTone; children: React.ReactNode; className?: string }> = ({ tone = 'outline', children, className = '' }) => (
@@ -35,7 +35,7 @@ export const PillList: React.FC<{ items: string[]; tone?: PillTone; label?: stri
 export const PillCards: React.FC<{ items: string[]; label?: string }> = ({ items, label }) => (
   <ul aria-label={label} className="flex flex-col gap-2">
     {items.map((t) => (
-      <li key={t} className="flex gap-3 rounded-card bg-ink/[0.05] px-4 py-3.5 font-ui text-[13px] leading-[1.55] text-ink/85">
+      <li key={t} className="flex gap-3 rounded-card bg-surface px-4 py-3.5 font-ui text-[13px] leading-[1.55] text-ink/85">
         <span aria-hidden="true" className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
         <span>{t}</span>
       </li>

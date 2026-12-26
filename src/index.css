@@ -38,21 +38,25 @@ html.diorama-intro #root {
 :root {
   --paper: #0b0d14;
   --ink: #f4f1ea;
+  --surface: #161924; /* panneaux posés sur le fond (barre latérale, puces) : un cran plus clair que le fond */
 }
 :root.dark {
   --paper: #e6dfd5;
   --ink: #09090b;
+  --surface: #efeae1; /* papier crème posé sur la table : plus clair que le fond, jamais grisé par du noir */
 }
 /* Karma (/lab/karma) : la scène est un cosmos noir, la navigation passe en encre claire quel que soit le thème */
 :root.karma-night,
 :root.karma-night.dark {
   --paper: #03040a;
   --ink: #ffffff;
+  --surface: #0d0f18;
 }
 @theme inline {
   --animate-marquee: marquee 32s linear infinite;
   --color-paper: var(--paper);
   --color-ink: var(--ink);
+  --color-surface: var(--surface);
 
   /* ===== Jetons de design : la référence unique du site =====
      Tailwind transforme chaque variable en classe (ex. --text-label → text-label, --radius-card → rounded-card).

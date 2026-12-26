@@ -84,7 +84,7 @@ export const useBandSurface = (onEnter?: () => void, onLeave?: () => void) => {
   return {
     handlers,
     layer,
-    className: `group relative isolate flex flex-col gap-3 overflow-hidden rounded-card bg-ink/[0.05] px-5 py-8 text-left transition-colors duration-500 sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:px-10 sm:py-12 lg:px-14 lg:py-16 ${textClass}`,
+    className: `group relative isolate flex flex-col gap-3 overflow-hidden rounded-card bg-surface px-5 py-8 text-left transition-colors duration-500 sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:px-10 sm:py-12 lg:px-14 lg:py-16 ${textClass}`,
   };
 };
 

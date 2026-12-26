@@ -49,7 +49,7 @@ export const ProjectsSidebar: React.FC<{ lang: Language; projects: Project[]; on
   return (
     <nav
       aria-label={fr ? 'Menu du site' : 'Site menu'}
-      className={`hidden flex-col bg-ink/[0.045] md:flex ${className}`}
+      className={`hidden flex-col bg-surface md:flex ${className}`}
     >
       <ul className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-5 [scrollbar-width:thin]">
         {sections.map((s) => {
@@ -124,7 +124,7 @@ export const ProjectsSidebar: React.FC<{ lang: Language; projects: Project[]; on
               href={l.href}
               aria-label={l.label}
               {...(l.external ? { target: '_blank', rel: 'noreferrer' } : {})}
-              className="flex items-center justify-center bg-paper py-4 text-ink/70 transition-colors hover:text-ink"
+              className="flex items-center justify-center bg-surface py-4 text-ink/70 transition-colors hover:text-ink"
             >
               {l.icon}
             </a>
