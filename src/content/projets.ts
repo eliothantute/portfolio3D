@@ -36,6 +36,8 @@ export interface CaseStudy {
   role: string;
   choixTechniques: string[];
   resultat: string;
+  /** Le défi technique : une phrase, et la chaîne d'outils utilisée (affichée en pastilles). */
+  defi?: { texte: string; outils: string[] };
   /** Déroulé du travail, étape par étape (affiché dans « Processus »). */
   processus?: string[];
   /** Retour d'un client : texte, auteur et sa qualité. Jamais inventé : rien ne s'affiche sans ce champ. */
@@ -67,6 +69,21 @@ export const PROJETS: Record<string, ProjectContent> = {
         'Spirit of Siam est un club de Muay Thai en Thaïlande qui vend son propre merchandising : t-shirts, shorts et une veste varsity aux couleurs du club.',
       besoin:
         'Une boutique en ligne où les clients thaïlandais paient facilement, et une présentation à la hauteur de la veste varsity, la pièce phare de la collection.',
+      defi: {
+        texte:
+          'Faire passer une veste simulée comme un vrai vêtement dans le navigateur : du patronage à un viewer 360° léger, puis aux vidéos produit, avec une seule chaîne d’outils et en quelques jours.',
+        outils: [
+          'CLO 3D',
+          'Scripts Python',
+          'Blender + MCP',
+          'Cycles',
+          'EEVEE',
+          'Textures PBR cuites',
+          'Three.js',
+          'Shaders GLSL',
+          'Compression Meshopt',
+        ],
+      },
       role: 'Conception, développement full-stack de la boutique, intégration du paiement, viewer 3D et rendus produit pour les réseaux sociaux.',
       choixTechniques: [
         'Next.js, React 19 et Tailwind CSS, déployés sur Vercel.',

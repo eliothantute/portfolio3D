@@ -94,6 +94,14 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
                   <p>{texts.besoin}</p>
                 </Block>
               )}
+              {cs.defi && (
+                <Block id="defi" title="Défi">
+                  <p>{cs.defi.texte}</p>
+                  <div className="mt-3">
+                    <PillList items={cs.defi.outils} tone="outline" label="Chaîne d’outils" />
+                  </div>
+                </Block>
+              )}
             </div>
 
           </header>
