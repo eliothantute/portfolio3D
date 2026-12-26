@@ -54,9 +54,10 @@ interface HeroProps {
 export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, textStyle }) => {
   const roleLabel =
     lang === 'fr' ? 'Développeur front-end créatif — Paris' : 'Creative front-end developer — Paris';
-  // Le concept du site, hérité de l'intro « bureau 3D » : des interfaces qu'on prend en main comme des objets
+  // Phrase d'accroche : uniquement ce qui est vrai de tous les projets (design + intégration, mots déjà
+  // publiés dans « En bref » et sur la page Offres). Pas de promesse d'interactivité : seuls quelques projets le sont.
   const pitch =
-    lang === 'fr' ? 'Des sites qui se manipulent comme des objets.' : 'Websites you can handle like objects.';
+    lang === 'fr' ? 'Des sites sur mesure, du design à l’intégration.' : 'Custom websites, from design to integration.';
   // l'arbre 3D attend aussi la fin de l'intro « bureau 3D » (une seule scène WebGL à la fois)
   const introDone = useIntroDone();
   const load3D = useIdleReady() && introDone;
