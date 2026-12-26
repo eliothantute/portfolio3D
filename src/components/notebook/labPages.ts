@@ -14,24 +14,20 @@ const PAPER = '#f5f1e6';
 const RULE = 'rgba(96, 108, 130, 0.30)';
 const BLUE = '#1c2a9c'; // encre de stylo bille
 const FADED = 'rgba(28, 42, 156, 0.55)';
-const HAND = 'Kalam, "Comic Sans MS", cursive'; // écriture à la main (chargée à la demande, voir handFont)
+// Le carnet s'écrit dans la voix du site (Fraunces italique, la même que les accroches), plus en écriture manuscrite :
+// un seul registre typographique, du site au carnet. L'encre reste bleue (stylo bille), c'est la matière de l'objet.
+const HAND = '"Fraunces", Georgia, serif';
 const LINE0 = 164; // première ligne du carnet
 const STEP = 46; // interligne
 const line = (i: number) => LINE0 + i * STEP;
 
-/** Police manuscrite : demandée à Google Fonts seulement quand le carnet s'affiche (pas dans le chargement du site). */
+/** Police d'écriture du carnet : Fraunces italique, déjà chargée par le site ; on s'assure juste qu'elle est prête avant de dessiner. */
 async function handFont() {
   if (typeof document === 'undefined') return;
-  if (!document.getElementById('lab-hand-font')) {
-    const l = document.createElement('link');
-    l.id = 'lab-hand-font';
-    l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=Kalam:wght@300;400&display=swap';
-    document.head.appendChild(l);
-    // on attend la feuille de style (4 s au plus : sans réseau, le carnet s'écrit avec la police de secours)
-    await Promise.race([new Promise((ok) => { l.onload = ok; l.onerror = ok; }), new Promise((ok) => setTimeout(ok, 4000))]);
-  }
-  await Promise.race([Promise.all([document.fonts.load('300 40px Kalam'), document.fonts.load('400 40px Kalam')]), new Promise((ok) => setTimeout(ok, 3000))]).catch(() => null);
+  await Promise.race([
+    Promise.all([document.fonts.load('italic 300 40px Fraunces'), document.fonts.load('italic 400 40px Fraunces')]),
+    new Promise((ok) => setTimeout(ok, 3000)),
+  ]).catch(() => null);
 }
 
 /** Page du carnet Campus : papier crème, lignes fines gris-bleu, petits champs « No. » et « Date » en haut. */
@@ -78,7 +74,7 @@ function circle(g: Ctx, x: number, y: number, w: number, h: number, seed = 1) {
   g.stroke();
 }
 
-const hand = (g: Ctx, s: string, x: number, y: number, size: number, color = BLUE, weight = 400) => text(g, s, x, y, `${weight} ${size}px ${HAND}`, color);
+const hand = (g: Ctx, s: string, x: number, y: number, size: number, color = BLUE, weight = 400) => text(g, s, x, y, `italic ${weight} ${size}px ${HAND}`, color);
 
 /**
  * Carnet « Labo » (transition vers les expériences), façon carnet du bureau : couverture Campus, pages lignées
@@ -138,7 +134,7 @@ export async function drawLabPages(lang: Language): Promise<BookPages> {
     line(18) - 7,
     PW - 180,
     STEP,
-    `300 38px ${HAND}`,
+    `italic 300 40px ${HAND}`,
     FADED
   );
 
@@ -155,7 +151,7 @@ export async function drawLabPages(lang: Language): Promise<BookPages> {
   photoFrame(g1, LAB_PHOTO);
   tape(g1, LAB_PHOTO.x + 60, LAB_PHOTO.y - 14, -0.5);
   tape(g1, LAB_PHOTO.x + LAB_PHOTO.w - 60, LAB_PHOTO.y - 14, 0.45);
-  wrap(g1, pitch.whispers, 100, line(17) - 7, PW - 190, STEP, `400 36px ${HAND}`);
+  wrap(g1, pitch.whispers, 100, line(17) - 7, PW - 190, STEP, `italic 400 38px ${HAND}`);
   hand(g1, stack, 100, line(21) - 7, 34, FADED, 300);
   circle(g1, 92, line(21) - 46, 96, 56, 3); // « GLSL » entouré
   hand(g1, fr ? '→ puis Aquarium, Karma' : '→ then Aquarium, Karma', 100, line(24) - 7, 34, FADED, 300);
