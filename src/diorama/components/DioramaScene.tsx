@@ -91,7 +91,7 @@ function Ready() {
 // Rendu « studio » clair (jour). Toutes les valeurs d'ambiance sont ici pour pouvoir basculer vers un futur mode « Nuit Chiang Mai ».
 // La scène est en mètres réels (table 1,24 m) : les distances (fog, lumière, ombres) sont à l'échelle de la scène.
 export const SCENE_CONFIG = {
-  background: "#eae6df",
+  background: "#e6dfd5",
   fogNear: 3, // ≈ 10/24 d'une scène 3,4× plus grande, ramené à l'échelle réelle
   fogFar: 7,
   fov: 34,

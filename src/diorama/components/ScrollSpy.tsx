@@ -61,7 +61,7 @@ export default function ScrollSpy({ visible, night, onJump }: { visible: boolean
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const bg = night ? "#0b0d14" : "#eae6df";
+  const bg = night ? "#0b0d14" : "#e6dfd5";
   const halo = night ? HALO_NIGHT : HALO_DAY; // libellés lisibles sur la scène, sans pastille
   return (
     <nav

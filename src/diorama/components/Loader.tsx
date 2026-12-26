@@ -50,7 +50,7 @@ export default function Loader({ ready, onSkip }: { ready: boolean; onSkip?: () 
       `}</style>
       {/* le panneau beige est « soufflé » vers la droite ; en mouvement réduit : simple fondu */}
       <div
-        className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-center bg-[#eae6df] font-mono text-zinc-900"
+        className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-center bg-[#e6dfd5] font-mono text-zinc-900"
         style={
           calm
             ? { opacity: gust ? 0 : 1, transition: "opacity 600ms ease" }

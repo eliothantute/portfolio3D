@@ -127,8 +127,8 @@ export const HeroLoader: React.FC<{ lang: Language; onReveal: () => void; onDone
       aria-valuemax={100}
       aria-valuenow={pct}
     >
-      <div className="absolute inset-x-0 top-0 h-1/2 bg-[#eae6df]" style={half(-1)} />
-      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[#eae6df]" style={half(1)} />
+      <div className="absolute inset-x-0 top-0 h-1/2 bg-[#e6dfd5]" style={half(-1)} />
+      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[#e6dfd5]" style={half(1)} />
 
       {/* Ligne d'horizon lors de la transition finale avant la séparation de l'écran */}
       <div className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center">

@@ -60,16 +60,16 @@ export default function FanMark({ shown, ready }: { shown: number; ready: boolea
         {/* pales */}
         <g ref={blades} transform="translate(80 78)">
           {Array.from({ length: 5 }, (_, i) => (
-            <path key={i} d={BLADE} transform={`rotate(${i * 72})`} fill="#eae6df" stroke="#18181b" strokeWidth="1.6" strokeLinejoin="round" />
+            <path key={i} d={BLADE} transform={`rotate(${i * 72})`} fill="#e6dfd5" stroke="#18181b" strokeWidth="1.6" strokeLinejoin="round" />
           ))}
         </g>
         {/* moyeu */}
         <circle cx="80" cy="78" r="10" fill="#18181b" />
-        <circle cx="80" cy="78" r="3" fill="#eae6df" />
+        <circle cx="80" cy="78" r="3" fill="#e6dfd5" />
         {/* pied + socle + voyant */}
         <g fill="none" stroke="#18181b" strokeWidth="2" strokeLinecap="round">
           <path d="M74 142 L72 170 M86 142 L88 170" />
-          <rect x="44" y="170" width="72" height="16" rx="8" fill="#eae6df" />
+          <rect x="44" y="170" width="72" height="16" rx="8" fill="#e6dfd5" />
         </g>
         <circle cx="102" cy="178" r="3.2" fill={mode.color} style={{ transition: "fill 300ms" }} />
       </svg>
