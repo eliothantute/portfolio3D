@@ -13,7 +13,7 @@ interface ContactPanelProps {
 }
 
 
-// Champs « encadrés » : trait fin, angles droits, texte en capitales mono (JetBrains Mono, comme le bouton et les libellés)
+// Champs « encadrés » : trait fin, angles droits, texte en capitales mono (Space Mono, comme le bouton et les libellés)
 const FIELD =
   'w-full rounded-none border border-ink/30 bg-transparent px-4 py-4 font-ui text-sm uppercase text-ink placeholder:text-ink-muted transition-colors hover:border-ink/60 focus:border-ink focus:outline-none sm:px-5 sm:py-5 sm:text-base';
 

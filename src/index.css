@@ -64,9 +64,10 @@ html.diorama-intro #root {
   --color-line: color-mix(in oklab, var(--ink) 15%, transparent); /* filets et bordures : border-line */
   --color-accent: #10b981; /* le vert « vivant » (point, progression) : bg-accent, text-accent */
 
-  /* Typos : trois rôles */
+  /* Typos : deux familles seulement — Space Mono (tout ce qui est mono : titres, libellés, textes, interface) et Fraunces italique (accroches) */
   --font-title: 'Space Mono', 'Space Mono Fallback', ui-monospace, monospace; /* titres : font-title */
-  --font-ui: 'JetBrains Mono', ui-monospace, monospace; /* texte et interface : font-ui */
+  --font-ui: 'Space Mono', 'Space Mono Fallback', ui-monospace, monospace; /* texte et interface : font-ui (même famille que les titres) */
+  --font-mono: 'Space Mono', 'Space Mono Fallback', ui-monospace, monospace; /* classe font-mono (écran de chargement, intro 3D) */
   --font-accent: 'Fraunces', Georgia, 'Times New Roman', serif; /* accroches, en italique : font-accent italic */
 
   /* Échelle de tailles (6 marches ; le display des grands titres reste en cqw, calé sur la largeur) */
@@ -163,7 +164,7 @@ html.diorama-intro #root {
 }
 
 :root {
-  --font-main: 'JetBrains Mono', ui-monospace, monospace;
+  --font-main: 'Space Mono', 'Space Mono Fallback', ui-monospace, monospace;
   --font-head: 'Space Mono', 'Space Mono Fallback', ui-monospace, monospace;
 }
 

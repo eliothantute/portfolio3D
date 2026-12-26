@@ -65,7 +65,7 @@ export const SmokeText: React.FC<{
       : `300 ${fontSize}px 'Space Mono', ui-monospace, monospace`;
     const signFont = serif
       ? `500 ${Math.round(fontSize * 0.34)}px 'Cormorant Garamond', Georgia, serif`
-      : `400 ${Math.round(fontSize * 0.42)}px 'JetBrains Mono', ui-monospace, monospace`;
+      : `400 ${Math.round(fontSize * 0.42)}px 'Space Mono', ui-monospace, monospace`;
     const maxWidth = Math.min(w * 0.8, serif ? 820 : 760);
     const lineHeight = fontSize * (serif ? 1.3 : 1.45);
 

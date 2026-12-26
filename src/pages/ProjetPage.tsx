@@ -5,7 +5,8 @@ import { projectsData } from '../data/projects';
 import { BackLink, DA_CONTAINER, DA_DISPLAY, DA_LABEL, daReveal } from '../components/da';
 import { NextLink } from '../components/NextLink';
 import { CaseMosaic, MOSAIC_MAX, tilesFor } from '../components/CaseMosaic';
-import { HIDDEN_FROM_SELECTION, SECTION_NUM } from '../content/siteMenu';
+import { HIDDEN_FROM_SELECTION } from '../content/siteMenu';
+import { Pill, PillCards, PillList } from '../components/Pills';
 
 /** Projets de la sélection, dans l'ordre du menu : sert au lien « Projet suivant ». */
 const SELECTION = projectsData.fr.filter((p) => contentFor(p.id) && !HIDDEN_FROM_SELECTION.includes(p.id));
@@ -13,13 +14,13 @@ const SELECTION = projectsData.fr.filter((p) => contentFor(p.id) && !HIDDEN_FROM
 /** Retire les « [À COMPLÉTER : …] » du contenu : un visiteur ne doit jamais les lire (le bloc vide est masqué). */
 const clean = (t?: string) => (t ?? '').replace(/\s*\[À COMPLÉTER[^\]]*\]/g, '').trim();
 
-/** Bloc de texte de la double page : petit intitulé mono, puis texte courant en linéale fine. */
+/** Bloc de la double page : petit intitulé mono, puis son contenu (texte courant ou pastilles). */
 const Block: React.FC<{ id: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
   <section aria-labelledby={id} className="break-inside-avoid border-t border-line pb-5 pt-2.5">
     <h2 id={id} className={`mb-2 font-normal text-ink-muted ${DA_LABEL} !text-label sm:!text-label`}>
       {title}
     </h2>
-    <div className="font-ui text-body text-ink/80">{children}</div>
+    <div className="font-ui text-[13.5px] leading-[1.65] text-ink/80">{children}</div>
   </section>
 );
 
@@ -57,9 +58,10 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
           {/* Colonne gauche : l'ouverture de l'article */}
           <header className="flex min-h-0 flex-col lg:col-span-3 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
             <BackLink to="/projets">Tous les projets</BackLink>
-            <p className={`mt-6 text-ink-muted ${DA_LABEL} !text-label sm:!text-label`}>
-              {SECTION_NUM.projets} · {KIND_LABELS[content.kind]} · {project.year}
-            </p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Pill tone="solid">{KIND_LABELS[content.kind]}</Pill>
+              <Pill tone="outline">{project.year}</Pill>
+            </div>
             <motion.h1
               {...daReveal()}
               className={`mt-3 break-words text-ink ${DA_DISPLAY} text-[11vw] sm:text-[7vw] lg:text-[clamp(1.9rem,2.7vw,3.1rem)]`}
@@ -68,7 +70,7 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
             </motion.h1>
             <motion.p
               {...daReveal(0.08)}
-              className="mt-4 text-pretty font-ui text-body font-light leading-[1.45] text-ink/80 lg:text-body xl:text-body"
+              className="mt-4 text-pretty font-accent text-[22px] font-light italic leading-[1.2] text-ink lg:text-[24px] xl:text-[26px]"
             >
               {project.subtitle}
             </motion.p>
@@ -83,9 +85,11 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
                 Voir le site <span aria-hidden="true">↗</span>
               </motion.a>
             )}
-            <p className={`mt-6 text-ink-muted ${DA_LABEL}`}>
-              {content.tags.map((t) => TAG_LABELS[t]).join(' · ')}
-            </p>
+            {content.tags.length > 0 && (
+              <div className="mt-5">
+                <PillList items={content.tags.map((t) => TAG_LABELS[t])} tone="soft" label="Domaines" />
+              </div>
+            )}
 
             <div className="mt-6 sm:columns-2 sm:gap-8 lg:columns-1">
               {texts.contexte && (
@@ -114,29 +118,24 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
 
           {/* Colonne droite : le détail du travail */}
           <aside className="min-h-0 sm:columns-2 sm:gap-8 lg:col-span-3 lg:columns-1 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
-            {texts.role && (
+            {(project.role.length > 0 || texts.role) && (
               <Block id="role" title="Mon rôle">
-                <p>{texts.role}</p>
+                {project.role.length > 0 && <PillList items={project.role} tone="outline" label="Rôles" />}
+                {texts.role && <p className={project.role.length > 0 ? 'mt-3 text-ink/70' : ''}>{texts.role}</p>}
               </Block>
             )}
             {texts.choix.length > 0 && (
             <Block id="tech" title="Choix techniques">
-              <ul className="space-y-2">
-                {texts.choix.map((c) => (
-                  <li key={c} className="relative pl-3.5 before:absolute before:left-0 before:top-[0.7em] before:h-px before:w-2 before:bg-ink/40">
-                    {c}
-                  </li>
-                ))}
-              </ul>
+              <PillCards items={texts.choix} label="Choix techniques" />
             </Block>
             )}
             {texts.resultat && (
               <Block id="resultat" title="Résultat">
-                <p>{texts.resultat}</p>
+                <p className="font-accent text-[19px] font-light italic leading-[1.3] text-ink">{texts.resultat}</p>
               </Block>
             )}
             <Block id="outils" title="Outils">
-              <p className={`text-ink-muted ${DA_LABEL} !text-label !leading-relaxed sm:!text-label`}>{project.stack.join(' · ')}</p>
+              <PillList items={project.stack} tone="solid" label="Outils" />
             </Block>
           </aside>
         </div>

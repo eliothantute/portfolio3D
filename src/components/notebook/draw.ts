@@ -3,7 +3,7 @@ import * as THREE from 'three';
 /**
  * Outils de dessin des pages des carnets de l'accueil (carnet « Projets sélectionnés », carnet « Labo »).
  * Tout est dessiné en canvas : pas d'image à produire, textes traduits, et les vraies polices du site
- * (Space Mono, JetBrains Mono, Newsreader).
+ * (Space Mono).
  *
  * Une page = un canvas au format du carnet (B5 : 0,19 × 0,253 m). Le haut du canvas = le haut de la page.
  */
@@ -19,7 +19,7 @@ const LINE = 'rgba(70, 110, 170, 0.20)';
 const MARGIN = 'rgba(205, 75, 60, 0.38)';
 const TAPE = 'rgba(232, 222, 190, 0.82)';
 
-export const MONO = '"JetBrains Mono", ui-monospace, monospace';
+export const MONO = '"Space Mono", ui-monospace, monospace';
 export const TITLE = '"Space Mono", ui-monospace, monospace';
 export const SERIF = 'Newsreader, Georgia, serif';
 

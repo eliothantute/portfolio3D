@@ -8,7 +8,7 @@ import { ScrambleText } from './ScrambleText';
  * Direction artistique du site, tirée du header / hero :
  * - papier & encre (bg-paper / text-ink), filets de 1 px, ni boîtes grises, ni arrondis, ni pastilles ;
  * - titres : Space Mono gras en capitales, très serrés (comme le logo ELIOT LAB) ;
- * - libellés : JetBrains Mono en petites capitales très espacées ;
+ * - libellés : Space Mono en petites capitales très espacées ;
  * - une seule couleur vive : l'aplat « couleur de l'arbre » au survol (useHoverColor) et le point vert ;
  * - animations : montée en fondu (hero-in) et libellés qui se décodent (ScrambleText).
  * Toutes les sections importent ces réglages : modifier ici harmonise tout le site.

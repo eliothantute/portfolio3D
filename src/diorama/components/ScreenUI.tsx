@@ -12,7 +12,7 @@ import { laptop } from "@/src/diorama/lib/laptop";
 // Dessinée sur un canvas 2D → texture : elle passe par le même post-traitement que le reste (bloom, tone mapping, DoF).
 const CW = 2048, CH = 1331;
 const SHOW_FROM = 0.78; // apparaît avec le dernier chapitre
-const MONO = `"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace`;
+const MONO = `"Space Mono", ui-monospace, Menlo, Consolas, monospace`;
 // bouton « Entrer » : grande zone cliquable au centre de la dalle
 const BX0 = 96, BX1 = CW - 96, BY0 = 380, BY1 = 980;
 
