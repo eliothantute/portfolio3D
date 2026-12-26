@@ -36,6 +36,10 @@ export interface CaseStudy {
   role: string;
   choixTechniques: string[];
   resultat: string;
+  /** Déroulé du travail, étape par étape (affiché dans « Processus »). */
+  processus?: string[];
+  /** Retour d'un client : texte, auteur et sa qualité. Jamais inventé : rien ne s'affiche sans ce champ. */
+  temoignage?: { texte: string; auteur: string; role: string };
   /** Captures supplémentaires (chemins dans /public ou images importées). La capture principale vient de projects.ts. */
   captures?: string[];
   /** Remplace la capture principale par une image qui change à chaque survol. */
@@ -71,7 +75,18 @@ export const PROJETS: Record<string, ProjectContent> = {
         'Viewer Three.js à 360° dans un studio noir : sol réfléchissant, éclairage studio, shader daim sur mesure, chargé uniquement à l’ouverture pour garder la page légère.',
         'Vidéos 360° au format 16:9 et 9:16 rendues avec Blender Cycles pour les réseaux sociaux du club.',
       ],
-      resultat: 'Boutique en ligne et utilisée par le club. [À COMPLÉTER : retour du client ou premières ventes]',
+      processus: [
+        'Départ : le client avait déjà ses assets et son ancien design. J’ai repris ses images, je les ai améliorées et mises aux bonnes dimensions et aux bons formats.',
+        'Jour 1 : designs pour l’impression, création d’assets et d’images pour la boutique.',
+        'Jour 2 : boutique en ligne avec tunnel de paiement Stripe et webhook. Le client est prêt à vendre ses produits.',
+        'Jour 3 : visuels 3D et vidéos teaser. D’autres vidéos sont en cours.',
+      ],
+      resultat: 'Trois jours de travail. Le client était prêt à vendre à la fin du deuxième jour ; d’autres vidéos sont en cours.',
+      temoignage: {
+        texte: 'Très rapide et content du résultat.',
+        auteur: 'Marco Pelo',
+        role: 'Professeur et coach de Muay Thai, compétiteur depuis 20 ans',
+      },
     },
   },
   'atelier-berger': {

@@ -42,6 +42,7 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
     besoin: clean(cs.besoin),
     role: clean(cs.role),
     resultat: clean(cs.resultat),
+    processus: (cs.processus ?? []).map(clean).filter(Boolean),
     choix: cs.choixTechniques.map(clean).filter(Boolean),
   };
   const link = project.liveUrl;
@@ -127,6 +128,18 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
               </ul>
             </Block>
             )}
+            {texts.processus.length > 0 && (
+              <Block id="processus" title="Processus">
+                <ul className="flex flex-col gap-2.5">
+                  {texts.processus.map((t) => (
+                    <li key={t} className="flex gap-2.5">
+                      <span aria-hidden="true" className="select-none text-ink-muted">—</span>
+                      <span>{t}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Block>
+            )}
             {texts.resultat && (
               <Block id="resultat" title="Résultat">
                 <p>{texts.resultat}</p>
@@ -137,6 +150,19 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
             </Block>
           </aside>
         </div>
+
+        {/* Témoignage du client (uniquement s'il est renseigné dans projets.ts) */}
+        {cs.temoignage && (
+          <figure className="mt-16 border-t border-line pt-3" aria-label="Témoignage">
+            <figcaption className={`mb-6 text-ink-muted ${DA_LABEL} !text-label sm:!text-label`}>Témoignage</figcaption>
+            <blockquote className="max-w-[28ch] text-balance font-accent text-[30px] font-light italic leading-[1.15] text-ink sm:text-[40px] lg:text-[52px]">
+              « {cs.temoignage.texte} »
+            </blockquote>
+            <p className={`mt-6 ${DA_LABEL} !text-label sm:!text-label`}>
+              {cs.temoignage.auteur} <span className="text-ink-muted">· {cs.temoignage.role}</span>
+            </p>
+          </figure>
+        )}
 
         {/* Sous la double page : images en plus et contenus intégrés */}
         {overflow.length > 0 && (
