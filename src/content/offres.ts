@@ -48,6 +48,7 @@ export const OFFRES: Offre[] = [
       'Missions à la journée, renfort d’équipe ou sous-traitance ; ouvert à une collaboration plus longue ou à une embauche selon le projet',
     ],
     projets: ['atelier-berger', 'elora', 'aum-paris', 'disfocus'],
+    argument: 'Un projet se livre en général en 1 à 2 jours, et encore plus vite quand vous arrivez avec une idée précise, vos assets et vos références.',
     prix: 'Tarif journalier à partir de 350 € HT',
     cta: { label: 'M’envoyer votre maquette', href: mail('Maquette à intégrer') },
   },

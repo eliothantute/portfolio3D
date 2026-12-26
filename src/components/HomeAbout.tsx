@@ -48,11 +48,11 @@ export const HomeAbout: React.FC<{ lang: Language; projects: Project[] }> = ({ l
   const story = fr
     ? [
         'Musique depuis 2018 : producteur electro, DJ, sound designer. Cinq ans de cuisine, chef de ramen. Aujourd’hui développeur front-end autodidacte : OpenClassrooms, tutoriels et pratique.',
-        'Sites et interfaces web sur mesure : direction visuelle, intégration fidèle au pixel, animation et 3D quand elle sert le propos.',
+        'Sites et interfaces web sur mesure : direction visuelle, intégration fidèle au pixel, animation et 3D quand elle sert le propos. En général livrés en 1 à 2 jours, plus vite encore si le client a déjà ses assets et ses références.',
       ]
     : [
         'Music since 2018: electro producer, DJ, sound designer. Five years in kitchens, as a ramen chef. Today a self-taught front-end developer: OpenClassrooms, tutorials and practice.',
-        'Custom websites and interfaces: art direction, pixel-perfect integration, animation and 3D when it serves the idea.',
+        'Custom websites and interfaces: art direction, pixel-perfect integration, animation and 3D when it serves the idea. Usually delivered in 1 to 2 days, faster still when the client already has assets and references.',
       ];
   return (
     <section aria-labelledby="home-about-title" className="relative z-10 bg-paper pb-section pt-section text-ink">
