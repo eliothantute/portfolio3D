@@ -58,7 +58,7 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
       <article className={DA_CONTAINER}>
         <div className="grid grid-cols-1 gap-x-8 gap-y-10 lg:grid-cols-12 lg:items-start lg:gap-y-0 xl:gap-x-10">
           {/* Colonne gauche : l'ouverture de l'article */}
-          <header className="flex flex-col lg:col-span-3">
+          <header className="flex flex-col lg:sticky lg:top-24 lg:col-span-3 lg:max-h-[calc(100svh-7rem)] lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
             <BackLink to="/projets">Tous les projets</BackLink>
             <p className={`mt-6 text-ink-muted ${DA_LABEL} !text-label sm:!text-label`}>
               {[KIND_LABELS[content.kind], project.year].join(' · ')}
@@ -94,16 +94,7 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
                   <p>{texts.besoin}</p>
                 </Block>
               )}
-              {cs.defi && (
-                <Block id="defi" title="Défi">
-                  <p>{cs.defi.texte}</p>
-                  <div className="mt-3">
-                    <PillList items={cs.defi.outils} tone="outline" label="Chaîne d’outils" />
-                  </div>
-                </Block>
-              )}
             </div>
-
           </header>
 
           {/* Centre : les images */}
@@ -122,6 +113,14 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
               <Block id="role" title="Mon rôle">
                 {project.role.length > 0 && <PillList items={project.role} tone="outline" label="Rôles" />}
                 {texts.role && <p className={project.role.length > 0 ? 'mt-3' : ''}>{texts.role}</p>}
+              </Block>
+            )}
+            {cs.defi && (
+              <Block id="defi" title="Défi">
+                <p>{cs.defi.texte}</p>
+                <div className="mt-3">
+                  <PillList items={cs.defi.outils} tone="outline" label="Chaîne d’outils" />
+                </div>
               </Block>
             )}
             {texts.choix.length > 0 && (
