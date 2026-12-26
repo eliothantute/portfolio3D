@@ -1,13 +1,16 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { NOTEBOOK_FOCUS, NOTEBOOK_POSE, sampleCamera } from "@/src/diorama/lib/cameraKeyframes";
+import { NOTEBOOK_FOCUS, NOTEBOOK_POSE, PHONE_POSE, PHONE_POSE_PORTRAIT, WIN, WINDOW_FRAME, sampleCamera } from "@/src/diorama/lib/cameraKeyframes";
 import { dirToDesk, toDesk } from "@/src/diorama/lib/stand";
+import { phone } from "@/src/diorama/lib/phone";
+import { windowView } from "@/src/diorama/lib/windowview";
 import { SITE_FULL, deskCursor, focus, notebook, scroll, site } from "@/src/diorama/lib/scroll";
 
 // Caméra pilotée par le scroll : interpole entre les keyframes des 4 chapitres, avec amortissement
 // (le scroll Lenis est déjà lissé ; l'amortissement ici lisse les à-coups de ScrollTrigger).
 const Y = new THREE.Vector3(0, 1, 0);
+const phTarget = new THREE.Vector3(), phPos = new THREE.Vector3(), wnPos = new THREE.Vector3();
 const nbOff = new THREE.Vector3(), nbPos = new THREE.Vector3(), nbTarget = new THREE.Vector3();
 // site en direct : face à l'écran (centre de la dalle + 0,34 m le long de sa normale (0, 0.31, 0.95))
 const SITE_TARGET = toDesk(new THREE.Vector3(0, 0.122, -0.24));
@@ -114,11 +117,11 @@ export default function CameraRig() {
     // site ouverts, souris du bureau en main (le curseur sert alors à viser l'écran) et sur écran tactile
     // tactile : la tête réagit dès le plan d'ouverture (plus discrète en plan serré : 0,45), sinon l'inclinaison semblait « ne rien faire »
     const headOn = (COARSE && !gyro.on) || deskCursor.grabbed ? 0
-      : (COARSE ? THREE.MathUtils.lerp(0.45, 1, THREE.MathUtils.smoothstep(s.p, 0.2, 0.4)) : THREE.MathUtils.smoothstep(s.p, 0.2, 0.4)) * (1 - notebook.e) * (1 - site.e);
+      : (COARSE ? THREE.MathUtils.lerp(0.45, 1, THREE.MathUtils.smoothstep(s.p, 0.2, 0.4)) : THREE.MathUtils.smoothstep(s.p, 0.2, 0.4)) * (1 - notebook.e) * (1 - site.e) * (1 - phone.e);
     // glissement du doigt : suivi direct pendant le geste, retour au centre en douceur au lâcher
     if (!touchLook.down) touchLook.target = THREE.MathUtils.damp(touchLook.target, 0, 2.2, dt);
     touchLook.cur = THREE.MathUtils.damp(touchLook.cur, touchLook.target, 26, dt);
-    const touchGate = (1 - notebook.e) * (1 - site.e) * (deskCursor.grabbed ? 0 : 1);
+    const touchGate = (1 - notebook.e) * (1 - site.e) * (1 - phone.e) * (deskCursor.grabbed ? 0 : 1);
     const hxGoal = THREE.MathUtils.clamp(COARSE ? gyro.x : state.pointer.x, -1, 1) * headOn + touchLook.cur * touchGate;
     s.hx = THREE.MathUtils.damp(s.hx, THREE.MathUtils.clamp(hxGoal, -1.2, 1.2), touchLook.down ? 18 : 4, dt);
     s.hy = THREE.MathUtils.damp(s.hy, THREE.MathUtils.clamp(COARSE ? gyro.y : state.pointer.y, -1, 1) * headOn, 3, dt);
@@ -133,6 +136,39 @@ export default function CameraRig() {
       s.pos.lerp(nbPos.set(...NOTEBOOK_FOCUS).add(off), e);
       s.target.lerp(nbTarget.set(...NOTEBOOK_FOCUS), e);
       s.look.lerp(s.target, e); // pas de retard de visée pendant le vol
+    }
+
+    // iPhone ouvert : la caméra vient au-dessus du téléphone, bien droit (haut de l'écran en haut de l'image), qui remplit le cadre
+    phone.e = THREE.MathUtils.damp(phone.e, phone.open ? 1 : 0, 3.2, dt);
+    const phoneFov = portrait ? 38 : 30;
+    if (phone.e > 0.001) {
+      const e = THREE.MathUtils.smootherstep(phone.e, 0, 1);
+      const pose = portrait ? PHONE_POSE_PORTRAIT : PHONE_POSE;
+      const tv = Math.tan(THREE.MathUtils.degToRad(phoneFov) / 2), th = tv * aspect;
+      const dist = Math.max(0.172 / (2 * tv * 0.86), 0.084 / (2 * th * 0.9)); // 17,2 cm de haut / 8,4 cm de large dans le cadre
+      const pitch = THREE.MathUtils.degToRad(82); // presque à la verticale (écran bien lisible, un soupçon de perspective)
+      const yaw = pose.rotationY;
+      phTarget.set(pose.position[0], 0.006, pose.position[2]);
+      // le haut du téléphone est vers -Z local : la caméra se place du côté du bas pour le voir à l'endroit
+      phPos.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist).add(phTarget);
+      s.pos.lerp(phPos, e);
+      s.target.lerp(phTarget, e);
+      s.look.lerp(s.target, e);
+    }
+
+    // fenêtre ouverte : la caméra se pose face à la vitre, au niveau du regard (la souris / le gyroscope fait bouger la tête : parallaxe)
+    windowView.e = THREE.MathUtils.damp(windowView.e, windowView.open ? 1 : 0, 2.6, dt);
+    const winFov = portrait ? 62 : 34; // portrait : champ plus large pour rester près de la vitre (sinon la caméra recule derrière le MacBook)
+    if (windowView.e > 0.001) {
+      const e = THREE.MathUtils.smootherstep(windowView.e, 0, 1);
+      const tv = Math.tan(THREE.MathUtils.degToRad(winFov) / 2), th = tv * aspect;
+      // ordinateur : la vitre remplit ~84 % du cadre ; téléphone (cadre étroit) : elle remplit toute la largeur (un vrai zoom, le cadre déborde un peu)
+      const dist = Math.max(WIN.h / (2 * tv * 0.84), WIN.w / (2 * th * (portrait ? 1.04 : 0.84)));
+      wnPos.copy(WINDOW_FRAME.center).addScaledVector(WINDOW_FRAME.normal, dist);
+      wnPos.y += portrait ? 0.24 : 0.11; // au-dessus du centre : on passe par-dessus la lampe, et le décor incliné se lit mieux
+      s.pos.lerp(wnPos, e);
+      s.target.lerp(WINDOW_FRAME.center, e);
+      s.look.lerp(s.target, e);
     }
 
     // site ouvert sur l'écran : la caméra se place face à la dalle pour pouvoir naviguer dans le site
@@ -152,15 +188,20 @@ export default function CameraRig() {
     // regard tourné : direction de visée pivotée (lacet autour de Y, tangage autour de l'axe droit) + léger décalage
     hDir.subVectors(s.look, s.pos);
     hRight.crossVectors(hDir, Y).normalize();
-    camera.position.copy(s.pos).addScaledVector(hRight, s.hx * HEAD_SHIFT).addScaledVector(Y, s.hy * HEAD_SHIFT * 0.5);
+    const shift = HEAD_SHIFT * (1 + 2.2 * windowView.e); // face à la vitre, la tête se déplace plus : on voit le paysage « bouger » derrière le cadre
+    camera.position.copy(s.pos).addScaledVector(hRight, s.hx * shift).addScaledVector(Y, s.hy * shift * 0.5);
     hDir.applyAxisAngle(Y, -s.hx * HEAD_YAW).applyAxisAngle(hRight, s.hy * HEAD_PITCH);
     hLook.copy(camera.position).add(hDir);
+    // face à la vitre : la tête glisse mais le regard reste sur la fenêtre (parallaxe pure, rien ne se décentre)
+    if (windowView.e > 0.001) hLook.lerp(s.look, THREE.MathUtils.smootherstep(windowView.e, 0, 1));
     camera.lookAt(hLook);
     focus.copy(hLook);
     let f = THREE.MathUtils.lerp(fov, portrait ? 52 : 36, THREE.MathUtils.smootherstep(notebook.e, 0, 1));
     f = THREE.MathUtils.lerp(f, portrait ? SITE_FOV_PORTRAIT : SITE_FOV, THREE.MathUtils.smootherstep(site.e, 0, 1));
     // arrivée dans l'écran → plein écran
     if (site.index >= 0 && !site.full && site.e > 0.985) { site.full = true; window.dispatchEvent(new Event(SITE_FULL)); }
+    f = THREE.MathUtils.lerp(f, phoneFov, THREE.MathUtils.smootherstep(phone.e, 0, 1));
+    f = THREE.MathUtils.lerp(f, winFov, THREE.MathUtils.smootherstep(windowView.e, 0, 1));
     if (Math.abs(camera.fov - f) > 1e-3) {
       camera.fov = f;
       camera.updateProjectionMatrix();

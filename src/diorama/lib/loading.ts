@@ -11,5 +11,5 @@ import { LITE } from "./device";
 export const modelUrl = (name: string) => `/diorama/models/${LITE ? "mobile/" : ""}${name}.glb`;
 
 // Assets de la première image, préchargés dès le HTML (layout.tsx) pour ne pas attendre le JS de la scène.
-export const PRELOAD_MODELS = ["macbook", "noodles_bowl_sf", "lays_bag", "mini_figurine"].map(modelUrl);
+export const PRELOAD_MODELS = ["macbook", "noodles_bowl_sf", "lays_bag", "mini_figurine", "iphone"].map(modelUrl);
 export const PRELOAD_TEXTURES = ["/diorama/textures/notebook_cover.jpg", "/diorama/textures/notebook_spread.jpg", "/diorama/textures/pocari_label.jpg", "/diorama/textures/bit_studio_flyer.jpg"];

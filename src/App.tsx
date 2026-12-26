@@ -251,7 +251,7 @@ export default function App() {
 
       <div className="relative z-10">
         {/* Karma : immersion complète, pas de barre de navigation (un petit retour discret dans la scène) */}
-        {shown.pathname !== '/lab/karma' && (
+        {!(shown.pathname.startsWith('/lab/karma') || location.pathname.startsWith('/lab/karma')) && (
         <Navbar
           lang={lang}
           setLang={setLang}

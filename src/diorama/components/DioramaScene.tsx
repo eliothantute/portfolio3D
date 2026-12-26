@@ -14,6 +14,8 @@ import { KeyCard, Leaflet } from "./Props";
 import ScreenUI from "./ScreenUI";
 import { MiniFan } from "./MiniFan";
 import { Mouse } from "./Mouse";
+import { Phone } from "./Phone";
+import { WindowWall } from "./WindowScene";
 import { PocariBottle } from "./PocariBottle";
 import { ToiletPaper } from "./ToiletPaper";
 import { RamenBowl } from "./NoodlesBowl";
@@ -26,7 +28,7 @@ import { TABLE_TAP } from "@/src/diorama/lib/airflow";
 import { useTap } from "@/src/diorama/lib/useTap";
 import { deskCursor, scroll, site } from "@/src/diorama/lib/scroll";
 import Steam from "./Steam";
-import { MOUSE_MOBILE, PLACEMENT, POCARI_TARGET, TABLE_POSE } from "@/src/diorama/lib/cameraKeyframes";
+import { MOUSE_MOBILE, PLACEMENT, POCARI_TARGET, TABLE_POSE, WINDOW_POSE } from "@/src/diorama/lib/cameraKeyframes";
 import { normalizer } from "@/src/diorama/lib/tuneModel";
 import { STAND } from "@/src/diorama/lib/stand";
 import { LaptopStand } from "./LaptopStand";
@@ -229,6 +231,12 @@ function Scene({ quality, mobile }: { quality: 0 | 1 | 2; mobile: boolean }) {
           <meshStandardMaterial color={mobile ? SCENE_CONFIG.tableColorLite : SCENE_CONFIG.tableColor} roughness={0.85} metalness={0} />
         </RoundedBox>
       </group>
+      {/* fenêtre : pan de mur sur le bord gauche de la table, ouvert sur un paysage doux (jour / nuit) */}
+      <group position={TABLE_POSE.position} rotation={[0, TABLE_POSE.rotationY, 0]}>
+        <group position={WINDOW_POSE.position} rotation={[0, Math.PI / 2 + WINDOW_POSE.turn, 0]}>
+          <WindowWall />
+        </group>
+      </group>
       <LaptopStand />
       {/* MacBook sur son support : tout pivote d'un bloc autour de l'arête avant (voir lib/stand.ts) ; les éléments
           gardent leurs coordonnées d'origine (le groupe intérieur annule le décalage du pivot) */}
@@ -275,6 +283,8 @@ function Scene({ quality, mobile }: { quality: 0 | 1 | 2; mobile: boolean }) {
       {/* lampe de bureau articulée : éclaire la scène la nuit, clic = allumer / éteindre */}
       <DeskLamp shadows={!mobile} />
       <MiniFan />
+      {/* iPhone : contact (survol = appel manqué de maman, clic = fiche de contact) */}
+      <Phone />
       <Mouse position={(mobile ? MOUSE_MOBILE : PLACEMENT.mouse).position} rotation={[0, (mobile ? MOUSE_MOBILE : PLACEMENT.mouse).rotationY - Math.PI / 2, 0]} />
       {/* figurine : vacille quand on tapote la table */}
       <Wobble position={PLACEMENT.figurine.position} gain={1.3}>
@@ -347,7 +357,8 @@ export default function DioramaScene() {
       shadows={LITE ? false : "percentage"} // lite : ombres de contact seulement
       dpr={LITE ? dpr : [1, 2]} // DPR 3 plafonné à 2
       // mobile : pas d'anticrénelage MSAA (le rendu 2× lisse déjà les bords ; ses tampons ×4 pèsent sur la mémoire GPU)
-      gl={{ antialias: !LITE, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: SCENE_CONFIG.exposure }}
+      gl={{ antialias: !LITE, stencil: true, // stencil : portail de la fenêtre (WindowScene)
+         powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: SCENE_CONFIG.exposure }}
       onCreated={({ gl, scene }) => {
         gl.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setLost(true); });
         if (import.meta.env.DEV) (globalThis as { __three?: unknown }).__three = { gl, scene }; // inspection mémoire (dev)

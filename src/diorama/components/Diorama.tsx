@@ -5,6 +5,9 @@ import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode 
 import { createPortal } from "react-dom";
 import { GRAB_CHANGED, SITE_FULL, deskCursor, notebook, scroll, site } from "@/src/diorama/lib/scroll";
 import { CLOSE_NOTEBOOK, OPEN_NOTEBOOK } from "@/src/diorama/lib/notebook";
+import { CLOSE_PHONE, OPEN_PHONE, PHONE_PROJECTS, phone } from "@/src/diorama/lib/phone";
+import { PhoneSheet, PhoneTip } from "./PhoneContact";
+import { CLOSE_WINDOW, OPEN_WINDOW, windowView } from "@/src/diorama/lib/windowview";
 import { ENTER } from "@/src/diorama/lib/enter";
 import { NIGHT_CHANGED, TOGGLE_NIGHT, ambience } from "@/src/diorama/lib/ambience";
 import { SCENE_READY, loadState } from "@/src/diorama/lib/loading";
@@ -54,6 +57,8 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
   const content = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const [nbOpen, setNbOpen] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false); // fiche de contact (iPhone du bureau)
+  const [winOpen, setWinOpen] = useState(false); // vue « regarder dehors » (fenêtre)
   const [entering, setEntering] = useState(false); // plongée dans l'écran en cours
   const [leaving, setLeaving] = useState(false); // fondu de sortie vers le site
   const [grabbed, setGrabbed] = useState(false);
@@ -106,7 +111,18 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       document.body.style.cursor = "";
     };
     const arrived = () => leave.current();
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && notebook.open) close(); };
+    // iPhone : la fiche de contact s'ouvre par-dessus la scène, défilement figé
+    const openPhone = () => { if (site.index >= 0) return; phone.open = true; setPhoneOpen(true); lenis.stop(); document.body.style.cursor = ""; };
+    const closePhone = () => { phone.open = false; setPhoneOpen(false); if (!notebook.open) lenis.start(); };
+    const openWin = () => { if (site.index >= 0 || phone.open) return; windowView.open = true; setWinOpen(true); lenis.stop(); document.body.style.cursor = ""; };
+    const closeWin = () => { windowView.open = false; setWinOpen(false); if (!notebook.open) lenis.start(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { if (windowView.open) closeWin(); else if (phone.open) closePhone(); else if (notebook.open) close(); } };
+    window.addEventListener(OPEN_WINDOW, openWin);
+    window.addEventListener(CLOSE_WINDOW, closeWin);
+    const phoneProjects = () => { closePhone(); toProjectsRef.current(); };
+    window.addEventListener(PHONE_PROJECTS, phoneProjects);
+    window.addEventListener(OPEN_PHONE, openPhone);
+    window.addEventListener(CLOSE_PHONE, closePhone);
     window.addEventListener(OPEN_NOTEBOOK, open);
     window.addEventListener(CLOSE_NOTEBOOK, close);
     window.addEventListener(ENTER, enter);
@@ -137,6 +153,13 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       onUpdate: (self) => { scroll.progress = self.progress; },
     });
     return () => {
+      window.removeEventListener(OPEN_WINDOW, openWin);
+      window.removeEventListener(CLOSE_WINDOW, closeWin);
+      windowView.open = false;
+      window.removeEventListener(PHONE_PROJECTS, phoneProjects);
+      window.removeEventListener(OPEN_PHONE, openPhone);
+      window.removeEventListener(CLOSE_PHONE, closePhone);
+      phone.open = false;
       window.removeEventListener(OPEN_NOTEBOOK, open);
       window.removeEventListener(CLOSE_NOTEBOOK, close);
       window.removeEventListener(ENTER, enter);
@@ -160,9 +183,11 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
   }, []);
 
   const tone = night ? `text-zinc-100 ${HALO_NIGHT}` : `text-zinc-900 ${HALO_DAY}`;
-  const busy = nbOpen || entering;
+  const busy = nbOpen || entering || phoneOpen || winOpen;
   // repère de chapitres : un clic emmène la caméra au plan voulu (défilement doux du calque)
   const toProjects = () => { landing.projects = true; leave.current(); };
+  const toProjectsRef = useRef(toProjects);
+  toProjectsRef.current = toProjects;
   const jump = (p: number) => {
     const l = lenisRef.current, w = root.current;
     if (!l || !w) return;
@@ -190,6 +215,8 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       </div>
       <Loader ready={ready} onSkip={toProjects} />
       <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} onEnter={toProjects} onExplore={() => jump(0.4)} />
+      <PhoneTip night={night} />
+      <PhoneSheet open={phoneOpen} />
       <ScrollSpy visible={ready && !busy && !leaving} night={night} onJump={jump} />
 
       {/* CTA : entrer directement sur le site, toujours à portée */}
@@ -225,6 +252,20 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
         </button>
       </div>
 
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new Event(CLOSE_WINDOW))}
+        className={`fixed right-6 top-6 z-20 rounded-full border border-zinc-900/30 bg-[#eae6df]/70 px-4 py-2 text-xs uppercase tracking-wider text-zinc-900 backdrop-blur transition hover:bg-zinc-900 hover:text-white ${winOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      >
+        Fermer la fenêtre ✕
+      </button>
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new Event(CLOSE_PHONE))}
+        className={`fixed right-6 top-6 z-20 rounded-full border border-zinc-900/30 bg-[#eae6df]/70 px-4 py-2 text-xs uppercase tracking-wider text-zinc-900 backdrop-blur transition hover:bg-zinc-900 hover:text-white ${phoneOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      >
+        Fermer ✕
+      </button>
       <button
         type="button"
         onClick={() => window.dispatchEvent(new Event(CLOSE_NOTEBOOK))}

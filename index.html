@@ -36,7 +36,7 @@
             document.head.appendChild(l);
           });
           window.__glb = {};
-          ['macbook', 'noodles_bowl_sf', 'lays_bag', 'mini_figurine'].forEach(function (n) {
+          ['macbook', 'noodles_bowl_sf', 'lays_bag', 'mini_figurine', 'iphone'].forEach(function (n) {
             var u = '/diorama/models/' + (lite ? 'mobile/' : '') + n + '.glb';
             window.__glb[u] = fetch(u).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).catch(function () { return null; });
           });

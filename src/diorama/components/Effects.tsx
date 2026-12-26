@@ -14,7 +14,7 @@ export default function Effects({ quality }: { quality: 0 | 1 | 2 }) {
 
 function EffectsLow() {
   return (
-    <EffectComposer multisampling={0} enableNormalPass={false}>
+    <EffectComposer multisampling={0} enableNormalPass={false} stencilBuffer>
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <SMAA />
     </EffectComposer>
@@ -23,7 +23,7 @@ function EffectsLow() {
 
 function EffectsMedium() {
   return (
-    <EffectComposer multisampling={0} enableNormalPass={false}>
+    <EffectComposer multisampling={0} enableNormalPass={false} stencilBuffer>
       <N8AO aoRadius={0.06} distanceFalloff={0.5} intensity={2.2} quality="medium" halfRes />
       <Bloom mipmapBlur intensity={0.25} luminanceThreshold={1.08} luminanceSmoothing={0.2} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
@@ -35,7 +35,7 @@ function EffectsMedium() {
 
 function EffectsHigh() {
   return (
-    <EffectComposer multisampling={0} enableNormalPass={false}>
+    <EffectComposer multisampling={0} enableNormalPass={false} stencilBuffer>
       <N8AO aoRadius={0.07} distanceFalloff={0.5} intensity={2.6} quality="high" />
       <Bloom mipmapBlur intensity={0.3} luminanceThreshold={1.08} luminanceSmoothing={0.2} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
