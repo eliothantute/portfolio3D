@@ -14,7 +14,6 @@ import { SCENE_READY, loadState } from "@/src/diorama/lib/loading";
 import { landing } from "../intro";
 import Loader from "./Loader";
 import Hint from "./Hint";
-import NextStep from "./NextStep";
 import ScrollSpy from "./ScrollSpy";
 import { HALO_DAY, HALO_NIGHT } from "@/src/diorama/lib/ui";
 import { SOUND_CHANGED, isSoundOn, setSound, stopSoundEngine } from "@/src/diorama/lib/sound";
@@ -29,6 +28,8 @@ import { SOUND_CHANGED, isSoundOn, setSound, stopSoundEngine } from "@/src/diora
 const DioramaScene = lazy(() => import("./DioramaScene"));
 
 const FADE_MS = 700;
+// Plans de caméra de la visite tactile (progression 0→1, voir cameraKeyframes.ts) : écran, table, carnet, fenêtre, ventilateur, écran final
+const STOPS = [0, 0.55, 0.66, 0.73, 0.8, 1];
 const ICON_BTN = "flex h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center opacity-70 transition hover:scale-110 hover:opacity-100";
 const Svg = ({ children }: { children: ReactNode }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -194,6 +195,33 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
     if (!l || !w) return;
     l.scrollTo(p * (w.scrollHeight - w.clientHeight), { duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 3) });
   };
+  // Tactile : un balayage = un plan de caméra (pas de défilement libre, trop flou à doigt : scroll + caméra + indices se superposaient).
+  // Balayer vers le haut avance au plan suivant, vers le bas revient au précédent ; ignoré quand un panneau est ouvert,
+  // quand on vise avec la souris du bureau, ou pendant la transition en cours.
+  const jumpRef = useRef(jump);
+  jumpRef.current = jump;
+  const blockedRef = useRef(false);
+  blockedRef.current = busy || grabbed || leaving || !ready;
+  useEffect(() => {
+    const el = root.current;
+    if (!el || !matchMedia("(pointer: coarse)").matches) return;
+    let x0 = 0, y0 = 0, tracking = false, lockUntil = 0;
+    const onStart = (e: TouchEvent) => { tracking = e.touches.length === 1; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; };
+    const onEnd = (e: TouchEvent) => {
+      if (!tracking) return;
+      tracking = false;
+      const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if (blockedRef.current || performance.now() < lockUntil || Math.abs(dy) < 45 || Math.abs(dy) < Math.abs(dx) * 1.2) return;
+      const p = scroll.progress;
+      const target = dy < 0 ? STOPS.find((s) => s > p + 0.02) : [...STOPS].reverse().find((s) => s < p - 0.02);
+      if (target === undefined) return;
+      lockUntil = performance.now() + 1100;
+      jumpRef.current(target);
+    };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchend", onEnd, { passive: true });
+    return () => { el.removeEventListener("touchstart", onStart); el.removeEventListener("touchend", onEnd); };
+  }, []);
 
   return createPortal(
     <div
@@ -201,7 +229,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       data-lenis-prevent=""
       data-diorama-intro=""
       aria-label="Intro : bureau 3D interactif"
-      className={`fixed inset-0 z-[200] touch-pan-y overflow-y-auto overscroll-contain bg-[#eae6df] font-mono text-zinc-900 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-opacity ease-out motion-reduce:transition-none ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      className={`fixed inset-0 z-[200] touch-pan-y overflow-y-auto overscroll-contain pointer-coarse:overflow-y-hidden bg-[#eae6df] font-mono text-zinc-900 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-opacity ease-out motion-reduce:transition-none ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
       style={{ transitionDuration: `${FADE_MS}ms` }}
     >
       {/* La scène est « sticky » (et non « fixed ») : au tactile, un geste posé sur un élément fixed fait défiler la page
@@ -216,10 +244,9 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
         </SceneBoundary>
       </div>
       {/* longueur du parcours au scroll */}
-      <div ref={content} className="relative" style={{ height: "700vh" }} />
+      <div ref={content} className="pointer-events-none relative" style={{ height: "700vh" }} />
       <Loader ready={ready} onSkip={toProjects} />
-      <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} onEnter={toProjects} onExplore={() => jump(0.4)} />
-      <NextStep visible={ready && !busy && !grabbed && !leaving} night={night} onJump={jump} />
+      <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} onEnter={toProjects} onExplore={() => jump(STOPS[1])} />
       <PhoneTip night={night} />
       <PhoneSheet open={phoneOpen} />
       <ScrollSpy visible={ready && !busy && !leaving} night={night} onJump={jump} />

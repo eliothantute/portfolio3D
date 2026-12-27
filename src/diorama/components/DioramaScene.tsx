@@ -149,7 +149,7 @@ function ThrottledContactShadows({ every }: { every: number }) {
   const [, setTick] = useState(0);
   const n = useRef(0);
   useFrame(() => { if (++n.current % every === 0) setTick((t) => (t + 1) % 1000); }); // re-rendu = 1 mise à jour
-  return <ContactShadows frames={1} position={[0, 0.002, 0]} scale={3.5} far={0.4} blur={1.8} opacity={SCENE_CONFIG.contactShadowOpacity} color="#1e1b18" resolution={512} />;
+  return <ContactShadows frames={1} position={[0, 0.002, 0]} scale={3.5} far={0.4} blur={1.8} opacity={SCENE_CONFIG.contactShadowOpacity} color="#1e1b18" resolution={1024} />;
 }
 
 function AutoClear({ on }: { on: boolean }) {
@@ -357,7 +357,7 @@ export default function DioramaScene() {
     );
   return (
     <Canvas
-      shadows={LITE ? false : "percentage"} // lite : ombres de contact seulement
+      shadows="percentage" // ombres portées aussi sur mobile (une seule carte 1024) : sans elles les objets « flottent » sur la table
       dpr={LITE ? dpr : [1, 2]} // DPR 3 plafonné à 2
       // anticrénelage MSAA aussi sur mobile : sans lui, les arêtes (écran, bol, bouteille) sont en escalier même en 2×
       gl={{ antialias: true, stencil: true, // stencil : portail de la fenêtre (WindowScene)

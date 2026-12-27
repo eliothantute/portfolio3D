@@ -50,8 +50,9 @@ export default function Hint({ ready, night, hidden, onEnter, onExplore }: { rea
       ? touch ? "Touche « Entrer » sur l’écran" : "Prends la souris — clique « Entrer » sur l’écran"
       : phase === "objects" || phase === "done" // garde le texte pendant le fondu de sortie
       ? touch ? "Touche les objets — lampe, ventilateur, chips…" : "Clique les objets — lampe, ventilateur, chips, écran…"
-      : touch ? "Fais défiler pour explorer" : "Scroll pour explorer";
-  const visible = !hidden && (phase === "scroll" || phase === "objects" || phase === "projects");
+      : touch ? "Balaie vers le haut pour avancer" : "Scroll pour explorer";
+  // tactile : le moins de texte possible — les deux boutons du départ, puis l'invitation à toucher « Entrer » à la fin (pas d'indice « objets »)
+  const visible = !hidden && (phase === "scroll" || (phase === "objects" && !touch) || phase === "projects");
   return (
     <div
       aria-live="polite"
