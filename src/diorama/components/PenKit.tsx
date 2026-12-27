@@ -6,6 +6,7 @@ import { normalizer } from "@/src/diorama/lib/tuneModel";
 import { PEN_KIT } from "@/src/diorama/lib/cameraKeyframes";
 import { useTap } from "@/src/diorama/lib/useTap";
 import { deskCursor } from "@/src/diorama/lib/scroll";
+import { play } from "@/src/diorama/lib/sound";
 
 /**
  * Pot à stylos. Il n'a pas de squelette : les stylos vibrent « dans le shader » (les sommets au-dessus du bord du pot oscillent, d'autant
@@ -25,6 +26,7 @@ export function PenKit() {
     if (deskCursor.grabbed) return;
     e.stopPropagation();
     kick(1);
+    play("pen");
   });
 
   useFrame((st) => {

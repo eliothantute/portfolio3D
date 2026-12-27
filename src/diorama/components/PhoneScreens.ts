@@ -15,35 +15,42 @@ function island(g: CanvasRenderingContext2D) {
   g.fillStyle = "#000"; g.beginPath(); g.roundRect(W / 2 - 62, 26, 124, 36, 18); g.fill();
 }
 
+// Écran de verrouillage façon iOS : fond sombre sobre, date + heure en police système (San Francisco sur Apple, Helvetica / Arial ailleurs),
+// une notification (appel manqué), puis la lampe torche et l'appareil photo en bas, comme sur un vrai iPhone.
+const IOS = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif";
 export function paintLock(g: CanvasRenderingContext2D) {
   const bg = g.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#1a2230"); bg.addColorStop(1, "#090b11");
+  bg.addColorStop(0, "#1b2433"); bg.addColorStop(0.55, "#10151f"); bg.addColorStop(1, "#07090d");
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  const glow = g.createRadialGradient(W * 0.2, H * 0.15, 10, W * 0.2, H * 0.15, W * 0.9);
-  glow.addColorStop(0, "rgba(61,220,151,.28)"); glow.addColorStop(1, "rgba(61,220,151,0)");
+  const glow = g.createRadialGradient(W * 0.25, H * 0.12, 10, W * 0.25, H * 0.12, W * 0.95);
+  glow.addColorStop(0, "rgba(90,120,190,.22)"); glow.addColorStop(1, "rgba(90,120,190,0)");
   g.fillStyle = glow; g.fillRect(0, 0, W, H);
   island(g);
-  g.textAlign = "center"; g.fillStyle = "#f4f1ea";
-  g.font = "italic 300 30px Fraunces, Georgia, serif"; g.globalAlpha = 0.8;
-  g.fillText(new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }), W / 2, 205);
+  g.textAlign = "center"; g.fillStyle = "#fff";
+  const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  g.globalAlpha = 0.85; g.font = `600 30px ${IOS}`;
+  g.fillText(date.charAt(0).toUpperCase() + date.slice(1), W / 2, 200);
+  g.globalAlpha = 0.95; g.font = `600 150px ${IOS}`;
+  g.fillText("09:41", W / 2, 340);
   g.globalAlpha = 1;
-  g.font = `700 150px ${MONO}`;
-  g.fillText("09:41", W / 2, 345);
-  const x = 36, y = 470, w = W - 72, h = 190;
-  g.fillStyle = "rgba(255,255,255,.17)"; g.beginPath(); g.roundRect(x, y, w, h, 34); g.fill();
-  g.fillStyle = "#34c759"; g.beginPath(); g.arc(x + 52, y + 52, 26, 0, Math.PI * 2); g.fill();
-  g.fillStyle = "#fff"; g.font = `700 30px ${MONO}`; g.fillText("✆", x + 52, y + 63);
-  g.textAlign = "left";
-  g.font = `700 24px ${MONO}`; g.fillStyle = "rgba(255,255,255,.65)"; g.fillText("TÉLÉPHONE", x + 98, y + 44);
-  g.textAlign = "right"; g.fillText("il y a 2 min", x + w - 26, y + 44);
-  g.textAlign = "left";
-  g.fillStyle = "#fff"; g.font = `700 40px ${MONO}`; g.fillText("Maman (3)", x + 30, y + 114);
-  g.fillStyle = "#ff6b62"; g.font = `700 28px ${MONO}`; g.fillText("↙ Appel manqué", x + 30, y + 160);
-  const bx = 56, by = 820, bw = W - 112, bh = 84;
-  g.fillStyle = "#3ddc97"; g.beginPath(); g.roundRect(bx, by, bw, bh, bh / 2); g.fill();
-  g.textAlign = "center"; g.fillStyle = "#06150e"; g.font = `700 28px ${MONO}`;
-  g.fillText("Écrire à Eliot  →", W / 2, by + 54);
-  g.fillStyle = "rgba(255,255,255,.55)"; g.fillRect(W / 2 - 80, H - 36, 160, 8);
+  // notification : carte en verre dépoli sombre, sans icône colorée
+  const x = 28, y = 470, w = W - 56, h = 132;
+  g.fillStyle = "rgba(70,74,84,.55)"; g.beginPath(); g.roundRect(x, y, w, h, 30); g.fill();
+  g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 2; g.stroke();
+  g.textAlign = "left"; g.fillStyle = "#fff"; g.font = `600 30px ${IOS}`; g.fillText("Maman", x + 28, y + 52);
+  g.fillStyle = "rgba(255,255,255,.8)"; g.font = `400 27px ${IOS}`; g.fillText("Appel manqué (3)", x + 28, y + 94);
+  g.textAlign = "right"; g.fillStyle = "rgba(255,255,255,.5)"; g.font = `400 23px ${IOS}`; g.fillText("il y a 2 min", x + w - 26, y + 50);
+  // lampe torche et appareil photo
+  for (const cx of [72, W - 72]) {
+    g.fillStyle = "rgba(60,64,74,.6)"; g.beginPath(); g.arc(cx, H - 128, 38, 0, Math.PI * 2); g.fill();
+  }
+  g.fillStyle = "#fff"; g.globalAlpha = 0.92;
+  g.beginPath(); g.roundRect(62, H - 150, 20, 14, 3); g.fill();        // torche : tête
+  g.beginPath(); g.roundRect(66, H - 134, 12, 30, 3); g.fill();        // torche : manche
+  g.beginPath(); g.roundRect(W - 96, H - 144, 48, 34, 7); g.fill();     // appareil : boîtier
+  g.fillStyle = "rgba(60,64,74,1)"; g.beginPath(); g.arc(W - 72, H - 127, 10, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 1;
+  g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.roundRect(W / 2 - 80, H - 36, 160, 8, 4); g.fill();
 }
 
 // couleurs de la fiche : thème sombre de WhatsApp, vert du site

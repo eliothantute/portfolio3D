@@ -25,6 +25,9 @@ const MODELS = { day: LITE ? "/diorama/models/window/mobile/sky_day.glb" : "/dio
 // le ciel n'est dessiné que là où le stencil vaut 1, donc uniquement à travers la vitre, jamais autour du mur
 const IN_PORTAL = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp } as const;
 
+// le décor derrière la vitre (ciel, avion, soucoupe, fumée) ne reçoit jamais de clic : sinon un clic sur n'importe quel objet qui le laisse passer
+// (la bouteille, par exemple) « traversait » la scène jusqu'à la sphère de ciel et ouvrait la fenêtre
+const NO_RAY = () => {};
 const SKY_R = 3; // rayon des sphères de ciel (m) : la caméra reste à l'intérieur, la vitre en découpe un morceau
 // Lecture du panorama par direction de regard (et non par les UV du modèle) : on choisit la partie visible (a0 : cap, e0 : hauteur,
 // en radians) et on élargit le champ d'un facteur f (effet grand-angle) : la texture ne fait que 1024 × 512, sans cela la vitre
@@ -87,7 +90,7 @@ function SkyDome({ mode }: { mode: "day" | "night" }) {
       vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.DoubleSide, transparent: true, depthWrite: false, toneMapped: false, fog: false, ...IN_PORTAL,
       uniforms: { uMap: { value: map }, uSize: { value: new THREE.Vector2(((map as THREE.Texture | null)?.image as { width?: number } | undefined)?.width ?? 1024, ((map as THREE.Texture | null)?.image as { height?: number } | undefined)?.height ?? 512) }, uGain: { value: SKY_VIEW[mode].gain }, uOp: { value: 1 }, uA0: { value: SKY_VIEW[mode].a0 }, uE0: { value: SKY_VIEW[mode].e0 }, uF: { value: SKY_VIEW[mode].f }, uSgn: { value: SKY_VIEW[mode].sgn }, uSharp: { value: mode === "day" ? 1.1 : 0 }, uStars: { value: mode === "night" ? 1 : 0 }, uTime: { value: 0 }, uToHolder: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() } },
     });
-    root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = material; m.renderOrder = mode === "day" ? 1 : 2; m.frustumCulled = false; } });
+    root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = material; m.renderOrder = mode === "day" ? 1 : 2; m.frustumCulled = false; m.raycast = NO_RAY; } });
     mesh.current = found;
     root.updateWorldMatrix(true, true);
     const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
@@ -139,7 +142,7 @@ function Airliner() {
       if (!m.isMesh) return;
       const src = m.material as THREE.MeshStandardMaterial;
       const mat = new THREE.MeshBasicMaterial({ map: src.map, side: THREE.DoubleSide, toneMapped: false, fog: false, ...IN_PORTAL });
-      mats.push(mat); m.material = mat; m.renderOrder = 5; m.frustumCulled = false;
+      mats.push(mat); m.material = mat; m.renderOrder = 5; m.frustumCulled = false; m.raycast = NO_RAY;
     });
     root.updateWorldMatrix(true, true);
     const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
@@ -203,7 +206,7 @@ function Airliner() {
 
   return (
     <group>
-      <instancedMesh ref={puffMesh} args={[undefined, puffMat, PUFFS]} frustumCulled={false} renderOrder={4}>
+      <instancedMesh ref={puffMesh} args={[undefined, puffMat, PUFFS]} frustumCulled={false} renderOrder={4} raycast={NO_RAY}>
         <planeGeometry args={[1, 1]}><primitive object={puffs.alpha} attach="attributes-aAlpha" /></planeGeometry>
       </instancedMesh>
       <group ref={planeG} visible={false}><primitive object={plane.holder} /></group>
@@ -227,7 +230,7 @@ function Ufo() {
       if (!m.isMesh) return;
       const src = m.material as THREE.MeshStandardMaterial;
       m.material = new THREE.MeshBasicMaterial({ map: src.map, color: "#c9d2e6", side: THREE.DoubleSide, toneMapped: false, fog: false, ...IN_PORTAL });
-      m.renderOrder = 5; m.frustumCulled = false;
+      m.renderOrder = 5; m.frustumCulled = false; m.raycast = NO_RAY;
     });
     root.updateWorldMatrix(true, true);
     const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
@@ -256,7 +259,7 @@ function Ufo() {
   return (
     <group ref={g} visible={false}>
       <group ref={spin}><primitive object={holder} /></group>
-      <mesh position={[0, -UFO_W * 0.2, 0.01]} renderOrder={4} material={glow}><planeGeometry args={[UFO_W * 1.2, UFO_W * 0.6]} /></mesh>
+      <mesh position={[0, -UFO_W * 0.2, 0.01]} renderOrder={4} material={glow} raycast={NO_RAY}><planeGeometry args={[UFO_W * 1.2, UFO_W * 0.6]} /></mesh>
     </group>
   );
 }
