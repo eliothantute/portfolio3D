@@ -14,6 +14,7 @@ import { SCENE_READY, loadState } from "@/src/diorama/lib/loading";
 import { landing } from "../intro";
 import Loader from "./Loader";
 import Hint from "./Hint";
+import NextStep from "./NextStep";
 import ScrollSpy from "./ScrollSpy";
 import { HALO_DAY, HALO_NIGHT } from "@/src/diorama/lib/ui";
 import { SOUND_CHANGED, isSoundOn, setSound, stopSoundEngine } from "@/src/diorama/lib/sound";
@@ -203,18 +204,22 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       className={`fixed inset-0 z-[200] touch-pan-y overflow-y-auto overscroll-contain bg-[#eae6df] font-mono text-zinc-900 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-opacity ease-out motion-reduce:transition-none ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
       style={{ transitionDuration: `${FADE_MS}ms` }}
     >
-      {/* longueur du parcours au scroll */}
-      <div ref={content} className="relative" style={{ height: "700vh" }} />
-      {/* pas de transform CSS ici : R3F mesure le canvas avec getBoundingClientRect (transform compris) */}
-      <div className="fixed inset-0">
+      {/* La scène est « sticky » (et non « fixed ») : au tactile, un geste posé sur un élément fixed fait défiler la page
+          entière et saute ce conteneur — le doigt sur la 3D ne faisait alors rien. Sticky reste dans le conteneur qui défile.
+          Placée en premier, avec une marge négative d'une hauteur d'écran, elle ne change pas la longueur du parcours.
+          Pas de transform CSS ici : R3F mesure le canvas avec getBoundingClientRect (transform compris). */}
+      <div className="sticky top-0 h-dvh w-full" style={{ marginBottom: "-100dvh" }}>
         <SceneBoundary onError={() => leave.current()}>
           <Suspense fallback={null}>
             <DioramaScene />
           </Suspense>
         </SceneBoundary>
       </div>
+      {/* longueur du parcours au scroll */}
+      <div ref={content} className="relative" style={{ height: "700vh" }} />
       <Loader ready={ready} onSkip={toProjects} />
       <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} onEnter={toProjects} onExplore={() => jump(0.4)} />
+      <NextStep visible={ready && !busy && !grabbed && !leaving} night={night} onJump={jump} />
       <PhoneTip night={night} />
       <PhoneSheet open={phoneOpen} />
       <ScrollSpy visible={ready && !busy && !leaving} night={night} onJump={jump} />

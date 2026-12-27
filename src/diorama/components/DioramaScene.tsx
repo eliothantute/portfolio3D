@@ -348,7 +348,7 @@ export default function DioramaScene() {
   const [lost, setLost] = useState(false);
   // mobile : résolution adaptative — 2× (net) au départ ; si le téléphone peine (PerformanceMonitor), on descend
   // par paliers jusqu'à 1,3× plutôt que de saccader (sur ordinateur, c'est le niveau d'effets qui baisse)
-  const [dpr, setDpr] = useState(() => (LITE ? Math.min(2, window.devicePixelRatio || 1) : 2));
+  const [dpr, setDpr] = useState(() => (LITE ? Math.min(2.5, window.devicePixelRatio || 1) : 2));
   if (lost)
     return (
       <div className="flex h-full items-center justify-center p-8 text-center font-mono text-xs uppercase tracking-wider text-zinc-700">
@@ -359,8 +359,8 @@ export default function DioramaScene() {
     <Canvas
       shadows={LITE ? false : "percentage"} // lite : ombres de contact seulement
       dpr={LITE ? dpr : [1, 2]} // DPR 3 plafonné à 2
-      // mobile : pas d'anticrénelage MSAA (le rendu 2× lisse déjà les bords ; ses tampons ×4 pèsent sur la mémoire GPU)
-      gl={{ antialias: !LITE, stencil: true, // stencil : portail de la fenêtre (WindowScene)
+      // anticrénelage MSAA aussi sur mobile : sans lui, les arêtes (écran, bol, bouteille) sont en escalier même en 2×
+      gl={{ antialias: true, stencil: true, // stencil : portail de la fenêtre (WindowScene)
          powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: SCENE_CONFIG.exposure }}
       onCreated={({ gl, scene }) => {
         gl.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setLost(true); });

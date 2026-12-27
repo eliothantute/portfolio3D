@@ -75,7 +75,7 @@ export const HomeAbout: React.FC<{ lang: Language; projects: Project[] }> = ({ l
           <ul className="flex gap-10 sm:gap-16 md:flex-col md:gap-10">
             {stats.map((st) => (
               <li key={st.label}>
-                <CountUp to={st.n} className="font-title text-[clamp(4.5rem,17vw,8rem)] font-bold leading-[0.9] tracking-title" />
+                <CountUp to={st.n} className="font-accent text-[clamp(5rem,19vw,9rem)] font-light italic leading-[0.9] tracking-[-0.02em] [font-variant-numeric:lining-nums_tabular-nums]" />
                 <span className="mt-3 block font-ui text-label uppercase tracking-label text-ink/60 sm:text-xs">{st.label}</span>
               </li>
             ))}
