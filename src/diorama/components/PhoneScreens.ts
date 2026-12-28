@@ -18,6 +18,8 @@ function island(g: CanvasRenderingContext2D) {
 // Écran de verrouillage façon iOS : fond sombre sobre, date + heure en police système (San Francisco sur Apple, Helvetica / Arial ailleurs),
 // une notification (appel manqué), puis la lampe torche et l'appareil photo en bas, comme sur un vrai iPhone.
 const IOS = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif";
+// Heure réelle du visiteur (fuseau de son appareil = sa localisation), au format 24 h français : « 09:41 »
+export const clock = () => new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 export function paintLock(g: CanvasRenderingContext2D) {
   const bg = g.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, "#1b2433"); bg.addColorStop(0.55, "#10151f"); bg.addColorStop(1, "#07090d");
@@ -31,7 +33,7 @@ export function paintLock(g: CanvasRenderingContext2D) {
   g.globalAlpha = 0.85; g.font = `600 30px ${IOS}`;
   g.fillText(date.charAt(0).toUpperCase() + date.slice(1), W / 2, 200);
   g.globalAlpha = 0.95; g.font = `600 150px ${IOS}`;
-  g.fillText("09:41", W / 2, 340);
+  g.fillText(clock(), W / 2, 340);
   g.globalAlpha = 1;
   // notification : carte en verre dépoli sombre, sans icône colorée
   const x = 28, y = 470, w = W - 56, h = 132;
@@ -94,7 +96,7 @@ function icon(g: CanvasRenderingContext2D, id: Action, cx: number, cy: number) {
 export function paintContact(g: CanvasRenderingContext2D, o: { avatar: HTMLImageElement | null; hover: Action | null; copied: boolean }) {
   g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
   // barre d'état
-  g.textAlign = "left"; g.fillStyle = C.text; g.font = `600 26px ${SANS}`; g.fillText("09:41", 40, 52);
+  g.textAlign = "left"; g.fillStyle = C.text; g.font = `600 26px ${SANS}`; g.fillText(clock(), 40, 52);
   island(g);
   g.textAlign = "right"; g.fillStyle = C.text; g.fillText("62 %", W - 78, 52);
   g.strokeStyle = C.text; g.lineWidth = 2.5; g.beginPath(); g.roundRect(W - 66, 32, 34, 20, 5); g.stroke();

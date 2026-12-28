@@ -7,7 +7,7 @@ import { deskCursor } from "@/src/diorama/lib/scroll";
 import { useTap } from "@/src/diorama/lib/useTap";
 import { EMAIL } from "@/src/components/Contact";
 import OptionalModel from "./OptionalModel";
-import { H, W, canvasTexture, hitRegion, paintContact, paintLock, runAction, type Action } from "./PhoneScreens";
+import { H, W, canvasTexture, clock, hitRegion, paintContact, paintLock, runAction, type Action } from "./PhoneScreens";
 
 // iPhone posé sur le bureau (contact).
 //  - Au repos : écran de verrouillage (« appel manqué de maman »). Survol : le téléphone vibre, l'écran s'allume, une bulle suit le curseur.
@@ -29,6 +29,19 @@ export function Phone() {
     paintContact(t.contactCtx, ui.current);
     t.contact.needsUpdate = true;
   }, []);
+
+  // l'heure de l'écran suit l'horloge du visiteur : on repeint les deux écrans quand la minute change
+  useEffect(() => {
+    let shown = clock();
+    const id = window.setInterval(() => {
+      const t = tex.current, now = clock();
+      if (!t || now === shown) return;
+      shown = now;
+      paintLock((t.lock.image as HTMLCanvasElement).getContext("2d")!); t.lock.needsUpdate = true;
+      redraw();
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, [redraw]);
 
   const onLoad = useCallback((scene: THREE.Object3D) => {
     const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; };
