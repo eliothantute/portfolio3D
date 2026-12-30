@@ -3,7 +3,8 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { NOTEBOOK_POSE } from "@/src/diorama/lib/cameraKeyframes";
-import { CLOSE_NOTEBOOK, OPEN_NOTEBOOK } from "@/src/diorama/lib/notebook";
+import { CLOSE_NOTEBOOK, NOTEBOOK_PAGE, OPEN_NOTEBOOK } from "@/src/diorama/lib/notebook";
+import { PAGE_H, PAGE_W, paintLabo } from "./NotebookPages";
 import { deskCursor, notebook } from "@/src/diorama/lib/scroll";
 import { useTap } from "@/src/diorama/lib/useTap";
 
@@ -49,6 +50,15 @@ export default function Notebook() {
     return { left, right };
   }, [cover, spread]);
 
+  // page « Labo » dessinée dans un canvas ; repeinte quand les polices du site sont prêtes
+  const labo = useMemo(() => {
+    const c = document.createElement("canvas"); c.width = PAGE_W; c.height = PAGE_H;
+    paintLabo(c.getContext("2d")!);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    document.fonts?.load("italic 300 40px Fraunces").then(() => document.fonts.load("italic 400 40px Fraunces")).then(() => document.fonts.load("500 20px 'Space Mono'")).then(() => { paintLabo(c.getContext("2d")!); t.needsUpdate = true; }).catch(() => {});
+    return t;
+  }, []);
+  const [page, setPage] = useState<0 | 1>(0);
   const [isOpen, setIsOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
   const root = useRef<THREE.Group>(null);
@@ -58,13 +68,16 @@ export default function Notebook() {
   useEffect(() => {
     const o = () => setIsOpen(true), c = () => setIsOpen(false);
     window.addEventListener(OPEN_NOTEBOOK, o);
+    const turn = () => { notebook.page = notebook.page === 0 ? 1 : 0; setPage(notebook.page); };
     window.addEventListener(CLOSE_NOTEBOOK, c);
-    return () => { window.removeEventListener(OPEN_NOTEBOOK, o); window.removeEventListener(CLOSE_NOTEBOOK, c); };
+    window.addEventListener(NOTEBOOK_PAGE, turn);
+    return () => { window.removeEventListener(OPEN_NOTEBOOK, o); window.removeEventListener(CLOSE_NOTEBOOK, c); window.removeEventListener(NOTEBOOK_PAGE, turn); };
   }, []);
   const tap = useTap((e) => {
     if (deskCursor.grabbed) return;
     e.stopPropagation();
-    window.dispatchEvent(new Event(notebook.open ? CLOSE_NOTEBOOK : OPEN_NOTEBOOK));
+    // fermé : on l'ouvre ; ouvert : un toucher tourne la page (la fermeture se fait par le bouton ou Échap)
+    window.dispatchEvent(new Event(notebook.open ? NOTEBOOK_PAGE : OPEN_NOTEBOOK));
   });
 
   useFrame((_, dt) => {
@@ -90,7 +103,7 @@ export default function Notebook() {
       {/* page de droite de la double page, sur le dessus du bloc */}
       <mesh position={[0, T + 0.0002, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[W, D]} />
-        <meshStandardMaterial map={right} {...PAPER} />
+        <meshStandardMaterial map={page === 1 ? labo : right} {...PAPER} />
       </mesh>
 
       {/* couverture : pivot sur la spirale (bord gauche du bloc) */}

@@ -10,7 +10,7 @@ type Phase = "wait" | "scroll" | "between" | "objects" | "done" | "projects" | "
 const OVERVIEW = 0.35; // progression du scroll où toute la table est visible (objets cliquables)
 const PROJECTS_AT = 0.88; // le bouton « Entrer » est à l'écran
 
-export default function Hint({ ready, night, hidden, onEnter, onExplore }: { ready: boolean; night: boolean; hidden: boolean; onEnter: () => void; onExplore: () => void }) {
+export default function Hint({ ready, night, hidden, onExplore }: { ready: boolean; night: boolean; hidden: boolean; onExplore: () => void }) {
   const [phase, setPhase] = useState<Phase>("wait");
   const ref = useRef<Phase>("wait");
   const [touch, setTouch] = useState(false);
@@ -47,7 +47,7 @@ export default function Hint({ ready, night, hidden, onEnter, onExplore }: { rea
 
   const text =
     phase === "projects" || phase === "end"
-      ? touch ? "Touche « Entrer » sur l’écran" : "Prends la souris — clique « Entrer » sur l’écran"
+      ? touch ? "Touche « Visiteur » ou « Recruteur » sur l’écran" : "Prends la souris — choisis « Visiteur » ou « Recruteur » sur l’écran"
       : phase === "objects" || phase === "done" // garde le texte pendant le fondu de sortie
       ? touch ? "Touche les objets — lampe, ventilateur, chips…" : "Clique les objets — lampe, ventilateur, chips, écran…"
       : touch ? "Balaie vers le haut pour avancer" : "Scroll pour explorer";
@@ -59,15 +59,8 @@ export default function Hint({ ready, night, hidden, onEnter, onExplore }: { rea
       className={`pointer-events-none fixed bottom-7 left-1/2 z-20 flex w-max max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col items-center gap-3 text-center font-mono text-[11px] font-medium uppercase tracking-[0.22em] transition-[opacity,color] duration-700 motion-reduce:transition-none ${night ? `text-zinc-200 ${HALO_NIGHT} pointer-coarse:bg-[#0b0d14]/55` : `text-zinc-800 ${HALO_DAY} pointer-coarse:bg-[#eae6df]/70`} pointer-coarse:bottom-[max(1.75rem,env(safe-area-inset-bottom))] pointer-coarse:rounded-2xl pointer-coarse:px-4 pointer-coarse:py-2.5 pointer-coarse:backdrop-blur-md ${visible ? "opacity-100" : "opacity-0"}`}
     >
       {phase === "scroll" ? (
-        // deux chemins dès la première vue : le site directement (par défaut) ou la visite du bureau
+        // première vue : le choix Visiteur / Recruteur est sur l'écran de l'ordinateur ; ici, seulement l'invitation à explorer le bureau
         <span className="flex flex-col items-stretch gap-2.5 sm:flex-row">
-          <button
-            type="button"
-            onClick={onEnter}
-            className={`pointer-events-auto flex h-11 items-center justify-center gap-2 rounded-full px-6 tracking-[0.18em] ${night ? "bg-zinc-100 text-zinc-950" : "bg-zinc-950 text-white"}`}
-          >
-            Voir les projets <span aria-hidden="true">→</span>
-          </button>
           <button
             type="button"
             onClick={onExplore}

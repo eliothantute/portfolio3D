@@ -2,7 +2,7 @@
 // Modifiez les textes ici : la mise en page est gérée par src/pages/OffrePage.tsx.
 import { CHOUQUETTE_IMAGES, type FoodImage } from './chouquetteImages';
 
-const EMAIL = 'eliot.hantute@gmail.com';
+const EMAIL = 'contact@eliotlab.fr';
 const mail = (subject: string) => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}`;
 
 export interface Offre {

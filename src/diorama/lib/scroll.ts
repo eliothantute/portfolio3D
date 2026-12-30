@@ -6,7 +6,7 @@ export const scroll = { progress: 0 };
 export const focus = new THREE.Vector3();
 
 // Carnet : `open` = demandé par l'utilisateur ; `e` = progression lissée (0 fermé → 1 ouvert) lue par CameraRig et NotebookWriting.
-export const notebook = { open: false, e: 0 };
+export const notebook = { open: false, e: 0, page: 0 as 0 | 1 }; // page : 0 = double page photographiée, 1 = page « Labo »
 
 // Site en direct sur l'écran : `index` du projet affiché (-1 = aucun) ; `e` = progression lissée du rapprochement caméra.
 export const site = { index: -1, e: 0, full: false };

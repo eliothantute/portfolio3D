@@ -1,6 +1,6 @@
 import { NIGHT_CHANGED, ambience } from './diorama/lib/ambience';
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { MotionConfig, animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import { loadExperiment, loadFlock, loadHome, loadKarma, loadLab, loadSections } from './routes/pageLoaders';
 import { projectsData } from './data/projects';
@@ -108,6 +108,9 @@ export default function App() {
 
   const currentProjects = projectsData[lang];
   const location = useLocation();
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate); // la fonction change à chaque navigation : le rappel de fin d'intro lit toujours la dernière
+  navigateRef.current = navigate;
 
   // Page affichée : elle suit l'adresse, mais avec un temps de retard, le temps que les bandes couvrent l'écran.
   // pageChanges = nombre de changements depuis l'arrivée (0 = premier affichage : ni bandes, ni apparition).
@@ -203,7 +206,11 @@ export default function App() {
     markIntroEntry();
     if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true, force: true });
     else window.scrollTo(0, 0);
-    if (landing.projects) {
+    if (landing.to) { // projet choisi sur l'écran du MacBook : on atterrit directement sur sa page
+      const to = landing.to;
+      landing.to = null;
+      navigateRef.current(to);
+    } else if (landing.projects) {
       landing.projects = false;
       // « Voir les projets » : on atterrit sur la liste (la section visible : bandeaux sur mobile, grille sur ordinateur)
       requestAnimationFrame(() => {

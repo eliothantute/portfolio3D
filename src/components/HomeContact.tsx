@@ -88,7 +88,7 @@ export const HomeContact: React.FC<{
         {variant === 'footer' && <ContactCard lang={lang} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} className="flex" />}
         </div>
         {variant === 'footer' && (
-          <p className="mt-10 text-center sm:mt-14 md:text-left">
+          <p className="mt-10 flex flex-col items-center gap-x-5 gap-y-1 text-center sm:mt-14 md:flex-row md:text-left">
             <button
               type="button"
               onClick={replayIntro}
@@ -96,6 +96,10 @@ export const HomeContact: React.FC<{
             >
               {fr ? '↺ Revoir le bureau en 3D' : '↺ Back to the 3D desk'}
             </button>
+            {/* ce que le projet est, techniquement : visible pour un recruteur ou une agence qui cherche la compétence 3D */}
+            <span className="font-ui text-label uppercase tracking-label text-ink/50">
+              {fr ? 'Diorama R3F avec shaders et post-traitement' : 'R3F diorama with shaders and post-processing'}
+            </span>
           </p>
         )}
         {/* Formulaire, bouton et coordonnées : page Contact seulement (sur l'accueil, la carte les remplace) */}

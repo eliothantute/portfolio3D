@@ -4,7 +4,7 @@ import Lenis from "lenis";
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { GRAB_CHANGED, SITE_FULL, deskCursor, notebook, scroll, site } from "@/src/diorama/lib/scroll";
-import { CLOSE_NOTEBOOK, OPEN_NOTEBOOK } from "@/src/diorama/lib/notebook";
+import { CLOSE_NOTEBOOK, NOTEBOOK_PAGE, OPEN_NOTEBOOK } from "@/src/diorama/lib/notebook";
 import { CLOSE_PHONE, OPEN_PHONE, PHONE_PROJECTS, phone } from "@/src/diorama/lib/phone";
 import { PhoneSheet, PhoneTip } from "./PhoneContact";
 import { CLOSE_WINDOW, OPEN_WINDOW, windowView } from "@/src/diorama/lib/windowview";
@@ -59,6 +59,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
   const content = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const [nbOpen, setNbOpen] = useState(false);
+  const [nbPage, setNbPage] = useState<0 | 1>(0); // page du carnet affichée (0 = notes, 1 = Labo)
   const [phoneOpen, setPhoneOpen] = useState(false); // fiche de contact (iPhone du bureau)
   const [winOpen, setWinOpen] = useState(false); // vue « regarder dehors » (fenêtre)
   const [entering, setEntering] = useState(false); // plongée dans l'écran en cours
@@ -127,6 +128,8 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
     window.addEventListener(CLOSE_PHONE, closePhone);
     window.addEventListener(OPEN_NOTEBOOK, open);
     window.addEventListener(CLOSE_NOTEBOOK, close);
+    const turned = () => window.setTimeout(() => setNbPage(notebook.page), 0); // après la mise à jour faite par Notebook.tsx
+    window.addEventListener(NOTEBOOK_PAGE, turned);
     window.addEventListener(ENTER, enter);
     window.addEventListener(SITE_FULL, arrived);
     const grab = () => setGrabbed(deskCursor.grabbed);
@@ -164,6 +167,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       phone.open = false;
       window.removeEventListener(OPEN_NOTEBOOK, open);
       window.removeEventListener(CLOSE_NOTEBOOK, close);
+      window.removeEventListener(NOTEBOOK_PAGE, turned);
       window.removeEventListener(ENTER, enter);
       window.removeEventListener(SITE_FULL, arrived);
       window.removeEventListener(GRAB_CHANGED, grab);
@@ -187,7 +191,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
   const tone = night ? `text-zinc-100 ${HALO_NIGHT}` : `text-zinc-900 ${HALO_DAY}`;
   const busy = nbOpen || entering || phoneOpen || winOpen;
   // repère de chapitres : un clic emmène la caméra au plan voulu (défilement doux du calque)
-  const toProjects = () => { landing.projects = true; leave.current(); };
+  const toProjects = () => { landing.to = null; landing.projects = true; leave.current(); };
   const toProjectsRef = useRef(toProjects);
   toProjectsRef.current = toProjects;
   const jump = (p: number) => {
@@ -246,7 +250,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       {/* longueur du parcours au scroll */}
       <div ref={content} className="pointer-events-none relative" style={{ height: "700vh" }} />
       <Loader ready={ready} onSkip={toProjects} />
-      <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} onEnter={toProjects} onExplore={() => jump(STOPS[1])} />
+      <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} onExplore={() => jump(STOPS[1])} />
       <PhoneTip night={night} />
       <PhoneSheet open={phoneOpen} />
       <ScrollSpy visible={ready && !busy && !leaving} night={night} onJump={jump} />
@@ -305,10 +309,20 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       >
         Fermer le carnet ✕
       </button>
+      {/* carnet ouvert : tourner la page (aussi possible en touchant la page) */}
+      <div className={`fixed right-6 top-[4.25rem] z-20 flex flex-col items-end gap-2 transition ${nbOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(NOTEBOOK_PAGE))}
+          className="rounded-full border border-zinc-900/30 bg-[#eae6df]/70 px-4 py-2 text-xs uppercase tracking-wider text-zinc-900 backdrop-blur transition hover:bg-zinc-900 hover:text-white"
+        >
+          {nbPage === 0 ? "Page suivante →" : "← Page précédente"}
+        </button>
+      </div>
 
       {/* souris saisie : rappel discret */}
       <div className={`pointer-events-none fixed bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full border border-zinc-900/20 bg-[#eae6df]/80 px-4 py-2 text-xs uppercase tracking-wider text-zinc-900 backdrop-blur transition pointer-coarse:bottom-[max(1.5rem,env(safe-area-inset-bottom))] pointer-coarse:w-max pointer-coarse:max-w-[calc(100vw-32px)] pointer-coarse:text-center pointer-coarse:text-[11px] pointer-coarse:leading-relaxed ${grabbed && !entering ? "opacity-100" : "opacity-0"}`}>
-        <span className="pointer-coarse:hidden">Souris en main — pointe « Entrer » sur l’écran et clique · clic ailleurs pour la lâcher</span>
+        <span className="pointer-coarse:hidden">Souris en main — pointe « Visiteur » ou « Recruteur » sur l’écran et clique · clic ailleurs pour la lâcher</span>
         <span className="hidden pointer-coarse:inline">Fais glisser la souris pour viser<br />tape-la pour cliquer</span>
       </div>
     </div>,

@@ -53,7 +53,7 @@ const TEXT = {
 } as const;
 
 /** Coordonnées, partagées par le formulaire, le pied de page et la page Contact. */
-export const EMAIL = 'Eliot.Hantute@gmail.com';
+export const EMAIL = 'contact@eliotlab.fr';
 export const PHONE = '+33 7 75 03 68 75';
 export const PHONE_TEL = '+33775036875';
 export const GITHUB = 'https://github.com/eliothantute';

@@ -79,4 +79,5 @@ export function useBackToIntro() {
 }
 
 /** Les boutons « Voir les projets » de l'intro demandent d'atterrir sur la liste des projets (et non en haut de l'accueil). */
-export const landing = { projects: false };
+/** `to` : page précise où atterrir (ex. la page d'un projet choisi sur l'écran du MacBook). */
+export const landing = { projects: false, to: null as string | null };
