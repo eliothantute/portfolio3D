@@ -3,7 +3,6 @@ import { usePinnedExit } from '../components/usePinnedExit';
 import { Project, Language } from '../types';
 import { Hero } from '../components/Hero';
 import { HomeAbout } from '../components/HomeAbout';
-import { HomeDiorama } from '../components/HomeDiorama';
 import { HomeProjectsIndex } from '../components/HomeProjectsIndex';
 import { HomeWork } from '../components/HomeWork';
 import { HomeContact } from '../components/HomeContact';
@@ -73,11 +72,6 @@ export default function HomePage({ lang, projects, analyserRef, onHoverItem, onL
                   <HomeWork lang={lang} projects={projects} onHoverItem={onHoverItem} onLeaveItem={onLeaveItem} />
                 </>
               ),
-            },
-            {
-              key: 'diorama',
-              node: <HomeDiorama lang={lang} />,
-              className: 'overflow-clip rounded-t-[20px] bg-paper shadow-[0_-30px_60px_-20px_rgba(0,0,0,0.25)] sm:rounded-t-[28px]',
             },
             {
               key: 'en-bref',

@@ -41,8 +41,8 @@ export const HomeAbout: React.FC<{ lang: Language; projects: Project[] }> = ({ l
   // Chiffres calculés depuis les données du site (jamais écrits à la main) : un projet compte s'il a un site en ligne.
   const live = projects.filter((p) => p.liveUrl && contentFor(p.id) && !HIDDEN_FROM_SELECTION.includes(p.id));
   const clients = live.filter((p) => contentFor(p.id)?.kind === 'client').length;
+  // « 12 projets en ligne » ne prouvait rien : la preuve est un client réel (étude de cas Spirit of Siam), le chiffre qui reste est le nombre de clients
   const stats = [
-    { n: live.length, label: fr ? 'projets en ligne' : 'projects online' },
     ...(clients > 0 ? [{ n: clients, label: fr ? (clients > 1 ? 'projets clients' : 'projet client') : clients > 1 ? 'client projects' : 'client project' }] : []),
   ];
   const story = fr
@@ -72,6 +72,19 @@ export const HomeAbout: React.FC<{ lang: Language; projects: Project[] }> = ({ l
             </Link>
           </div>
           {/* les chiffres vérifiables (sites réellement en ligne, dont combien pour des clients), qui gonflent de 0 à leur valeur */}
+          <div className="flex flex-col gap-10 md:gap-10">
+          <Link to="/projets/spirit-of-siam" className="group block max-w-[34ch] border-t border-ink pt-4">
+            <span className="font-ui text-label uppercase tracking-label text-ink/60 sm:text-xs">{fr ? 'Client' : 'Client'}</span>
+            <span className="mt-2 block font-accent text-2xl font-light italic leading-snug sm:text-[28px]">Spirit of Siam</span>
+            <span className="mt-2 block font-ui text-[15px] leading-relaxed text-ink/85">
+              {fr
+                ? 'Club de Muay Thai en Thaïlande : boutique en ligne et viewer 360° de la veste varsity, livrés en quelques jours.'
+                : 'Muay Thai gym in Thailand: online shop and a 360° viewer of the varsity jacket, delivered in a few days.'}
+            </span>
+            <span className="mt-3 inline-block font-ui text-label uppercase tracking-label underline-offset-[6px] group-hover:underline sm:text-xs">
+              {fr ? 'Voir l’étude de cas →' : 'See the case study →'}
+            </span>
+          </Link>
           <ul className="flex gap-10 sm:gap-16 md:flex-col md:gap-10">
             {stats.map((st) => (
               <li key={st.label}>
@@ -80,6 +93,7 @@ export const HomeAbout: React.FC<{ lang: Language; projects: Project[] }> = ({ l
               </li>
             ))}
           </ul>
+          </div>
         </div>
       </div>
     </section>

@@ -61,6 +61,22 @@ export interface ProjectContent {
 }
 
 export const PROJETS: Record<string, ProjectContent> = {
+  diorama: {
+    tags: ['experimentation-3d'],
+    kind: 'personnel',
+    caseStudy: {
+      contexte: "Un portfolio de développeur front-end créatif doit montrer le métier avant de le raconter. L'entrée du site est donc un bureau en 3D, plutôt qu'un écran de chargement.",
+      besoin: "Une première impression qui prouve la maîtrise de la 3D temps réel, sans bloquer un visiteur pressé : le choix Visiteur / Recruteur est sur l'écran de l'ordinateur dès l'ouverture.",
+      role: 'Conception, direction artistique, développement React Three Fiber, shaders GLSL, audio.',
+      choixTechniques: [
+        "React Three Fiber : chaque objet du bureau est un composant React ; la caméra suit un parcours piloté par le défilement (un balayage = un plan sur mobile).",
+        "Shaders GLSL écrits à la main : ciel de la fenêtre (parallaxe, jour / nuit, étoiles), bouillon du ramen, secousse des stylos.",
+        "Post-traitement : occlusion ambiante, bloom, tone mapping ACES, vignette, anticrénelage ; trois niveaux de qualité qui s'adaptent à la machine.",
+        "GSAP et Lenis pour le défilement, Web Audio pour les bruitages synthétisés, interfaces de l'écran et du téléphone dessinées dans des textures.",
+      ],
+      resultat: "En ligne : c'est l'entrée de ce site. Le détail technique complet est dans le README du dépôt.",
+    },
+  },
   'spirit-of-siam': {
     tags: ['e-commerce', 'experimentation-3d'],
     kind: 'client',

@@ -19,7 +19,7 @@ const CW = 2048, CH = 1331;
 const SHOW_FROM = 0; // visible dès l'ouverture (plan serré sur l'écran) : le choix Visiteur / Recruteur est la première chose qu'on voit
 const MONO = `"Space Mono", ui-monospace, Menlo, Consolas, monospace`;
 // projets phares montrés au recruteur : les premiers de la sélection du site, dans son ordre
-const PICKS = SELECTED.slice(0, 4)
+const PICKS = SELECTED.filter((id) => id !== 'diorama').slice(0, 4)
   .map((id) => projectsData.fr.find((p) => p.id === id))
   .filter((p): p is NonNullable<typeof p> => !!p);
 

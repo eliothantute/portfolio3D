@@ -29,6 +29,28 @@ const septCinqHoverImg = '/leseptcinq/images/hero_75_pierre_verre.webp';
 export const projectsData: Record<'fr' | 'en', Project[]> = {
   fr: [
     {
+      id: 'diorama',
+      title: 'Diorama R3F',
+      subtitle: 'Un bureau en 3D temps réel où chaque objet réagit',
+      description: "3D temps réel avec React Three Fiber et GSAP : l'entrée de ce site est un bureau interactif, avec shaders GLSL et post-traitement.",
+      longDescription: "L'entrée du portfolio est elle-même un projet : un bureau en 3D temps réel construit avec React Three Fiber. La caméra suit un parcours piloté par le défilement, les objets réagissent (lampe, ventilateur, carnet, iPhone, chips froissables), le ciel de la fenêtre et le bouillon du ramen sont des shaders GLSL écrits à la main, et une chaîne de post-traitement (occlusion ambiante, bloom, tone mapping ACES) donne sa matière à l'image.",
+      year: '2026',
+      category: 'Front-End // WebGL 3D',
+      skillType: 'frontend',
+      role: ['Conception', 'Développement React Three Fiber', 'Shaders GLSL', 'Direction artistique'],
+      stack: ['React Three Fiber', 'Three.js', 'GLSL', 'GSAP', 'Post-traitement', 'Web Audio'],
+      objective: "Faire de l'entrée du site une démonstration : montrer le travail en 3D temps réel avant même d'ouvrir un projet.",
+      status: "En ligne : c'est l'entrée de ce site",
+      image: '/video/diorama-20s-poster.jpg',
+      video: '/video/diorama-20s.mp4',
+      featured: true,
+      isThreeD: true,
+      metrics: [
+        { label: 'Rôle', value: 'Design / Développeur' },
+        { label: 'Client', value: 'Projet personnel' }
+      ]
+    },
+    {
       id: 'atelier-berger',
       title: 'Atelier Berger',
       client: 'Atelier Berger Paris',
@@ -329,6 +351,28 @@ export const projectsData: Record<'fr' | 'en', Project[]> = {
     },
   ],
   en: [
+    {
+      id: 'diorama',
+      title: 'R3F diorama',
+      subtitle: 'A real-time 3D desk where every object reacts',
+      description: "Real-time 3D with React Three Fiber and GSAP: this site's entrance is an interactive desk, with GLSL shaders and post-processing.",
+      longDescription: "The portfolio's entrance is a project in itself: a real-time 3D desk built with React Three Fiber. The camera follows a scroll-driven path, objects react (lamp, fan, notebook, iPhone, crumpled chips bag), the window sky and the ramen broth are hand-written GLSL shaders, and a post-processing chain (ambient occlusion, bloom, ACES tone mapping) gives the image its material.",
+      year: '2026',
+      category: 'Front-End // WebGL 3D',
+      skillType: 'frontend',
+      role: ['Concept', 'React Three Fiber development', 'GLSL shaders', 'Art direction'],
+      stack: ['React Three Fiber', 'Three.js', 'GLSL', 'GSAP', 'Post-processing', 'Web Audio'],
+      objective: "Turn the site's entrance into a demonstration: show real-time 3D work before a project is even opened.",
+      status: "Live: it is this site's entrance",
+      image: '/video/diorama-20s-poster.jpg',
+      video: '/video/diorama-20s.mp4',
+      featured: true,
+      isThreeD: true,
+      metrics: [
+        { label: 'Role', value: 'Design / Developer' },
+        { label: 'Client', value: 'Personal project' }
+      ]
+    },
     {
       id: 'atelier-berger',
       title: 'Atelier Berger',

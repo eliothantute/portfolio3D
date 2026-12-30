@@ -17,7 +17,7 @@ export interface PageMeta {
 export const PAGES: PageMeta[] = [
   {
     path: '/',
-    title: 'Eliot Hantute — Développeur front-end',
+    title: 'Eliot Hantute — Développeur créatif 3D / WebGL',
     description:
       'Je conçois et je développe des interfaces soignées et animées (React, Next.js, GSAP, 3D). Intégration de maquettes, landing pages, sites food & hôtellerie.',
   },

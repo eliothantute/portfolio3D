@@ -9,6 +9,7 @@ import { ProjectsSidebar } from './ProjectsSidebar';
 import { useHoverColor } from './ColorRow';
 import { disciplineLine, homeProjectList, kindLabel } from './HomeProjectsIndex';
 import { prefetchPath } from '../routes/pageLoaders';
+import { replayIntro } from '../diorama/intro';
 
 /**
  * Une carte projet : l'aperçu animé, puis un bandeau avec le nom, le type et la flèche. Toute la carte est le lien vers
@@ -31,7 +32,7 @@ const WorkCard: React.FC<{ project: Project; index: number; onHoverItem?: (t: st
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.6, delay: (index % 3) * 0.07, ease: DA_EASE }}
-      className="min-w-0"
+      className="relative min-w-0"
     >
       <Link
         to={`/projets/${project.id}`}
@@ -57,6 +58,16 @@ const WorkCard: React.FC<{ project: Project; index: number; onHoverItem?: (t: st
           <ArrowUpRight className="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
         </span>
       </Link>
+      {/* le diorama est l'entrée du site : un bouton y ramène directement (à côté du lien, pas dedans : pas de bouton dans un lien) */}
+      {project.id === 'diorama' && (
+        <button
+          type="button"
+          onClick={replayIntro}
+          className="absolute left-3 top-12 z-10 min-h-11 bg-ink px-4 font-ui text-[11px] uppercase tracking-[0.08em] text-paper transition-opacity hover:opacity-80"
+        >
+          Entrer dans la scène →
+        </button>
+      )}
     </motion.li>
   );
 };

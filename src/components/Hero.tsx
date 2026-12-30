@@ -8,7 +8,7 @@ import { SliceText } from './SliceText';
 import { EMAIL } from './Contact';
 import { ColorPill } from './ColorRow';
 import { HeroLoader, loaderAlreadyShown, markLoaderShown } from './HeroLoader';
-import { introActive, useIntroDone } from '../diorama/intro';
+import { introActive, replayIntro, useIntroDone } from '../diorama/intro';
 
 const PortfolioHero3D = lazy(() =>
   import('./PortfolioHero3D').then((m) => ({ default: m.PortfolioHero3D }))
@@ -53,7 +53,7 @@ interface HeroProps {
 
 export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, textStyle }) => {
   const roleLabel =
-    lang === 'fr' ? 'Développeur front-end créatif — Paris' : 'Creative front-end developer — Paris';
+    lang === 'fr' ? 'Développeur créatif, sites et expériences 3D' : 'Creative developer, websites and 3D experiences';
   // Phrase d'accroche : uniquement ce qui est vrai de tous les projets (design + intégration, mots déjà
   // publiés dans « En bref » et sur la page Offres). Pas de promesse d'interactivité : seuls quelques projets le sont.
   const pitch =
@@ -184,6 +184,15 @@ export const Hero: React.FC<HeroProps> = ({ lang, onHoverItem, onLeaveItem, text
             >
               {pitch}
             </p>
+            {/* retour à l'entrée du site : le diorama 3D (même lien que dans le menu) */}
+            <button
+              type="button"
+              onClick={replayIntro}
+              style={{ animationDelay: '0.4s' }}
+              className={`${heroIn}pointer-events-auto min-h-11 w-fit self-start font-ui text-label uppercase tracking-label text-ink/70 underline-offset-[6px] transition-colors hover:text-ink hover:underline sm:text-xs`}
+            >
+              {lang === 'fr' ? '↺ Revoir le bureau en 3D' : '↺ Back to the 3D desk'}
+            </button>
             </div>
             {/* Parcours recruteur : un bouton principal (écrire) et un secondaire (voir les projets) */}
             <nav

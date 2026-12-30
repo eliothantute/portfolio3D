@@ -137,6 +137,7 @@ export function Mouse({
     window.dispatchEvent(new Event(GRAB_CHANGED));
     play("click");
   };
+  if (import.meta.env.DEV) { const g = globalThis as { __grab?: (on: boolean) => void; __desk?: typeof deskCursor }; g.__grab = setGrab; g.__desk = deskCursor; } // dev : tests de lumière sans dépendre du clic
   // clic sur la souris : la saisir (la relâche se fait au pointerdown, voir plus bas)
   const tap = useTap((e) => {
     if (suppressTap.current) { suppressTap.current = false; return; }

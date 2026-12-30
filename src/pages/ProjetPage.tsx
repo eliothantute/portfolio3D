@@ -1,3 +1,4 @@
+import { replayIntro } from '../diorama/intro';
 import React from 'react';
 import { motion } from 'framer-motion';
 import { KIND_LABELS, contentFor } from '../content/projets';
@@ -75,6 +76,17 @@ export const ProjetPage: React.FC<{ id: string }> = ({ id }) => {
             >
               {project.subtitle}
             </motion.p>
+            {id === 'diorama' && (
+              <motion.div {...daReveal(0.12)} className="mt-6">
+                <button
+                  type="button"
+                  onClick={replayIntro}
+                  className="inline-flex min-h-12 w-fit items-center gap-2 bg-ink px-6 font-ui text-label uppercase tracking-label text-paper transition-opacity hover:opacity-80 sm:text-xs"
+                >
+                  Entrer dans la scène <span aria-hidden="true">→</span>
+                </button>
+              </motion.div>
+            )}
             {link && (
               <motion.div {...daReveal(0.12)} className="mt-6">
                 <ColorPill href={link} className="inline-flex w-fit items-center gap-2 rounded-full px-6 py-3 font-ui text-label uppercase tracking-label sm:text-xs">

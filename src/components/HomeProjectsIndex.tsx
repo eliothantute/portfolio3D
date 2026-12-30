@@ -13,7 +13,7 @@ import { KIND_LABELS, contentFor, type ProjectTag } from '../content/projets';
 import { prefetchPath } from '../routes/pageLoaders';
 
 /** Projets mis en avant : ils ouvrent la liste, dans cet ordre (les autres de SELECTED suivent). */
-const FEATURED = ['elora', 'spirit-of-siam', 'le-7-5-club', 'chouquette'];
+const FEATURED = ['diorama', 'elora', 'spirit-of-siam', 'le-7-5-club', 'chouquette'];
 /** Projets retirés de la liste de l'accueil seulement (leurs pages et la page Projets ne changent pas). */
 const HOME_HIDDEN = ['atelier-berger', 'aum-paris'];
 
@@ -38,7 +38,7 @@ const SHORT_TAGS: Record<ProjectTag, string> = {
   'e-commerce': 'E-commerce',
 };
 /** Disciplines du projet : « Web » (tous sont des sites), puis ses domaines, sans le statut (affiché à part). */
-export const disciplineLine = (p: Project) => ['Web', ...(contentFor(p.id)?.tags.map((t) => SHORT_TAGS[t]) ?? [])].join(' · ');
+export const disciplineLine = (p: Project) => p.id === 'diorama' ? '3D temps réel · R3F · GSAP' : ['Web', ...(contentFor(p.id)?.tags.map((t) => SHORT_TAGS[t]) ?? [])].join(' · ');
 /** Statut du projet (client, proposition, concept, personnel), en entier. */
 export const kindLabel = (p: Project) => {
   const c = contentFor(p.id);

@@ -7,6 +7,7 @@ import { MenuSection } from '../content/siteMenu';
 import { DA_CONTAINER, DA_EASE, DA_LABEL } from './da';
 import { ROW_TITLE, useHoverColor } from './ColorRow';
 import { prefetchPath } from '../routes/pageLoaders';
+import { replayIntro } from '../diorama/intro';
 
 /**
  * Effet « couleur de l'arbre » du site sur une ligne du menu (même hook que les listes de projets).
@@ -113,6 +114,21 @@ export const MenuPanel: React.FC<{
                 )}
               </motion.div>
             )}
+            {/* retour à l'entrée du site : le diorama 3D (même lien que dans le hero) */}
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.2, ease: DA_EASE }}
+              className="mb-4"
+            >
+              <button
+                type="button"
+                onClick={() => { onClose(); replayIntro(); }}
+                className={`flex min-h-11 items-center gap-2 underline-offset-[6px] hover:underline ${DA_LABEL}`}
+              >
+                {fr ? '↺ Revoir le bureau en 3D' : '↺ Back to the 3D desk'}
+              </button>
+            </motion.div>
             <ul className="border-b border-line">
               {sections.map((s, i) => {
                 const isOpen = expanded === s.id;
