@@ -5,6 +5,7 @@ import { NOTEBOOK_FOCUS, NOTEBOOK_POSE, PHONE_POSE, PHONE_POSE_PORTRAIT, WIN, WI
 import { dirToDesk, toDesk } from "@/src/diorama/lib/stand";
 import { phone } from "@/src/diorama/lib/phone";
 import { windowView } from "@/src/diorama/lib/windowview";
+import { VISIT } from "@/src/diorama/lib/enter";
 import { SITE_FULL, deskCursor, focus, notebook, scroll, site } from "@/src/diorama/lib/scroll";
 
 // Caméra pilotée par le scroll : interpole entre les keyframes des 4 chapitres, avec amortissement
@@ -21,10 +22,64 @@ const SITE_POS = new THREE.Vector3();
 // « tourner la tête » : la souris fait pivoter le regard (lacet ± 24°, tangage ± 11°) et décale un peu la tête
 const HEAD_YAW = 0.42, HEAD_PITCH = 0.2, HEAD_SHIFT = 0.06;
 const COARSE = typeof window !== "undefined" && matchMedia("(pointer: coarse)").matches; // tactile : pas de « tête »
-// tactile : aucune « tête » (ni gyroscope ni glissement latéral) — la caméra ne bouge que par le balayage vertical (un plan à la fois).
-// L'inclinaison du téléphone déclenchait la fenêtre iOS d'autorisation des capteurs et un mouvement dans le mauvais sens.
-const gyro = { x: 0, y: 0, on: false };
-const touchLook = { down: false, target: 0, cur: 0 };
+// tactile : la « tête » suit l'inclinaison du téléphone (gyroscope) ; zéro = la position où l'on tient le téléphone,
+// qui se recentre lentement si l'on change de posture. Sur iPhone, l'accès au capteur se demande au premier toucher.
+const gyro = { x: 0, y: 0, on: false, g0: null as number | null, b0: null as number | null };
+const GYRO_RANGE = 12; // degrés d'inclinaison pour atteindre l'amplitude maximale
+function onOrient(e: DeviceOrientationEvent) {
+  if (e.gamma == null || e.beta == null) return;
+  if (gyro.g0 == null || gyro.b0 == null) { gyro.g0 = e.gamma; gyro.b0 = e.beta; }
+  gyro.g0 += (e.gamma - gyro.g0) * 0.004;
+  gyro.b0 += (e.beta - gyro.b0) * 0.004;
+  gyro.x = THREE.MathUtils.clamp((e.gamma - gyro.g0) / GYRO_RANGE, -1, 1);
+  gyro.y = THREE.MathUtils.clamp((e.beta - gyro.b0) / GYRO_RANGE, -1, 1);
+  gyro.on = true;
+}
+function startGyro() {
+  if (typeof window === "undefined" || !("DeviceOrientationEvent" in window)) return () => {};
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
+  const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
+  let attached = false;
+  const attach = () => { if (!attached) { attached = true; window.addEventListener("deviceorientation", onOrient); } };
+  // iOS : l'autorisation doit être demandée pendant un vrai geste (clic / fin de toucher) ; on réessaie à chaque geste
+  // tant qu'elle n'est ni accordée ni refusée (un toucher qui fait défiler peut ne pas compter comme un geste).
+  const gestures = ["click", "touchend", "pointerup"] as const;
+  const stopAsking = () => gestures.forEach((g) => window.removeEventListener(g, ask));
+  let asking = false;
+  function ask() {
+    if (asking) return;
+    asking = true;
+    DOE.requestPermission!().then((r) => { asking = false; if (r === "granted") { attach(); stopAsking(); } else if (r === "denied") stopAsking(); }).catch(() => { asking = false; });
+  }
+  if (typeof DOE.requestPermission === "function") gestures.forEach((g) => window.addEventListener(g, ask));
+  else attach();
+  return () => { stopAsking(); window.removeEventListener("deviceorientation", onOrient); };
+}
+// tactile : glisser le doigt vers la droite fait tourner la caméra vers la droite (et inversement). Le glissement vertical
+// reste le défilement natif (touch-action: pan-y sur le calque). Au lâcher, le regard revient doucement au centre.
+const touchLook = { down: false, id: -1, lastX: 0, target: 0, cur: 0 };
+const TOUCH_SPAN = 0.55; // part de la largeur d'écran à parcourir pour atteindre l'amplitude maximale
+function startTouchLook() {
+  const down = (e: PointerEvent) => {
+    if (e.pointerType !== "touch" || (e.target as HTMLElement | null)?.closest?.("button, a, [data-sound-toggle]")) return;
+    touchLook.down = true; touchLook.id = e.pointerId; touchLook.lastX = e.clientX;
+  };
+  const move = (e: PointerEvent) => {
+    if (!touchLook.down || e.pointerId !== touchLook.id) return;
+    const dx = e.clientX - touchLook.lastX;
+    touchLook.lastX = e.clientX;
+    touchLook.target = THREE.MathUtils.clamp(touchLook.target + dx / (window.innerWidth * TOUCH_SPAN), -1, 1);
+  };
+  const up = (e: PointerEvent) => { if (e.pointerId === touchLook.id) touchLook.down = false; };
+  window.addEventListener("pointerdown", down, { passive: true });
+  window.addEventListener("pointermove", move, { passive: true });
+  window.addEventListener("pointerup", up, { passive: true });
+  window.addEventListener("pointercancel", up, { passive: true });
+  return () => {
+    window.removeEventListener("pointerdown", down); window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+  };
+}
 const hDir = new THREE.Vector3(), hRight = new THREE.Vector3(), hLook = new THREE.Vector3();
 const SITE_FOV = 34, SITE_FOV_PORTRAIT = 52;
 function coverDistance(fovDeg: number, aspect: number) {
@@ -39,6 +94,14 @@ export default function CameraRig() {
     []
   );
 
+  // mobile : gyroscope et glissement latéral démarrent quand le visiteur choisit d'explorer le bureau (le geste sert aussi à l'autorisation iOS)
+  useEffect(() => {
+    if (!COARSE) return;
+    let stop: (() => void) | null = null;
+    const start = () => { if (stop) return; const g = startGyro(), t = startTouchLook(); stop = () => { g(); t(); }; };
+    window.addEventListener(VISIT, start);
+    return () => { window.removeEventListener(VISIT, start); stop?.(); };
+  }, []);
 
   useFrame((state, dt) => {
     if (COARSE) {

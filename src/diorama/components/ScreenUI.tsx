@@ -77,7 +77,7 @@ const shortCategory = (c: string) => {
 function draw(ctx: CanvasRenderingContext2D, hover: number, mode: Mode) {
   if (mode === "choice") {
     frame(ctx, "P O R T F O L I O");
-    const labels = [["VISITEUR", "EXPLORER LE BUREAU ↓"], ["RECRUTEUR", "LES PROJETS PHARES →"]];
+    const labels = [["VISITEUR", "EXPLORER LE BUREAU ↓"], ["RECRUTEUR", "ENTRER SUR LE SITE ↗"]];
     CHOICE_BOXES.forEach((box, i) => {
       const on = hover === i;
       outline(ctx, box, on);
@@ -208,7 +208,7 @@ export default function ScreenUI() {
     if (i < 0) return;
     if (mode.current === "choice") {
       if (i === 0) window.dispatchEvent(new Event(VISIT)); // visiteur : on explore le bureau (la souris est relâchée, caméra sur la vue d'ensemble)
-      else { mode.current = "picks"; setHover(-1); draw(ctx, -1, "picks"); tex.needsUpdate = true; }
+      else { landing.to = null; landing.projects = false; window.dispatchEvent(new Event(ENTER)); } // recruteur : direct sur le site normal
       return;
     }
     if (i === BACK_INDEX) { mode.current = "choice"; setHover(-1); draw(ctx, -1, "choice"); tex.needsUpdate = true; return; }

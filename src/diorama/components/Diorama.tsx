@@ -3,7 +3,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { GRAB_CHANGED, SITE_FULL, deskCursor, notebook, scroll, site } from "@/src/diorama/lib/scroll";
+import { GRAB_CHANGED, SITE_FULL, deskCursor, mobileFree, notebook, scroll, site } from "@/src/diorama/lib/scroll";
 import { CLOSE_NOTEBOOK, NOTEBOOK_PAGE, OPEN_NOTEBOOK } from "@/src/diorama/lib/notebook";
 import { CLOSE_PHONE, OPEN_PHONE, PHONE_PROJECTS, phone } from "@/src/diorama/lib/phone";
 import { PhoneSheet, PhoneTip } from "./PhoneContact";
@@ -58,6 +58,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
   const root = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
+  const [free, setFree] = useState(false); // mobile : exploration libre après « Visiteur » (défilement natif + rail + mouvements de caméra)
   const [nbOpen, setNbOpen] = useState(false);
   const [nbPage, setNbPage] = useState<0 | 1>(0); // page du carnet affichée (0 = notes, 1 = Labo)
   const [phoneOpen, setPhoneOpen] = useState(false); // fiche de contact (iPhone du bureau)
@@ -130,7 +131,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
     window.addEventListener(CLOSE_NOTEBOOK, close);
     const turned = () => window.setTimeout(() => setNbPage(notebook.page), 0); // après la mise à jour faite par Notebook.tsx
     window.addEventListener(NOTEBOOK_PAGE, turned);
-    const visit = () => jumpRef.current(STOPS[1]); // « Visiteur » : vue d'ensemble du bureau
+    const visit = () => { mobileFree.on = true; setFree(true); jumpRef.current(STOPS[1]); }; // « Visiteur » : vue d'ensemble du bureau ; sur mobile, exploration libre
     window.addEventListener(VISIT, visit);
     window.addEventListener(ENTER, enter);
     window.addEventListener(SITE_FULL, arrived);
@@ -211,7 +212,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
   blockedRef.current = busy || grabbed || leaving || !ready;
   useEffect(() => {
     const el = root.current;
-    if (!el || !matchMedia("(pointer: coarse)").matches) return;
+    if (!el || free || !matchMedia("(pointer: coarse)").matches) return;
     let x0 = 0, y0 = 0, tracking = false, lockUntil = 0;
     const onStart = (e: TouchEvent) => { tracking = e.touches.length === 1; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; };
     const onEnd = (e: TouchEvent) => {
@@ -228,7 +229,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
     el.addEventListener("touchstart", onStart, { passive: true });
     el.addEventListener("touchend", onEnd, { passive: true });
     return () => { el.removeEventListener("touchstart", onStart); el.removeEventListener("touchend", onEnd); };
-  }, []);
+  }, [free]);
 
   return createPortal(
     <div
@@ -236,7 +237,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       data-lenis-prevent=""
       data-diorama-intro=""
       aria-label="Intro : bureau 3D interactif"
-      className={`fixed inset-0 z-[200] touch-pan-y overflow-y-auto overscroll-contain pointer-coarse:overflow-y-hidden bg-[#eae6df] font-mono text-zinc-900 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-opacity ease-out motion-reduce:transition-none ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      className={`fixed inset-0 z-[200] touch-pan-y overflow-y-auto overscroll-contain ${free ? "" : "pointer-coarse:overflow-y-hidden"} bg-[#eae6df] font-mono text-zinc-900 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-opacity ease-out motion-reduce:transition-none ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
       style={{ transitionDuration: `${FADE_MS}ms` }}
     >
       {/* La scène est « sticky » (et non « fixed ») : au tactile, un geste posé sur un élément fixed fait défiler la page
@@ -256,7 +257,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       <Hint ready={ready} night={night} hidden={busy || grabbed || leaving} onExplore={() => jump(STOPS[1])} />
       <PhoneTip night={night} />
       <PhoneSheet open={phoneOpen} />
-      <ScrollSpy visible={ready && !busy && !leaving} night={night} onJump={jump} />
+      <ScrollSpy visible={ready && !busy && !leaving} night={night} onJump={jump} free={free} />
 
       {/* CTA : entrer directement sur le site, toujours à portée */}
       <button

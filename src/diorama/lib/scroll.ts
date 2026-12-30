@@ -20,3 +20,6 @@ export const deskCursor = { u: 0.5, v: 0.5, active: false, grabbed: false };
 export const GRAB_CHANGED = "grab-changed";
 // clic « dans le vide » de la scène (aucun objet 3D cliquable touché) : transmis au curseur virtuel de l'écran
 export const DESK_CLICK = "desk-click";
+
+// Mobile : après « Visiteur », on passe en exploration libre (défilement natif, rail des chapitres, gyroscope et glissement latéral).
+export const mobileFree = { on: false };

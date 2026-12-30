@@ -27,7 +27,7 @@ function railPos(p: number) {
   return LAST;
 }
 
-export default function ScrollSpy({ visible, night, onJump }: { visible: boolean; night: boolean; onJump: (p: number) => void }) {
+export default function ScrollSpy({ visible, night, onJump, free = false }: { visible: boolean; night: boolean; onJump: (p: number) => void; free?: boolean }) {
   const [active, setActive] = useState(0);
   const [flash, setFlash] = useState(false); // le nom du chapitre s'affiche un instant à l'arrivée
   useEffect(() => {
@@ -66,7 +66,7 @@ export default function ScrollSpy({ visible, night, onJump }: { visible: boolean
   return (
     <nav
       aria-label="Chapitres de l'intro"
-      className={`group/spy pointer-events-none fixed pointer-coarse:hidden right-5 top-1/2 z-20 -translate-y-1/2 select-none font-mono uppercase transition-[opacity,color] duration-700 pointer-coarse:right-3 ${night ? "text-zinc-100" : "text-zinc-900"} ${visible ? "opacity-75" : "opacity-0"}`}
+      className={`group/spy pointer-events-none fixed ${free ? "" : "pointer-coarse:hidden"} right-5 top-1/2 z-20 -translate-y-1/2 select-none font-mono uppercase transition-[opacity,color] duration-700 pointer-coarse:right-3 ${night ? "text-zinc-100" : "text-zinc-900"} ${visible ? "opacity-75" : "opacity-0"}`}
     >
       <div className="relative h-[38vh] max-h-80 min-h-52 w-40 pointer-coarse:h-[28vh] pointer-coarse:w-32">
         {/* rail : fond + partie parcourue */}
