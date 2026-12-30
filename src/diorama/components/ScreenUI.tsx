@@ -77,18 +77,18 @@ const shortCategory = (c: string) => {
 function draw(ctx: CanvasRenderingContext2D, hover: number, mode: Mode) {
   if (mode === "choice") {
     frame(ctx, "P O R T F O L I O");
-    const labels = [["VISITEUR", "EXPLORER LE BUREAU ↓"], ["RECRUTEUR", "ENTRER SUR LE SITE ↗"]];
+    const labels = [[["EXPLORER", "LE BUREAU"], "CLIQUE SUR LES OBJETS ↓"], [["ALLER", "AU SITE"], "PROJETS ET CONTACT ↗"]];
     CHOICE_BOXES.forEach((box, i) => {
       const on = hover === i;
       outline(ctx, box, on);
       const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
       ctx.textAlign = "center";
       ctx.fillStyle = on ? PAPER : INK;
-      ctx.font = `800 128px ${MONO}`;
-      ctx.fillText(labels[i][0], cx, cy + 20);
+      ctx.font = `800 118px ${MONO}`;
+      (labels[i][0] as string[]).forEach((line, k) => ctx.fillText(line, cx, cy - 40 + k * 120));
       ctx.fillStyle = on ? "#a3a3a3" : GREY;
       ctx.font = `500 46px ${MONO}`;
-      ctx.fillText(labels[i][1], cx, cy + 150);
+      ctx.fillText(labels[i][1] as string, cx, cy + 190);
     });
     return;
   }

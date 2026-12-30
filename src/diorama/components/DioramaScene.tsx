@@ -10,6 +10,7 @@ import { lazy } from "react";
 const Effects = lazy(() => import("./Effects"));
 import OptionalModel from "./OptionalModel";
 import Notebook from "./Notebook";
+import ExploreHalos from "./ExploreHalos";
 import { KeyCard, Leaflet } from "./Props";
 import ScreenUI from "./ScreenUI";
 import { MiniFan } from "./MiniFan";
@@ -287,6 +288,7 @@ function Scene({ quality, mobile }: { quality: 0 | 1 | 2; mobile: boolean }) {
       <MiniFan />
       {/* iPhone : contact (survol = appel manqué de maman, clic = fiche de contact) */}
       <Phone />
+      <ExploreHalos />
       <PenKit />
       <Mouse position={(mobile ? MOUSE_MOBILE : PLACEMENT.mouse).position} rotation={[0, (mobile ? MOUSE_MOBILE : PLACEMENT.mouse).rotationY - Math.PI / 2, 0]} />
       {/* figurine : vacille quand on tapote la table */}

@@ -47,7 +47,7 @@ export default function Hint({ ready, night, hidden, onExplore }: { ready: boole
 
   const text =
     phase === "projects" || phase === "end"
-      ? touch ? "Touche « Visiteur » ou « Recruteur » sur l’écran" : "Prends la souris — choisis « Visiteur » ou « Recruteur » sur l’écran"
+      ? touch ? "Touche « Explorer le bureau » ou « Aller au site » sur l’écran" : "Prends la souris — choisis « Explorer le bureau » ou « Aller au site »"
       : phase === "objects" || phase === "done" // garde le texte pendant le fondu de sortie
       ? touch ? "Touche les objets — lampe, ventilateur, chips…" : "Clique les objets — lampe, ventilateur, chips, écran…"
       : touch ? "Balaie vers le haut pour avancer" : "Scroll pour explorer";

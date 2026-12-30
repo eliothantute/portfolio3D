@@ -5,7 +5,6 @@ import { NOTEBOOK_FOCUS, NOTEBOOK_POSE, PHONE_POSE, PHONE_POSE_PORTRAIT, WIN, WI
 import { dirToDesk, toDesk } from "@/src/diorama/lib/stand";
 import { phone } from "@/src/diorama/lib/phone";
 import { windowView } from "@/src/diorama/lib/windowview";
-import { VISIT } from "@/src/diorama/lib/enter";
 import { SITE_FULL, deskCursor, focus, notebook, scroll, site } from "@/src/diorama/lib/scroll";
 
 // Caméra pilotée par le scroll : interpole entre les keyframes des 4 chapitres, avec amortissement
@@ -20,12 +19,12 @@ const SITE_TARGET = toDesk(new THREE.Vector3(0, 0.122, -0.24));
 const SITE_N = dirToDesk(new THREE.Vector3(0, 0.309, 0.951));
 const SITE_POS = new THREE.Vector3();
 // « tourner la tête » : la souris fait pivoter le regard (lacet ± 24°, tangage ± 11°) et décale un peu la tête
-const HEAD_YAW = 0.42, HEAD_PITCH = 0.2, HEAD_SHIFT = 0.06;
+const HEAD_YAW = 0.22, HEAD_PITCH = 0.12, HEAD_SHIFT = 0.04;
 const COARSE = typeof window !== "undefined" && matchMedia("(pointer: coarse)").matches; // tactile : pas de « tête »
 // tactile : la « tête » suit l'inclinaison du téléphone (gyroscope) ; zéro = la position où l'on tient le téléphone,
 // qui se recentre lentement si l'on change de posture. Sur iPhone, l'accès au capteur se demande au premier toucher.
 const gyro = { x: 0, y: 0, on: false, g0: null as number | null, b0: null as number | null };
-const GYRO_RANGE = 12; // degrés d'inclinaison pour atteindre l'amplitude maximale
+const GYRO_RANGE = 22; // degrés d'inclinaison pour atteindre l'amplitude maximale
 function onOrient(e: DeviceOrientationEvent) {
   if (e.gamma == null || e.beta == null) return;
   if (gyro.g0 == null || gyro.b0 == null) { gyro.g0 = e.gamma; gyro.b0 = e.beta; }
@@ -58,7 +57,7 @@ function startGyro() {
 // tactile : glisser le doigt vers la droite fait tourner la caméra vers la droite (et inversement). Le glissement vertical
 // reste le défilement natif (touch-action: pan-y sur le calque). Au lâcher, le regard revient doucement au centre.
 const touchLook = { down: false, id: -1, lastX: 0, target: 0, cur: 0 };
-const TOUCH_SPAN = 0.55; // part de la largeur d'écran à parcourir pour atteindre l'amplitude maximale
+const TOUCH_SPAN = 1.1; // part de la largeur d'écran à parcourir pour atteindre l'amplitude maximale
 function startTouchLook() {
   const down = (e: PointerEvent) => {
     if (e.pointerType !== "touch" || (e.target as HTMLElement | null)?.closest?.("button, a, [data-sound-toggle]")) return;
@@ -94,15 +93,6 @@ export default function CameraRig() {
     []
   );
 
-  // mobile : gyroscope et glissement latéral démarrent quand le visiteur choisit d'explorer le bureau (le geste sert aussi à l'autorisation iOS)
-  useEffect(() => {
-    if (!COARSE) return;
-    let stop: (() => void) | null = null;
-    const start = () => { if (stop) return; const g = startGyro(), t = startTouchLook(); stop = () => { g(); t(); }; };
-    window.addEventListener(VISIT, start);
-    return () => { window.removeEventListener(VISIT, start); stop?.(); };
-  }, []);
-
   useFrame((state, dt) => {
     if (COARSE) {
       // tactile : le défilement natif avance par à-coups (lancer, inertie, arrêt net) → ressort critiquement amorti :
@@ -127,7 +117,7 @@ export default function CameraRig() {
     touchLook.cur = THREE.MathUtils.damp(touchLook.cur, touchLook.target, 26, dt);
     const touchGate = (1 - notebook.e) * (1 - site.e) * (1 - phone.e) * (deskCursor.grabbed ? 0 : 1);
     const hxGoal = THREE.MathUtils.clamp(COARSE ? gyro.x : state.pointer.x, -1, 1) * headOn + touchLook.cur * touchGate;
-    s.hx = THREE.MathUtils.damp(s.hx, THREE.MathUtils.clamp(hxGoal, -1.2, 1.2), touchLook.down ? 18 : 4, dt);
+    s.hx = THREE.MathUtils.damp(s.hx, THREE.MathUtils.clamp(hxGoal, -1.2, 1.2), touchLook.down ? 10 : 3, dt);
     s.hy = THREE.MathUtils.damp(s.hy, THREE.MathUtils.clamp(COARSE ? gyro.y : state.pointer.y, -1, 1) * headOn, 3, dt);
 
     // carnet ouvert : vol vers une vue penchée sur la double page (NOTEBOOK_FOCUS = spirale)
