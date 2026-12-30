@@ -4,6 +4,7 @@ import type { Language } from '../../types';
 
 const TEXT = {
   fr: {
+    maxim: 'L’énergie suit l’intention',
     steps: ['Laisser une trace', 'Écrire', 'Partager'],
     stepLabel: (n: number, of: number) => `Étape ${n} sur ${of}`,
     clickMouse: 'Cliquez n’importe où dans l’univers pour y laisser votre trace',
@@ -11,6 +12,7 @@ const TEXT = {
     keyboard: 'Au clavier : Entrée ou Espace laisse une trace.',
   },
   en: {
+    maxim: 'Energy follows intention',
     steps: ['Leave a trace', 'Write', 'Share'],
     stepLabel: (n: number, of: number) => `Step ${n} of ${of}`,
     clickMouse: 'Click anywhere in the universe to leave your trace',
@@ -59,12 +61,14 @@ export const JourneyGuide: React.FC<{
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8, filter: 'blur(6px)' }}
                 transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
-                className="fixed bottom-24 left-1/2 z-30 w-[min(90vw,40rem)] -translate-x-1/2 text-center text-[1.3rem] italic leading-snug text-[#F2F6FF] max-sm:bottom-[12.5rem] sm:text-[1.7rem]"
+                className="fixed bottom-24 left-1/2 z-30 w-[min(90vw,40rem)] -translate-x-1/2 text-center italic leading-snug text-[#F2F6FF] max-sm:bottom-[12.5rem]"
                 style={{ ...SERIF, textShadow: '0 0 18px rgba(3,4,10,0.95), 0 0 28px rgba(159,194,255,0.35)' }}
               >
+                {/* La maxime, en grand ; l'invitation à cliquer, plus discrète, en dessous */}
+                <span className="block text-[1.9rem] leading-tight sm:text-[2.6rem]">{t.maxim}</span>
                 <motion.span
-                  className="inline-block"
-                  animate={{ opacity: [0.75, 1, 0.75] }}
+                  className="mt-2 block text-[1.05rem] sm:text-[1.3rem]"
+                  animate={{ opacity: [0.7, 1, 0.7] }}
                   transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
                 >
                   {coarse ? t.clickTouch : t.clickMouse}
