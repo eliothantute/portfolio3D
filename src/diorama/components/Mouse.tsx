@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { VISIT } from "@/src/diorama/lib/enter";
 import { DESK_CLICK, GRAB_CHANGED, deskCursor, notebook, scroll, site } from "@/src/diorama/lib/scroll";
 import { useTap } from "@/src/diorama/lib/useTap";
 import type { ThreeEvent } from "@react-three/fiber";
@@ -209,6 +210,8 @@ export function Mouse({
     };
     // doigt sur l'écran : pas de défilement de la page (sinon la scène part pendant qu'on vise)
     const noScroll = (e: TouchEvent) => { if (touching.current) e.preventDefault(); };
+    const visit = () => setGrab(false);
+    window.addEventListener(VISIT, visit);
     const key = (e: KeyboardEvent) => e.key === "Escape" && setGrab(false);
     window.addEventListener("pointerdown", down, true);
     window.addEventListener("pointermove", move);
@@ -223,6 +226,7 @@ export function Mouse({
       window.removeEventListener("pointercancel", up);
       window.removeEventListener("touchmove", noScroll);
       window.removeEventListener("keydown", key);
+      window.removeEventListener(VISIT, visit);
       setGrab(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

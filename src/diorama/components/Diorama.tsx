@@ -8,7 +8,7 @@ import { CLOSE_NOTEBOOK, NOTEBOOK_PAGE, OPEN_NOTEBOOK } from "@/src/diorama/lib/
 import { CLOSE_PHONE, OPEN_PHONE, PHONE_PROJECTS, phone } from "@/src/diorama/lib/phone";
 import { PhoneSheet, PhoneTip } from "./PhoneContact";
 import { CLOSE_WINDOW, OPEN_WINDOW, windowView } from "@/src/diorama/lib/windowview";
-import { ENTER } from "@/src/diorama/lib/enter";
+import { ENTER, VISIT } from "@/src/diorama/lib/enter";
 import { NIGHT_CHANGED, TOGGLE_NIGHT, ambience } from "@/src/diorama/lib/ambience";
 import { SCENE_READY, loadState } from "@/src/diorama/lib/loading";
 import { landing } from "../intro";
@@ -130,6 +130,8 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
     window.addEventListener(CLOSE_NOTEBOOK, close);
     const turned = () => window.setTimeout(() => setNbPage(notebook.page), 0); // après la mise à jour faite par Notebook.tsx
     window.addEventListener(NOTEBOOK_PAGE, turned);
+    const visit = () => jumpRef.current(STOPS[1]); // « Visiteur » : vue d'ensemble du bureau
+    window.addEventListener(VISIT, visit);
     window.addEventListener(ENTER, enter);
     window.addEventListener(SITE_FULL, arrived);
     const grab = () => setGrabbed(deskCursor.grabbed);
@@ -168,6 +170,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
       window.removeEventListener(OPEN_NOTEBOOK, open);
       window.removeEventListener(CLOSE_NOTEBOOK, close);
       window.removeEventListener(NOTEBOOK_PAGE, turned);
+      window.removeEventListener(VISIT, visit);
       window.removeEventListener(ENTER, enter);
       window.removeEventListener(SITE_FULL, arrived);
       window.removeEventListener(GRAB_CHANGED, grab);
