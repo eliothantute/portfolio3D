@@ -41,12 +41,22 @@ export default function Hint({ ready, night, hidden, onExplore }: { ready: boole
 
   const text =
     phase === "projects" || phase === "end"
-      ? touch ? "Touche « Explorer le bureau » ou « Aller au site » sur l’écran" : "Prends la souris — choisis « Explorer le bureau » ou « Aller au site »"
+      ? touch ? "Touche « Accéder au site » sur l’écran" : "Clique sur « Accéder au site » sur l’écran"
       : phase === "objects" || phase === "done" // garde le texte pendant le fondu de sortie
-      ? touch ? "Touche chaque point pour découvrir l’objet" : "Clique sur chaque point pour découvrir l’objet"
+      ? "Clique sur chaque objet"
       : touch ? "Fais défiler pour avancer" : "Scroll pour explorer";
   // tactile : le moins de texte possible — les deux boutons du départ, puis l'invitation à toucher « Entrer » à la fin (pas d'indice « objets »)
   const visible = !hidden && (phase === "scroll" || phase === "objects" || phase === "projects");
+  // consigne de la vue d'ensemble : grande pastille pleine, en haut, impossible à manquer
+  if (phase === "objects" && !hidden) {
+    return (
+      <div aria-live="polite" className="pointer-events-none fixed left-1/2 top-[14%] z-20 w-max max-w-[calc(100vw-32px)] -translate-x-1/2">
+        <p className={`rounded-full px-7 py-4 text-center font-mono text-base font-bold uppercase tracking-[0.14em] shadow-xl sm:text-xl ${night ? "bg-zinc-100 text-zinc-900" : "bg-zinc-900 text-white"}`}>
+          {text}
+        </p>
+      </div>
+    );
+  }
   return (
     <div
       aria-live="polite"

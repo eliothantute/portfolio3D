@@ -23,7 +23,7 @@ const PICKS = SELECTED.filter((id) => id !== 'diorama').slice(0, 4)
   .map((id) => projectsData.fr.find((p) => p.id === id))
   .filter((p): p is NonNullable<typeof p> => !!p);
 
-type Mode = "choice" | "picks" | "hero";
+type Mode = "choice" | "picks" | "hero" | "enter"; // "enter" : tout en bas du défilement, un seul bouton « Accéder au site »
 // après « Explorer le bureau » : l'écran affiche l'accueil du portfolio (capture du hero), toucher l'écran y entre
 const HERO_BOXES: Box[] = [[0, 0, 2048, 1331]];
 const heroImg = typeof Image !== "undefined" ? new Image() : null;
@@ -37,7 +37,7 @@ const PICK_BOXES: Box[] = [
   [1480, 70, CW - 80, 190], // « retour »
 ];
 const ALL_INDEX = PICKS.length, BACK_INDEX = PICKS.length + 1;
-const boxesFor = (mode: Mode) => (mode === "choice" ? CHOICE_BOXES : mode === "hero" ? HERO_BOXES : PICK_BOXES);
+const boxesFor = (mode: Mode) => (mode === "choice" ? CHOICE_BOXES : mode === "hero" || mode === "enter" ? HERO_BOXES : PICK_BOXES);
 
 // même papier que le site (index.css, --paper) : on plonge dans l'écran et on arrive sur la même matière
 const PAPER = "#eae6df";
@@ -78,6 +78,20 @@ const shortCategory = (c: string) => {
 };
 
 function draw(ctx: CanvasRenderingContext2D, hover: number, mode: Mode) {
+  if (mode === "enter") {
+    frame(ctx, "P O R T F O L I O");
+    const box: Box = [96, 420, CW - 96, 960];
+    const on = hover === 0;
+    ctx.fillStyle = on ? PAPER : INK;
+    ctx.fillRect(box[0], box[1], box[2] - box[0], box[3] - box[1]);
+    ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.strokeRect(box[0] + 4, box[1] + 4, box[2] - box[0] - 8, box[3] - box[1] - 8);
+    ctx.textAlign = "center";
+    ctx.fillStyle = on ? INK : PAPER;
+    ctx.font = `800 140px ${MONO}`;
+    ctx.fillText("ACCÉDER AU SITE →", CW / 2, 740, CW - 300);
+    ctx.textAlign = "left";
+    return;
+  }
   if (mode === "hero") {
     ctx.fillStyle = PAPER; ctx.fillRect(0, 0, CW, CH);
     if (heroImg?.complete && heroImg.naturalWidth) ctx.drawImage(heroImg, 0, 0, CW, CH);
@@ -161,6 +175,7 @@ export default function ScreenUI() {
   const mat = useRef<THREE.MeshBasicMaterial>(null);
   const hover = useRef(-1);
   const mode = useRef<Mode>("choice");
+  const before = useRef<Mode>("choice"); // écran à rétablir quand on remonte depuis le bas
   const { canvas, ctx, tex } = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = CW; canvas.height = CH;
@@ -201,6 +216,14 @@ export default function ScreenUI() {
     // écran masqué (on est remonté) : le prochain passage recommence par le choix Visiteur / Recruteur
     if (target === 0 && o < 0.02 && mode.current !== "choice") { mode.current = "choice"; draw(ctx, -1, "choice"); tex.needsUpdate = true; }
 
+    // tout en bas du défilement : l'écran propose d'accéder au site ; on remonte : il reprend ce qu'il affichait
+    const end = scroll.progress >= 0.88;
+    if (end !== (mode.current === "enter") && (end || scroll.progress < 0.85)) {
+      if (end) before.current = mode.current;
+      mode.current = end ? "enter" : before.current;
+      hover.current = -1; draw(ctx, -1, mode.current); tex.needsUpdate = true;
+    }
+
     // curseur virtuel piloté par la souris du bureau (Mouse.tsx)
     const c = cursorRef.current;
     if (c) {
@@ -222,7 +245,7 @@ export default function ScreenUI() {
   // `landing` dit où atterrir ensuite (page d'un projet, liste des projets, ou l'accueil).
   const activate = (i: number) => {
     if (i < 0) return;
-    if (mode.current === "hero") { landing.to = null; landing.projects = false; window.dispatchEvent(new Event(ENTER)); return; }
+    if (mode.current === "hero" || mode.current === "enter") { landing.to = null; landing.projects = false; window.dispatchEvent(new Event(ENTER)); return; }
     if (mode.current === "choice") {
       if (i === 0) window.dispatchEvent(new Event(VISIT)); // visiteur : on explore le bureau (la souris est relâchée, caméra sur la vue d'ensemble)
       else { landing.to = null; landing.projects = false; window.dispatchEvent(new Event(ENTER)); } // recruteur : direct sur le site normal
