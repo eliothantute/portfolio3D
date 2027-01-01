@@ -23,7 +23,10 @@ const PICKS = SELECTED.filter((id) => id !== 'diorama').slice(0, 4)
   .map((id) => projectsData.fr.find((p) => p.id === id))
   .filter((p): p is NonNullable<typeof p> => !!p);
 
-type Mode = "choice" | "picks";
+type Mode = "choice" | "picks" | "hero";
+// après « Explorer le bureau » : l'écran affiche l'accueil du portfolio (capture du hero), toucher l'écran y entre
+const HERO_BOXES: Box[] = [[0, 0, 2048, 1331]];
+const heroImg = typeof Image !== "undefined" ? new Image() : null;
 // zones cliquables, en pixels du canvas (x0, y0, x1, y1)
 type Box = [number, number, number, number];
 const CHOICE_BOXES: Box[] = [[96, 300, 1010, 1090], [1038, 300, 1952, 1090]]; // 0 visiteur, 1 recruteur
@@ -34,7 +37,7 @@ const PICK_BOXES: Box[] = [
   [1480, 70, CW - 80, 190], // « retour »
 ];
 const ALL_INDEX = PICKS.length, BACK_INDEX = PICKS.length + 1;
-const boxesFor = (mode: Mode) => (mode === "choice" ? CHOICE_BOXES : PICK_BOXES);
+const boxesFor = (mode: Mode) => (mode === "choice" ? CHOICE_BOXES : mode === "hero" ? HERO_BOXES : PICK_BOXES);
 
 // même papier que le site (index.css, --paper) : on plonge dans l'écran et on arrive sur la même matière
 const PAPER = "#eae6df";
@@ -75,6 +78,12 @@ const shortCategory = (c: string) => {
 };
 
 function draw(ctx: CanvasRenderingContext2D, hover: number, mode: Mode) {
+  if (mode === "hero") {
+    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, CW, CH);
+    if (heroImg?.complete && heroImg.naturalWidth) ctx.drawImage(heroImg, 0, 0, CW, CH);
+    if (hover === 0) { ctx.strokeStyle = INK; ctx.lineWidth = 14; ctx.strokeRect(7, 7, CW - 14, CH - 14); }
+    return;
+  }
   if (mode === "choice") {
     frame(ctx, "P O R T F O L I O");
     const labels = [[["EXPLORER", "LE BUREAU"], "CLIQUE SUR LES OBJETS ↓"], [["ALLER", "AU SITE"], "PROJETS ET CONTACT ↗"]];
@@ -163,6 +172,13 @@ export default function ScreenUI() {
     return { canvas, ctx, tex };
   }, []);
   useEffect(() => () => { tex.dispose(); document.body.style.cursor = ""; }, [tex]);
+  // « Explorer le bureau » (bouton de l'écran ou du bas) : l'écran passe sur le hero du site
+  useEffect(() => {
+    const show = () => { mode.current = "hero"; hover.current = -1; draw(ctx, -1, "hero"); tex.needsUpdate = true; };
+    if (heroImg && !heroImg.src) heroImg.src = "/diorama/textures/screen_hero.jpg";
+    window.addEventListener(VISIT, show);
+    return () => window.removeEventListener(VISIT, show);
+  }, [ctx, tex]);
   // la police mono peut arriver après le premier dessin
   useEffect(() => { document.fonts?.ready.then(() => { draw(ctx, hover.current, mode.current); tex.needsUpdate = true; }); }, [ctx, tex]);
 
@@ -206,6 +222,7 @@ export default function ScreenUI() {
   // `landing` dit où atterrir ensuite (page d'un projet, liste des projets, ou l'accueil).
   const activate = (i: number) => {
     if (i < 0) return;
+    if (mode.current === "hero") { landing.to = null; landing.projects = false; window.dispatchEvent(new Event(ENTER)); return; }
     if (mode.current === "choice") {
       if (i === 0) window.dispatchEvent(new Event(VISIT)); // visiteur : on explore le bureau (la souris est relâchée, caméra sur la vue d'ensemble)
       else { landing.to = null; landing.projects = false; window.dispatchEvent(new Event(ENTER)); } // recruteur : direct sur le site normal

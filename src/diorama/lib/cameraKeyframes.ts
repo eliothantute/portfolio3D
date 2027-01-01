@@ -46,7 +46,7 @@ export const KEYFRAMES_PORTRAIT: Keyframe[] = [
   // écran pleine largeur, visée un peu sous l'écran : il remonte vers le haut du cadre (plus de vide en haut, le bol respire)
   { t: 0, pos: SCREEN_CENTER.clone().addScaledVector(S_NORMAL, 0.68), target: P_INTRO_TARGET, fov: 58 },
   { t: 0.25, pos: SCREEN_CENTER.clone().addScaledVector(S_NORMAL, 0.68), target: P_INTRO_TARGET, fov: 58 },
-  { t: 0.55, pos: v(0.105, 0.9, 0.48), target: v(0.105, 0.0, -0.06), fov: 58 },                          // groupe central vu de haut, un peu plus large et décalé à droite : bouteille et chips entiers dans le cadre
+  { t: 0.55, pos: v(0.02, 1.48, 0.83), target: v(0.02, 0.0, -0.06), fov: 64 },                           // tout le bureau vu de haut et de loin : carnet, téléphone, ventilateur visibles avec leurs points
   { t: 0.66, pos: v(-0.29, 0.66, 0.36), target: v(-0.29, 0.0, -0.1), fov: 56 },                          // carnet + figurine + iPhone
   { t: 0.73, pos: WINDOW_FRAME.center.clone().addScaledVector(WINDOW_FRAME.normal, 1.45).add(v(0, 0.18, 0)), target: WINDOW_FRAME.center.clone(), fov: 58 }, // fenêtre vue de plus loin (≈ 65 % de la largeur) : le tap la fait remplir tout l'écran
   { t: 0.8, pos: v(0.45, 0.74, 0.3), target: v(0.45, 0.03, -0.29), fov: 58 },                              // ventilateur et PQ (x = 0,5) au centre, bouteille sur le bord gauche : toute la partie droite de la table tient dans le cadre

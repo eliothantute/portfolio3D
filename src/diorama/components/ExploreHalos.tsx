@@ -1,59 +1,87 @@
-import { Billboard } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { NOTEBOOK_POSE, PHONE_POSE, PHONE_POSE_PORTRAIT, WIN, WINDOW_POSE } from "@/src/diorama/lib/cameraKeyframes";
-import { VISIT } from "@/src/diorama/lib/enter";
+import { toDesk } from "@/src/diorama/lib/stand";
+import { deskCursor, notebook, scroll, site } from "@/src/diorama/lib/scroll";
 
-// Après « Explorer le bureau » : un halo doux pulse 4 s sur les objets cliquables majeurs (carnet, téléphone, fenêtre),
-// pour que l'invitation se comprenne sans lire. S'éteint au premier clic ou au bout de 4 s ; invisible avec « réduire les animations ».
-// À placer dans le même groupe que le carnet et le téléphone (mêmes coordonnées locales).
-const DURATION = 4;
+// Points cliquables sur la vue d'ensemble : un repère pulsant sur chaque objet qui réagit au clic, pour que l'invitation
+// se comprenne sans chercher. Les positions sont lues dans la scène (les objets qui ont des gestionnaires de clic), donc
+// un objet ajouté plus tard a son point sans rien écrire ici. Un point touché disparaît.
+const FROM = 0.4, TO = 0.84; // plage de défilement où le bureau entier est à l'écran
+
+function dotTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  g.beginPath(); g.arc(64, 64, 52, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255,0.55)"; g.fill();
+  g.lineWidth = 6; g.strokeStyle = "rgba(20,20,20,0.75)"; g.stroke();
+  g.beginPath(); g.arc(64, 64, 20, 0, Math.PI * 2); g.fillStyle = "#141414"; g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export default function ExploreHalos() {
-  const mats = useRef<THREE.MeshBasicMaterial[]>([]);
   const group = useRef<THREE.Group>(null);
-  const t0 = useRef(-1);
+  const get = useThree((s) => s.get);
+  const map = useMemo(dotTexture, []);
+  const built = useRef(false);
+  const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+
+  // un objet touché : son point (le plus proche du doigt à l'écran) disparaît
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const start = () => { t0.current = performance.now() / 1000 + 1.4; }; // après le vol de caméra
-    const stop = () => { t0.current = -1; };
-    window.addEventListener(VISIT, start);
-    window.addEventListener("pointerdown", stop);
-    return () => { window.removeEventListener(VISIT, start); window.removeEventListener("pointerdown", stop); };
-  }, []);
+    const v = new THREE.Vector3();
+    const down = (e: PointerEvent) => {
+      const g = group.current, { camera, gl } = get();
+      if (!g || !g.visible) return;
+      const r = gl.domElement.getBoundingClientRect();
+      let best: THREE.Object3D | null = null, dist = 70;
+      for (const dot of g.children) {
+        if (!dot.visible) continue;
+        dot.getWorldPosition(v).project(camera);
+        const d = Math.hypot(r.left + ((v.x + 1) / 2) * r.width - e.clientX, r.top + ((1 - v.y) / 2) * r.height - e.clientY);
+        if (d < dist) { best = dot; dist = d; }
+      }
+      if (best) best.visible = false;
+    };
+    window.addEventListener("pointerdown", down);
+    return () => window.removeEventListener("pointerdown", down);
+  }, [get]);
+
   useFrame((state) => {
     const g = group.current;
     if (!g) return;
-    const t = performance.now() / 1000 - t0.current;
-    const on = t0.current > 0 && t >= 0 && t < DURATION;
-    g.visible = on;
-    if (!on) return;
-    const fade = Math.min(1, t / 0.5) * Math.min(1, (DURATION - t) / 0.7);
-    const pulse = 0.5 + 0.5 * Math.sin(t * 4.2);
-    g.children.forEach((c, i) => {
-      c.scale.setScalar(1 + 0.18 * pulse);
-      const m = mats.current[i];
-      if (m) m.opacity = fade * (0.35 + 0.45 * pulse);
-    });
-    void state;
+    const p = scroll.progress;
+    g.visible = p > FROM && p < TO && !deskCursor.grabbed && !notebook.open && site.e < 0.01;
+    if (!g.visible) return;
+    if (!built.current) {
+      built.current = true;
+      const box = new THREE.Box3(), size = new THREE.Vector3(), at = new THREE.Vector3();
+      const seen: THREE.Vector3[] = [];
+      for (const o of state.internal.interaction) {
+        box.setFromObject(o);
+        if (box.isEmpty()) continue;
+        box.getSize(size);
+        if (Math.max(size.x, size.y, size.z) > 0.7) continue; // la table et le décor ne sont pas des objets à découvrir
+        box.getCenter(at); at.y = box.max.y;
+        if (seen.some((s) => s.distanceTo(at) < 0.08)) continue;
+        seen.push(at.clone());
+      }
+      // le MacBook a plusieurs zones cliquables (écran, capot) : un seul point, posé sur le bord haut du capot pour ne pas couvrir les boutons de l'écran
+      const screen = toDesk(new THREE.Vector3(0, 0.114, -0.237));
+      const others = seen.filter((s) => s.distanceTo(screen) >= 0.18);
+      if (others.length < seen.length) others.push(toDesk(new THREE.Vector3(0, 0.225, -0.237)));
+      for (const pos of others) {
+        const dot = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, sizeAttenuation: false, toneMapped: false }));
+        dot.position.copy(g.worldToLocal(pos.clone()));
+        dot.renderOrder = 999;
+        dot.raycast = () => {}; // le point ne bloque jamais le toucher de l'objet
+        g.add(dot);
+      }
+    }
+    // taille constante à l'écran : environ 22 px
+    const base = (22 / state.size.height) * 2 * Math.tan(THREE.MathUtils.degToRad((state.camera as THREE.PerspectiveCamera).fov) / 2);
+    const k = base * (still ? 1 : 1 + 0.18 * Math.sin(state.clock.elapsedTime * 3.2));
+    for (const dot of g.children) dot.scale.setScalar(k);
   });
-  const portrait = typeof window !== "undefined" && window.innerWidth / window.innerHeight < 0.8;
-  const phone = (portrait ? PHONE_POSE_PORTRAIT : PHONE_POSE).position;
-  const spots: { p: [number, number, number]; r: number }[] = [
-    { p: [NOTEBOOK_POSE.position[0], 0.05, NOTEBOOK_POSE.position[2]], r: 0.1 },
-    { p: [phone[0], 0.05, phone[2]], r: 0.06 },
-    { p: [WINDOW_POSE.position[0], WIN.cy, WINDOW_POSE.position[2]], r: 0.14 },
-  ];
-  return (
-    <group ref={group} visible={false}>
-      {spots.map((s, i) => (
-        <Billboard key={i} position={s.p}>
-          <mesh renderOrder={999}>
-            <ringGeometry args={[s.r * 0.86, s.r, 48]} />
-            <meshBasicMaterial ref={(m) => { if (m) mats.current[i] = m; }} color="#ffffff" transparent opacity={0} depthTest={false} depthWrite={false} toneMapped={false} />
-          </mesh>
-        </Billboard>
-      ))}
-    </group>
-  );
+
+  return <group ref={group} visible={false} />;
 }
