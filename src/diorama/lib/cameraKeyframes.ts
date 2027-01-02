@@ -48,8 +48,10 @@ export const KEYFRAMES_PORTRAIT: Keyframe[] = [
   { t: 0.25, pos: SCREEN_CENTER.clone().addScaledVector(S_NORMAL, 0.68), target: P_INTRO_TARGET, fov: 58 },
   { t: 0.55, pos: v(0.02, 1.48, 0.83), target: v(0.02, 0.0, -0.06), fov: 64 },                           // tout le bureau vu de haut et de loin : carnet, téléphone, ventilateur visibles avec leurs points
   { t: 0.66, pos: v(-0.29, 0.66, 0.36), target: v(-0.29, 0.0, -0.1), fov: 56 },                          // carnet + figurine + iPhone
-  { t: 0.73, pos: WINDOW_FRAME.center.clone().addScaledVector(WINDOW_FRAME.normal, 1.45).add(v(0, 0.18, 0)), target: WINDOW_FRAME.center.clone(), fov: 58 }, // fenêtre vue de plus loin (≈ 65 % de la largeur) : le tap la fait remplir tout l'écran
-  { t: 0.8, pos: v(0.45, 0.74, 0.3), target: v(0.45, 0.03, -0.29), fov: 58 },                              // ventilateur et PQ (x = 0,5) au centre, bouteille sur le bord gauche : toute la partie droite de la table tient dans le cadre
+  { t: 0.72, pos: WINDOW_FRAME.center.clone().addScaledVector(WINDOW_FRAME.normal, 1.45).add(v(0, 0.18, 0)), target: WINDOW_FRAME.center.clone(), fov: 58 }, // fenêtre vue de plus loin (≈ 65 % de la largeur) : le tap la fait remplir tout l'écran
+  // ventilateur et PQ, vus de biais pour que le rouleau ne cache pas le ventilateur ; le plan reste fixe de 78 à 86 % : on a le temps de les toucher
+  { t: 0.78, pos: v(0.2, 0.74, 0.22), target: v(0.47, 0.04, -0.28), fov: 58 },
+  { t: 0.86, pos: v(0.2, 0.74, 0.22), target: v(0.47, 0.04, -0.28), fov: 58 },
   // fin = chapitre « projets » : MacBook au centre, assez près pour que la liste de l'écran se lise et se touche du doigt
   // (la table entière rendait les lignes minuscules) ; bol, chips et bouteille restent dans le cadre
   { t: 0.95, pos: v(0.07, 0.64, 0.45), target: v(0.06, 0.05, -0.12), fov: 58 },
@@ -93,11 +95,13 @@ export const PHONE_POSE = { position: [-0.19, -0.004, 0.06] as [number, number, 
 export const PHONE_POSE_PORTRAIT = { position: [-0.28, -0.004, 0.055] as [number, number, number], rotationY: 1.25 };
 // carnet : centre de la page et orientation (recalé par rapport à la photo : ouvert, la double page doit tenir sur la table sans toucher le MacBook) (le .glb a son propre placement : centre (-0.37, 0, 0.03), lacet 0.174)
 export const NOTEBOOK_POSE = { position: [-0.35, 0, -0.17] as [number, number, number], rotationY: 0.3 };
+// carnet ouvert : il se soulève au-dessus du pot à stylos et s'écarte du mur (la couverture rabattue y entrait)
+export const NOTEBOOK_OPEN_POSE = { position: [-0.27, 0.16, -0.15] as [number, number, number], rotationY: 0.22 };
 // point visé caméra quand le carnet est ouvert : la spirale (centre de la double page), à 0,095 m à gauche du centre
 export const NOTEBOOK_FOCUS: [number, number, number] = [
-  NOTEBOOK_POSE.position[0] - 0.095 * Math.cos(NOTEBOOK_POSE.rotationY),
-  0.01,
-  NOTEBOOK_POSE.position[2] + 0.095 * Math.sin(NOTEBOOK_POSE.rotationY),
+  NOTEBOOK_OPEN_POSE.position[0] - 0.095 * Math.cos(NOTEBOOK_OPEN_POSE.rotationY),
+  NOTEBOOK_OPEN_POSE.position[1] + 0.01,
+  NOTEBOOK_OPEN_POSE.position[2] + 0.095 * Math.sin(NOTEBOOK_OPEN_POSE.rotationY),
 ];
 // bouteille : centre dans le .glb, cible sur la photo (juste à droite de l'arrière du MacBook), étiquette face caméra
 export const POCARI_CENTER: [number, number, number] = [0.235, 0, -0.17];

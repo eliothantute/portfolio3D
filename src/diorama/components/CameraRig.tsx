@@ -1,7 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { NOTEBOOK_FOCUS, NOTEBOOK_POSE, PHONE_POSE, PHONE_POSE_PORTRAIT, WIN, WINDOW_FRAME, sampleCamera } from "@/src/diorama/lib/cameraKeyframes";
+import { NOTEBOOK_FOCUS, NOTEBOOK_OPEN_POSE, PHONE_POSE, PHONE_POSE_PORTRAIT, WIN, WINDOW_FRAME, sampleCamera } from "@/src/diorama/lib/cameraKeyframes";
 import { dirToDesk, toDesk } from "@/src/diorama/lib/stand";
 import { phone } from "@/src/diorama/lib/phone";
 import { windowView } from "@/src/diorama/lib/windowview";
@@ -89,7 +89,7 @@ function coverDistance(fovDeg: number, aspect: number) {
 export default function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const s = useMemo(
-    () => ({ p: 0, v: 0, pos: new THREE.Vector3(), target: new THREE.Vector3(), look: new THREE.Vector3(), hx: 0, hy: 0 }),
+    () => ({ p: 0, v: 0, page: 0, pos: new THREE.Vector3(), target: new THREE.Vector3(), look: new THREE.Vector3(), hx: 0, hy: 0 }),
     []
   );
 
@@ -124,11 +124,18 @@ export default function CameraRig() {
     notebook.e = THREE.MathUtils.damp(notebook.e, notebook.open ? 1 : 0, 3.2, dt);
     if (notebook.e > 0.001) {
       const e = THREE.MathUtils.smootherstep(notebook.e, 0, 1);
-      const yaw = NOTEBOOK_POSE.rotationY;
-      // penché au-dessus du carnet, comme pour le lire ; en portrait on recule pour que la double page tienne en largeur
-      const off = nbOff.set(0, 0.42, 0.24).multiplyScalar(portrait ? 1.75 : 1).applyAxisAngle(Y, yaw);
-      s.pos.lerp(nbPos.set(...NOTEBOOK_FOCUS).add(off), e);
-      s.target.lerp(nbTarget.set(...NOTEBOOK_FOCUS), e);
+      const yaw = NOTEBOOK_OPEN_POSE.rotationY;
+      // penché au-dessus du carnet, comme pour le lire ; en portrait, une seule page plein cadre (page 0 = gauche, 1 = droite)
+      s.page = THREE.MathUtils.damp(s.page, notebook.page, 5, dt);
+      nbTarget.set(...NOTEBOOK_FOCUS);
+      if (portrait) {
+        nbTarget.addScaledVector(nbOff.set(1, 0, 0).applyAxisAngle(Y, yaw), (s.page * 2 - 1) * 0.095);
+        const tv = Math.tan(THREE.MathUtils.degToRad(52) / 2); // 52 = champ carnet ouvert en portrait (plus bas)
+        const dist = Math.max(0.19 / (2 * tv * aspect * 0.95), 0.253 / (2 * tv * 0.66)); // largeur de page / hauteur libre sous les boutons
+        nbOff.set(0, 0.92, 0.39).normalize().multiplyScalar(dist);
+      } else nbOff.set(0, 0.42, 0.24);
+      s.pos.lerp(nbPos.copy(nbTarget).add(nbOff.applyAxisAngle(Y, yaw)), e);
+      s.target.lerp(nbTarget, e);
       s.look.lerp(s.target, e); // pas de retard de visée pendant le vol
     }
 

@@ -2,8 +2,8 @@ import { useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { NOTEBOOK_POSE } from "@/src/diorama/lib/cameraKeyframes";
-import { CLOSE_NOTEBOOK, NOTEBOOK_PAGE, OPEN_NOTEBOOK } from "@/src/diorama/lib/notebook";
+import { NOTEBOOK_OPEN_POSE, NOTEBOOK_POSE } from "@/src/diorama/lib/cameraKeyframes";
+import { CLOSE_NOTEBOOK, NOTEBOOK_PAGE, OPEN_NOTEBOOK, isPortrait } from "@/src/diorama/lib/notebook";
 import { PAGE_H, PAGE_W, paintLabo } from "./NotebookPages";
 import { deskCursor, notebook } from "@/src/diorama/lib/scroll";
 import { useTap } from "@/src/diorama/lib/useTap";
@@ -83,7 +83,13 @@ export default function Notebook() {
   useFrame((_, dt) => {
     const k = 1 - Math.exp(-dt * 6); // ≈ lerp 0.1 à 60 i/s, indépendant de la fréquence
     if (coverRef.current) coverRef.current.rotation.z = THREE.MathUtils.lerp(coverRef.current.rotation.z, isOpen ? Math.PI : 0, k);
-    if (root.current) root.current.position.y = THREE.MathUtils.lerp(root.current.position.y, 0.002 + (hovered && !isOpen ? 0.015 : 0), 1 - Math.exp(-dt * 10));
+    const g = root.current;
+    if (!g) return;
+    const to = isOpen ? NOTEBOOK_OPEN_POSE : NOTEBOOK_POSE;
+    g.position.x = THREE.MathUtils.lerp(g.position.x, to.position[0], k);
+    g.position.z = THREE.MathUtils.lerp(g.position.z, to.position[2], k);
+    g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, to.rotationY, k);
+    g.position.y = THREE.MathUtils.lerp(g.position.y, isOpen ? NOTEBOOK_OPEN_POSE.position[1] : 0.002 + (hovered ? 0.015 : 0), 1 - Math.exp(-dt * 8));
   });
 
   return (
@@ -103,7 +109,7 @@ export default function Notebook() {
       {/* page de droite de la double page, sur le dessus du bloc */}
       <mesh position={[0, T + 0.0002, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[W, D]} />
-        <meshStandardMaterial map={page === 1 ? labo : right} {...PAPER} />
+        <meshStandardMaterial map={page === 1 && !isPortrait() ? labo : right} {...PAPER} />
       </mesh>
 
       {/* couverture : pivot sur la spirale (bord gauche du bloc) */}

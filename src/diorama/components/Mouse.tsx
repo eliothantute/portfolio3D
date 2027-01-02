@@ -148,21 +148,19 @@ export function Mouse({
       touchMode.current = e.nativeEvent.pointerType !== "mouse";
       setGrab(true);
       // au doigt : la flèche apparaît tout de suite au centre de l'écran, pour montrer ce que pilote la souris
-      if (touchMode.current && laptop.c < 0.01) { moveTo(0.5, 0.5); deskCursor.active = true; }
+      // (là où on l'avait laissée, au centre la toute première fois)
+      if (touchMode.current && laptop.c < 0.01) deskCursor.active = true;
     }
   });
-  // au doigt : appuyer sur la souris la saisit tout de suite et on peut la faire glisser sans lever le doigt
+  // au doigt : un toucher saisit la souris (voir tap) ; une fois saisie, on la fait glisser. Poser le doigt dessus pour
+  // faire défiler la page ne doit rien saisir, sinon le défilement reste bloqué.
   const pressDown = (e: ThreeEvent<PointerEvent>) => {
     tap.onPointerDown(e);
     if (e.nativeEvent.pointerType === "mouse") return;
     if (scroll.progress < ACTIVE_FROM || notebook.open || site.index >= 0) return;
+    if (!deskCursor.grabbed) return;
     e.stopPropagation();
     touchMode.current = true;
-    if (!deskCursor.grabbed) {
-      setGrab(true);
-      // la flèche réapparaît là où on l'avait laissée (au centre la toute première fois) ; la souris ne revient pas à sa place
-      if (laptop.c < 0.01) deskCursor.active = true;
-    }
     beginDrag(e.nativeEvent.clientX, e.nativeEvent.clientY);
   };
   const click = () => {

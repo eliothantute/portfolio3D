@@ -4,7 +4,7 @@ import Lenis from "lenis";
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { GRAB_CHANGED, SITE_FULL, deskCursor, notebook, scroll, site } from "@/src/diorama/lib/scroll";
-import { CLOSE_NOTEBOOK, NOTEBOOK_PAGE, OPEN_NOTEBOOK } from "@/src/diorama/lib/notebook";
+import { CLOSE_NOTEBOOK, NOTEBOOK_PAGE, OPEN_NOTEBOOK, isPortrait } from "@/src/diorama/lib/notebook";
 import { CLOSE_PHONE, OPEN_PHONE, PHONE_PROJECTS, phone } from "@/src/diorama/lib/phone";
 import { PhoneSheet, PhoneTip } from "./PhoneContact";
 import { CLOSE_WINDOW, OPEN_WINDOW, windowView } from "@/src/diorama/lib/windowview";
@@ -102,7 +102,7 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
     gsap.ticker.lagSmoothing(0);
 
     // carnet : ouvert = scroll figé, caméra sur la page (CameraRig) ; Échap / clic sur la page / bouton pour refermer
-    const open = () => { notebook.open = true; setNbOpen(true); lenis.stop(); };
+    const open = () => { if (isPortrait() && notebook.page) window.dispatchEvent(new Event(NOTEBOOK_PAGE)); notebook.open = true; setNbOpen(true); lenis.stop(); };
     const close = () => { notebook.open = false; setNbOpen(false); lenis.start(); document.body.style.cursor = ""; };
     // « Entrer » cliqué sur l'écran : la caméra plonge (CameraRig, site.index ≥ 0) ; arrivée = SITE_FULL → sortie
     const enter = () => {
@@ -296,6 +296,11 @@ export default function Diorama({ onReveal, onDone }: { onReveal: () => void; on
         >
           {nbPage === 0 ? "Page suivante →" : "← Page précédente"}
         </button>
+      </div>
+
+      {/* fenêtre ouverte : comment regarder autour */}
+      <div className={`pointer-events-none fixed bottom-6 left-1/2 z-20 w-max -translate-x-1/2 rounded-full border border-zinc-900/20 bg-[#eae6df]/80 px-4 py-2 text-xs uppercase tracking-wider text-zinc-900 backdrop-blur transition pointer-coarse:bottom-[max(1.5rem,env(safe-area-inset-bottom))] pointer-coarse:text-[11px] ${winOpen ? "opacity-100" : "opacity-0"}`}>
+        ← Glisse pour regarder →
       </div>
 
       {/* souris saisie : rappel discret */}

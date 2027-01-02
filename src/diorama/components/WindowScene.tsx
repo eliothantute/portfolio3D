@@ -28,6 +28,7 @@ const IN_PORTAL = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualS
 // le décor derrière la vitre (ciel, avion, soucoupe, fumée) ne reçoit jamais de clic : sinon un clic sur n'importe quel objet qui le laisse passer
 // (la bouteille, par exemple) « traversait » la scène jusqu'à la sphère de ciel et ouvrait la fenêtre
 const NO_RAY = () => {};
+const PAN_PER_SCREEN = 2.2; // radians de paysage parcourus en glissant d'un bord à l'autre de l'écran
 const SKY_R = 3; // rayon des sphères de ciel (m) : la caméra reste à l'intérieur, la vitre en découpe un morceau
 // Lecture du panorama par direction de regard (et non par les UV du modèle) : on choisit la partie visible (a0 : cap, e0 : hauteur,
 // en radians) et on élargit le champ d'un facteur f (effet grand-angle) : la texture ne fait que 1024 × 512, sans cela la vitre
@@ -114,7 +115,7 @@ function SkyDome({ mode }: { mode: "day" | "night" }) {
     const u = material.uniforms;
     u.uTime.value = performance.now() * 0.001;
     if (dev) { if (dev.a0 !== undefined) u.uA0.value = dev.a0; if (dev.e0 !== undefined) u.uE0.value = dev.e0; if (dev.f !== undefined) u.uF.value = dev.f; }
-    else u.uA0.value = SKY_VIEW[mode].a0 + (mode === "day" ? 0.6 * Math.sin(performance.now() * 0.00006) : 0); // (la nuit, le ciel est fixe, comme le fond étoilé autour) va-et-vient lent (période ≈ 105 s, crête ≈ 0,04 rad/s) : les nuages passent sans que le soleil ne sorte du cadre
+    else u.uA0.value = SKY_VIEW[mode].a0 + windowView.pan + (mode === "day" ? 0.6 * Math.sin(performance.now() * 0.00006) : 0); // (la nuit, le ciel est fixe, comme le fond étoilé autour) va-et-vient lent (période ≈ 105 s, crête ≈ 0,04 rad/s) : les nuages passent sans que le soleil ne sorte du cadre
   });
   useEffect(() => { if (mode === "night") { skyState.nightReady = true; return () => { skyState.nightReady = false; }; } }, [mode]);
   return <primitive object={holder} />;
@@ -290,7 +291,10 @@ function Sky({ tilt }: { tilt: React.RefObject<THREE.Group | null> }) {
     window.addEventListener(TOGGLE_NIGHT, on); window.addEventListener(OPEN_WINDOW, on);
     return () => { window.removeEventListener(TOGGLE_NIGHT, on); window.removeEventListener(OPEN_WINDOW, on); };
   }, []);
-  useFrame(() => {
+  useFrame((_, dt) => {
+    // le regard suit le glissement en douceur ; fenêtre refermée, il revient à la vue de départ
+    if (!windowView.open) windowView.panGoal = 0;
+    windowView.pan = THREE.MathUtils.damp(windowView.pan, windowView.panGoal, 7, dt);
     // incliné vers la caméra vue d'en haut ; presque droit quand on est face à la vitre (vue « regarder dehors »)
     if (tilt.current) tilt.current.rotation.x = THREE.MathUtils.lerp(-0.5, -0.14, THREE.MathUtils.smootherstep(windowView.e, 0, 1));
   });
@@ -325,6 +329,33 @@ export function WindowWall() {
     e.stopPropagation();
     window.dispatchEvent(new Event(OPEN_WINDOW));
   });
+  // face à la vitre : glisser (doigt ou souris) ou les flèches du clavier font regarder à gauche / à droite, sur 360°
+  useEffect(() => {
+    let id: number | null = null, last = 0;
+    const down = (e: PointerEvent) => {
+      if (!windowView.open || (e.target as HTMLElement | null)?.closest?.("button, a")) return;
+      id = e.pointerId; last = e.clientX;
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== id || !windowView.open) return;
+      windowView.panGoal += ((e.clientX - last) / window.innerWidth) * PAN_PER_SCREEN;
+      last = e.clientX;
+    };
+    const up = (e: PointerEvent) => { if (e.pointerId === id) id = null; };
+    const key = (e: KeyboardEvent) => {
+      if (windowView.open && (e.key === "ArrowLeft" || e.key === "ArrowRight")) windowView.panGoal += e.key === "ArrowLeft" ? -0.35 : 0.35;
+    };
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointerdown", down); window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+      window.removeEventListener("keydown", key);
+    };
+  }, []);
   const top = WIN.cy + WIN.h / 2, bot = WIN.cy - WIN.h / 2;
   const lenF = front - WIN.w / 2, lenB = back - WIN.w / 2; // longueurs des deux pans de mur de chaque côté de la fenêtre
   return (
